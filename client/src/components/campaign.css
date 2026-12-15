@@ -163,3 +163,18 @@
 .promo-stage .campaign .feature{display:block}
 .promo-stage .campaign{animation:enterPromo .45s ease}
 @media(prefers-reduced-motion:reduce){.promo-stage .campaign{animation:none}}
+
+.designed img[src^="/boutique/"] { object-position: center 10%; }
+.designed img[src^="/boutique/"] + .promo-text {
+  outline: 1px solid #ac7c3e73;
+  outline-offset: -1.4cqw;
+}
+.designed img[src^="/boutique/"] + .promo-text small::after {
+  content: "◆";
+  display: block;
+  margin: 1em auto 0;
+  color: #a8793d;
+  background: linear-gradient(currentColor,currentColor) left center/42% 1px no-repeat,
+              linear-gradient(currentColor,currentColor) right center/42% 1px no-repeat;
+}
+.designed img[src^="/boutique/"] + .promo-text span { margin-top: .7em; }

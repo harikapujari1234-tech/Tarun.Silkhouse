@@ -3,7 +3,7 @@ import { prisma } from '../db.ts';
 const picture = z
   .string()
   .max(1024)
-  .regex(/^$|^\/uploads\/[a-zA-Z0-9_./-]+$/)
+  .regex(/^$|^\/boutique\/[a-z-]+\.webp$|^\/uploads\/[a-zA-Z0-9_./-]+$/)
   .refine((v) => !v.includes('..'));
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const date = z.union([z.literal(''), z.string().datetime()]);
