@@ -31,30 +31,39 @@ export async function installMeena(db: typeof prisma) {
   const key = 'meena_6717_6785_v1';
   if (await db.setting.findUnique({ where: { key } })) return;
   await db.$transaction(async (tx) => {
-    const collection = await tx.collection.findUnique({ where: { handle: 'meenakari' } });
-    if (!collection) return;
+    const collection = await tx.collection.upsert({
+      where: { handle: 'meenakari' }, update: {},
+      create: { handle: 'meenakari', title: 'Meenakari', accent: '#136259', sortOrder: -7,
+        image: '/boutique/meenakari.webp#lx=50,8,1', showInNav: true, isRuleBased: false },
+    });
     // Keep the marker atomic with the catalogue so retries never reset admin edits.
     await tx.setting.create({ data: { key, value: { count: designs.length } } });
     const category = await tx.category.upsert({
       where: { slug: 'meenakari' }, update: {},
       create: { name: 'Meenakari', slug: 'meenakari', kind: 'work', showInNav: false },
     });
-    for (const [index, [first, colourName, border, family, hex]] of designs.entries()) {
+    // Bulk writes keep the transaction short even on a remote database.
+    const rows = designs.map(([first, colourName, border, family, hex], index) => {
+      const productId = 'tsmeena' + first;
       const name = colourName + ' Meenakari Saree with ' + border + ' Border';
-      await tx.product.create({ data: {
+      return { product: { id: productId,
         name, slug: 'meenakari-' + colourName.toLowerCase().replaceAll(' ', '-') + '-' + first,
         description: '<p>A ' + colourName.toLowerCase() + ' body framed by a ' + border.toLowerCase() +
           ' border. View the gallery for the pallu and a closer look at the pattern.</p>',
         fabric: 'Meenakari', work: 'Meenakari', border, occasions: [],
         lengthInfo: 'Please confirm length and blouse details with the store.', blouseIncluded: false,
         price: 400000, mrp: 400000, categoryId: category.id, isActive: true,
-        colours: { create: { colourName, family, hex, stock: 5 } },
-        collections: { create: { collectionId: collection.id, sortOrder: index } },
-        images: { create: ['Full saree', 'Pallu', 'Unfolded detail'].map((view, sortOrder) => ({
-          url: '/meena/' + (first + sortOrder) + '.webp', alt: name + ' — ' + view,
+      }, colour: { productId, colourName, family, hex, stock: 5 },
+        link: { productId, collectionId: collection.id, sortOrder: index },
+        images: ['Full saree', 'Pallu', 'Unfolded detail'].map((view, sortOrder) => ({
+          productId, url: '/meena/' + (first + sortOrder) + '.webp', alt: name + ' — ' + view,
           tag: sortOrder ? 'DETAIL' as const : 'FLATLAY' as const, sortOrder,
-        })) },
-      } });
-    }
+        })),
+      };
+    });
+    await tx.product.createMany({ data: rows.map(r => r.product) });
+    await tx.productColour.createMany({ data: rows.map(r => r.colour) });
+    await tx.productImage.createMany({ data: rows.flatMap(r => r.images) });
+    await tx.collectionProduct.createMany({ data: rows.map(r => r.link) });
   }, { timeout: 60000 });
 }

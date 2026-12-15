@@ -14,7 +14,7 @@ import { contentVersion } from './lib/cache.ts';
 import { errorHandler } from './lib/errors.ts';
 import { log } from './lib/log.ts';
 import { uploadRoot } from './lib/storage.ts';
-import { setupDatabase, setupState } from './lib/setup-db.ts';
+import { catalogueState, setupDatabase, setupState } from './lib/setup-db.ts';
 import { account } from './routes/account.ts';
 import { adminCatalog } from './routes/admin/catalog.ts';
 import { adminOrders } from './routes/admin/orders.ts';
@@ -82,7 +82,7 @@ app.use('/api', limit(1, 300));
 app.get('/api/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({ ok: true, db: 'up', setup: setupState(), version: contentVersion() });
+    res.json({ ok: true, db: 'up', setup: setupState(), meenakari: catalogueState(), version: contentVersion() });
   } catch {
     res.status(503).json({ ok: false, db: 'down' });
   }

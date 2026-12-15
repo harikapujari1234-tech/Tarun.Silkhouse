@@ -1,4 +1,3 @@
-import { installMeena } from './meena.ts';
 import { prisma } from '../db.ts';
 import { banners } from './banners.ts';
 
@@ -16,7 +15,6 @@ const key = 'tarun_collections_v2';
 export async function installCollections() {
   await installRange();
   await installPortraits();
-  await installMeena(prisma);
 }
 
 async function installRange() {

@@ -1,3 +1,5 @@
+import { installMeena } from './meena.ts';
+import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
 /**
  * First-start setup, so a fresh Hostinger database needs no phpMyAdmin work:
@@ -14,6 +16,22 @@ import { log } from './log.ts';
 
 let state: 'pending' | 'ready' | 'failed' = 'pending';
 let attempts = 0;
+let catalogue: 'pending' | 'ready' | 'failed' = 'pending';
+export const catalogueState = () => catalogue;
+
+async function prepareCatalogue() {
+  if (catalogue === 'ready') return;
+  try {
+    await installMeena(prisma);
+    catalogue = 'ready';
+    bump();
+  } catch (error) {
+    catalogue = 'failed';
+    log.error('meenakari_import_failed', { err: String(error) });
+    throw error;
+  }
+}
+
 export const setupState = () => state;
 
 function findInitSql(): string | null {
@@ -62,6 +80,7 @@ async function createTables() {
 export async function setupDatabase() {
   try {
     if (process.env.AUTO_SETUP === 'false') {
+      await prepareCatalogue();
       await installCollections();
       state = 'ready';
       return;
@@ -80,9 +99,12 @@ export async function setupDatabase() {
       log.info('db_setup_starter_store_loaded');
     }
     if (!done) await prisma.setting.upsert({ where: { key: 'setup_done' }, create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {} });
+    await prepareCatalogue();
     await installCollections();
     state = 'ready';
   } catch (e) {
+    // An existing store may still accept products when legacy setup or schema discovery fails.
+    if (catalogue === 'pending') await prepareCatalogue().catch(() => {});
     state = 'failed';
     attempts++;
     log.error('db_setup_failed', { attempt: attempts, err: String((e as Error)?.stack ?? e) });
