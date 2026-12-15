@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Box, Check, MessageCircle, Share2, Star, Truck } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { DoorArch, DoorRings } from '@/components/Arch';
+import { CatalogueSaree, SareePhotos, SareeFacts } from './SareeShowcase';
+import { designs, designSlug } from '@/lib/meenaDesigns';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Draw, Kalga } from '@/components/Ornaments';
 import { flyToBag, ProductCard, WishHeart } from '@/components/ProductCard';
@@ -18,55 +19,6 @@ import { useBag, useBoot, useRecent, useUI } from '@/store';
 const DrapeViewer = lazy(() => import('@/three/DrapeViewer'));
 
 type Data = { product: P; related: Card[]; completeTheLook: Card[]; reviews: Review[]; rating: { avg: number | null; count: number } };
-
-/** Press-and-hold (or hover on desktop) magnifier that follows the pointer. */
-function WeaveZoom({ url, alt, priority, vtName, arch = true, door = false, sizes = '(min-width:1024px) 30vw, 100vw' }: { url: string; alt: string; priority?: boolean; vtName?: string; arch?: boolean; door?: boolean; sizes?: string }) {
-  const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const zoom = variant(parseFrame(url).src, 'zoom');
-  const pos = (e: React.PointerEvent) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
-  };
-  return (
-    <div
-      className={`relative select-none ${door ? 'arch-door arch-line' : arch ? 'arch arch-line' : 'overflow-hidden rounded-card'}`}
-      style={{ touchAction: lens ? 'none' : 'pan-y' }}
-      onPointerDown={(e) => {
-        const p = pos(e);
-        if (e.pointerType === 'mouse') return;
-        hold.current = setTimeout(() => setLens(p), 220);
-      }}
-      onPointerMove={(e) => {
-        if (e.pointerType === 'mouse' || lens) setLens(pos(e));
-      }}
-      onPointerUp={() => {
-        if (hold.current) clearTimeout(hold.current);
-        setLens(null);
-      }}
-      onPointerLeave={() => {
-        if (hold.current) clearTimeout(hold.current);
-        setLens(null);
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-      data-cursor="hide"
-    >
-      <Framed url={url} alt={alt} priority={priority} sizes={sizes} vtName={vtName} />
-      <AnimatePresence>
-        {lens && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.7 }}
-            transition={{ duration: 0.3 }}
-            className="pointer-events-none absolute h-40 w-40 rounded-full border-2 border-gold shadow-2xl md:h-48 md:w-48"
-            style={{ left: `calc(${lens.x}% - 80px)`, top: `calc(${lens.y}% - 80px)`, backgroundImage: `url(${zoom})`, backgroundSize: '420%', backgroundPosition: `${lens.x}% ${lens.y}%` }}
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 function StitchForm({ value, onChange }: { value: Stitching | undefined; onChange: (s: Stitching) => void }) {
   const [v, setV] = useState<Partial<Stitching>>(value ?? {});
@@ -225,10 +177,8 @@ export default function Product() {
   const [fallPico, setFallPico] = useState(false);
   const [stitch, setStitch] = useState<Stitching | undefined>();
   const [stitchOpen, setStitchOpen] = useState(false);
-  const [tab, setTab] = useState<'details' | 'care' | 'shipping'>('details');
   const [drape, setDrape] = useState(false);
   const [canDrape, setCanDrape] = useState(false);
-  const [slide, setSlide] = useState(0);
   const addRef = useRef<HTMLDivElement>(null);
   const store = useBoot((b) => b.boot?.store);
   const add = useBag((s) => s.add);
@@ -256,7 +206,8 @@ export default function Product() {
   }, [slug, pushRecent]);
 
   const p = d?.product;
-  useSeo(p ? p.seoTitle || `${p.name} — ${p.fabric} saree` : undefined, p?.seoDescription ?? undefined);
+  const design = params.get('catalogue') === '1' ? designs.find(d=>designSlug(d)===slug) : undefined;
+  useSeo(p ? p.seoTitle || `${p.name} — ${p.fabric} saree` : design ? design[1]+" Meenakari | Tarun Silks" : undefined, p?.seoDescription ?? undefined);
   const colour = p?.colours.find((c) => c.id === colourId) ?? p?.colours[0];
   const images = useMemo(() => {
     if (!p) return [];
@@ -265,8 +216,8 @@ export default function Product() {
     const list = [...mine, ...shared];
     return list.length ? list : p.images;
   }, [p, colour?.id]);
-  useEffect(() => setSlide(0), [colour?.id]);
 
+  if (design && err) return <CatalogueSaree key={slug} design={design} />;
   if (err === 'not-found') return <Empty title="This saree has found its home" body="It may have sold out or been removed. Here are others you might love." action={<Link to="/shop" className="btn-primary">Browse sarees</Link>} />;
   if (err) return <Empty title="Could not load this saree" body={err} action={<button className="btn-primary" onClick={() => location.reload()}>Try again</button>} />;
   if (!p || !colour)
@@ -285,7 +236,6 @@ export default function Product() {
   const mrp = p.mrp + (colour.priceDelta ?? 0);
   const services = (fallPico ? p.falloPicoPrice : 0) + (stitch ? p.stitchingPrice : 0);
   const off = pctOff(price, mrp);
-  const detailRail = images.filter((i) => i.tag === 'DETAIL' || i.tag === 'FLATLAY');
   const pageUrl = typeof location !== 'undefined' ? location.href : '';
 
   const addToBag = (buyNow = false) => {
@@ -313,85 +263,36 @@ export default function Product() {
     <div className="pb-28 md:pb-0">
       <div className="page-x grid gap-8 py-4 md:py-8 lg:grid-cols-12 lg:gap-12">
         {/* ------------- gallery */}
-        <div className="lg:col-span-7" ref={addRef}>
+        <div className="lg:col-span-12" ref={addRef}>
           {drape && images[0] ? (
-            <div className="frame rounded-card bg-blush">
+            <div className="frame mx-auto max-w-xl rounded-card bg-blush !pb-[min(120%,680px)]">
               <Suspense fallback={<div className="frame-fill skeleton" />}>
                 <DrapeViewer url={variant(parseFrame(images[0].url).src, 'main', 'jpg')} />
               </Suspense>
               <p className="pointer-events-none absolute bottom-3 left-0 w-full text-center text-[13px] text-muted">Drag to tilt · pinch or scroll to zoom</p>
             </div>
           ) : (
-            <>
-              {/* mobile: swipeable */}
-              <div className="-mx-5 md:hidden">
-                <div
-                  className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
-                  onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-                >
-                  {images.map((im, i) => (
-                    <div key={im.url} className="w-full shrink-0 snap-center px-5">
-                      <WeaveZoom url={im.url} alt={im.alt} priority={i === 0} vtName={i === 0 ? 'product-hero' : undefined} />
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex justify-center gap-1.5">
-                  {images.map((_, i) => (
-                    <span key={i} className={`h-1.5 rounded-full transition-all ${i === slide ? 'w-5 bg-ink' : 'w-1.5 bg-line'}`} />
-                  ))}
-                </div>
-                <p className="mt-2 text-center text-[13px] text-muted">Press and hold a photo to see the weave</p>
-              </div>
-              {/* desktop: arch thumbnails + the saree in a gold temple doorway */}
-              <div className="hidden gap-6 md:grid md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[96px_minmax(0,1fr)]">
-                <div role="tablist" aria-label="Photos" className="flex flex-col gap-3.5 pt-14">
-                  {images.map((im, i) => (
-                    <button
-                      key={im.url}
-                      role="tab"
-                      aria-selected={i === slide}
-                      aria-label={`Photo ${i + 1}`}
-                      onClick={() => setSlide(i)}
-                      className={`arch-door w-full bg-blush transition-shadow ${i === slide ? 'shadow-[0_0_0_2px_rgb(var(--ivory)),0_0_0_3px_#B8893B]' : 'opacity-75 hover:opacity-100'}`}
-                    >
-                      <Framed url={im.url} alt="" sizes="96px" ratio={135} />
-                    </button>
-                  ))}
-                </div>
-                <div className="relative mx-auto w-full max-w-[600px] bg-[radial-gradient(ellipse_70%_60%_at_50%_55%,rgb(var(--blush)),transparent_75%)] pt-14">
-                  <div className="relative mx-auto w-[88%] shadow-[0_50px_100px_-40px_rgba(27,10,14,.55)] [border-radius:9999px_9999px_0_0]">
-                    <DoorRings w="100%" h="100%" step={36} count={2} />
-                    {images[slide] && <WeaveZoom key={images[slide].url} url={images[slide].url} alt={images[slide].alt} priority door sizes="(min-width:1024px) 34vw, 60vw" vtName={slide === 0 ? 'product-hero' : undefined} />}
-                  </div>
-                  <p className="mt-3 text-center text-[13px] text-muted">Hover the saree to see the weave up close</p>
-                </div>
-              </div>
-            </>
+            <SareePhotos key={colour.id} photos={images} />
           )}
           {canDrape && images[0] && (
             <button className="chip mt-4" onClick={() => setDrape(!drape)} aria-pressed={drape}>
               <Box size={16} /> {drape ? 'Back to photos' : 'Drape view'}
             </button>
           )}
-          {detailRail.length > 0 && (
-            <div className="mt-8">
-              <h2 className="mb-3 font-serif text-xl">Pallu, border &amp; body</h2>
-              <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto">
-                {detailRail.map((im) => (
-                  <div key={im.url} className="w-40 shrink-0 snap-start">
-                    <div className="arch arch-line">
-                      <Framed url={im.url} alt={im.alt} sizes="160px" />
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted">{im.tag === 'DETAIL' ? 'Weave detail' : 'Pallu'}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-
+        <div className="lg:col-span-7 lg:row-start-2 textile-live-facts">
+          <SareeFacts facts={[
+            ['Fabric',p.fabric],['Colour',colour.name],['Weave',p.weave],['Work',p.work],
+            ['Border',p.border],['Pallu',p.pallu],['Origin',p.origin],['Length',p.lengthInfo],
+            ['Blouse piece',p.blouseIncluded ? 'Unstitched piece included' : p.lengthInfo === 'Please confirm length and blouse details with the store.' ? 'Confirm with store' : 'Not included'],
+            ['Occasion',p.occasions.map(o=>occasionLabel[o]??o).join(', ')],
+          ]}/>
+          <RichText html={p.description} className="mt-6 leading-relaxed" />
+          <details><summary>Care &amp; storage</summary>{p.care ? <RichText html={p.care}/> : <p>Confirm cleaning instructions with the store before washing.</p>}</details>
+          <details><summary>Shipping &amp; returns</summary><p><Link to="/pages/shipping">Shipping policy ↗</Link> · <Link to="/pages/returns">Returns policy ↗</Link></p></details>
+        </div>
         {/* ------------- buy box */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 row-start-2 lg:col-start-8">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+24px)]">
             <nav className="mb-3 text-[13px] text-muted" aria-label="Breadcrumb">
               <Link to="/shop">Shop</Link> <span aria-hidden>/</span> <Link to={`/shop?fabric=${encodeURIComponent(p.fabric)}`}>{p.fabric}</Link>
@@ -525,94 +426,9 @@ export default function Product() {
               <span className="rounded-full bg-sage/15 px-3 py-1.5">Easy 7-day returns</span>
             </div>
 
-            {/* tabs */}
-            <div className="mt-8 border-t border-line pt-6">
-              <div className="mb-4 flex gap-6" role="tablist">
-                {(
-                  [
-                    ['details', 'Details'],
-                    ['care', 'Care'],
-                    ['shipping', 'Shipping & returns'],
-                  ] as const
-                ).map(([k, l]) => (
-                  <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`border-b-2 pb-2 text-[15px] transition-colors ${tab === k ? 'border-maroon text-ink' : 'border-transparent text-muted'}`}>
-                    {l}
-                  </button>
-                ))}
-              </div>
-              {tab === 'details' && (
-                <div>
-                  <RichText html={p.description} className="text-[15px]" />
-                  <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-[14px]">
-                    {(
-                      [
-                        ['Fabric', p.fabric],
-                        ['Weave', p.weave],
-                        ['Work', p.work],
-                        ['Border', p.border],
-                        ['Pallu', p.pallu],
-                        ['Origin', p.origin],
-                        ['Blouse', p.blouseIncluded ? 'Unstitched piece included' : p.lengthInfo === 'Please confirm length and blouse details with the store.' ? null : 'Not included'],
-                        ['Occasion', p.occasions.map((o) => occasionLabel[o] ?? o).join(', ')],
-                      ] as [string, string | null][]
-                    )
-                      .filter(([, v]) => v)
-                      .map(([k, v]) => (
-                        <div key={k}>
-                          <dt className="text-muted">{k}</dt>
-                          <dd className="capitalize">{v}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                </div>
-              )}
-              {tab === 'care' && (p.care ? <RichText html={p.care} className="text-[15px]" /> : <p className="text-muted">Dry clean recommended.</p>)}
-              {tab === 'shipping' && (
-                <div className="rich text-[15px]">
-                  <p>Ships within 24 hours from our studio. Free shipping above ₹2,999.</p>
-                  <ul>
-                    <li>7-day easy returns on unused sarees with tags</li>
-                    <li>Sarees with fall &amp; pico or stitched blouses are made for you and cannot be returned</li>
-                  </ul>
-                  <p>
-                    <Link to="/pages/returns">Read the full returns policy</Link>
-                  </p>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
-
-      {/* the craft: a dark band telling how this saree was woven */}
-      <section className="relative mt-16 overflow-hidden bg-[radial-gradient(ellipse_60%_80%_at_25%_50%,#5A1622,#1B0A0E_85%)] py-20 text-[#FBF7F0] md:py-28">
-        <div className="butti pointer-events-none absolute left-0 top-0 h-full w-full opacity-30" />
-        <div className="page-x relative grid items-center gap-12 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:gap-20">
-          <DoorArch url={(images.find((im) => im.tag === 'DETAIL') ?? images[images.length - 1])?.url} alt={`${p.name} weave up close`} sizes="380px" className="mx-auto h-[400px] w-full max-w-[320px] md:h-[480px] md:max-w-none" />
-          <div>
-            <p className="font-serif text-[22px] italic text-[#E6C27A] md:text-[24px]">{p.origin ? `Woven in ${p.origin}` : 'Handwoven for Tarun Silks'}</p>
-            <h2 className="mt-3 font-serif text-[clamp(2.4rem,5vw,4rem)] leading-none">{p.weave ? `${p.weave}, by hand.` : 'Woven by hand, thread by thread.'}</h2>
-            <dl className="mt-9 grid max-w-[620px] gap-x-10 gap-y-6 border-t border-[#E6C27A]/25 pt-7 sm:grid-cols-2">
-              {(
-                [
-                  ['Fabric', p.fabric],
-                  ['Border', p.border],
-                  ['Pallu', p.pallu],
-                  ['Length', p.lengthInfo],
-                ] as [string, string | null][]
-              )
-                .filter(([, v]) => v)
-                .map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-[13px] text-[#FBF7F0]/55">{k}</dt>
-                    <dd className="mt-1 font-serif text-[22px] leading-snug">{v}</dd>
-                  </div>
-                ))}
-            </dl>
-            {p.handloomMark && <p className="mt-7 text-[15px] text-[#FBF7F0]/75">Carries the Handloom Mark — certified genuine handloom.</p>}
-          </div>
-        </div>
-      </section>
 
       {/* reviews */}
       <section id="reviews" className="page-x py-10">

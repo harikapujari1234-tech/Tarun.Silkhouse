@@ -24,3 +24,6 @@ export const designs = [
   [6783, 'Saffron', 'Soft Gold', 'orange', '#E27B1C'],
 ] as const;
 
+export type Design = typeof designs[number];
+export const designSlug = (d: Design) => 'meenakari-' + d[1].toLowerCase().replaceAll(' ', '-') + '-' + d[0];
+export const designPath = (d: Design) => '/products/' + designSlug(d) + '?catalogue=1';

@@ -2,7 +2,7 @@ import { CollectionNotes, stories } from './CollectionGuide';
 import { Rosette } from './SilkEditorial';
 import { range } from '@/lib/featured';
 import { useBoot } from '@/store';
-import { designs } from '@/lib/meenaDesigns';
+import { designs, designPath } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -98,29 +98,22 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
 function MeenaGallery() {
   const [family, changeFamily] = useState('all');
   const visible = designs.filter(d=>family==='all'||d[3]===family);
-  const [selected, select] = useState<typeof designs[number] | null>(null);
+
   return <section className="page-x py-10 silk-gallery">
-    <p className="my-5 text-center text-sm">Photo catalogue · Live prices and ordering are temporarily unavailable. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
+    <p className="my-5 text-center text-sm">Catalogue prices · Confirm current prices and stock with the store. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
     <div role="group" aria-label="Filter photographs by colour" className="guide-tabs swatch-tabs">
       {['all',...new Set(designs.map(d=>d[3]))].map(f=><button key={f} aria-pressed={family===f} onClick={()=>changeFamily(f)}>
         {f!=='all' && <i style={{backgroundColor:designs.find(d=>d[3]===f)?.[4]}}/>}{f}
       </button>)}
     </div>
     <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
-      {visible.map(d => <button key={d[0]} onClick={() => select(d)} className="text-left">
+      {visible.map(d => <Link key={d[0]} to={designPath(d)} className="text-left">
         <img width={1080} height={1440} loading="lazy" src={'/meena/' + d[0] + '.webp'} alt={d[1] + ' saree with ' + d[2] + ' border'} className="w-full rounded-lg"/>
         <span className="mt-3 block font-serif text-xl">{d[1]} Meenakari</span>
         <span className="text-sm text-muted">{d[2]} border</span>
-        <span className="mt-1 block text-sm text-[#68192b]">View 3 photos →</span>
-      </button>)}
+        <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-[#68192b]"><strong>₹4,000</strong> View details ↗</span>
+      </Link>)}
     </div>
-    <Sheet open={!!selected} onClose={() => select(null)} title={selected ? selected[1] + ' Meenakari' : 'Meenakari'}>
-      {selected && ['Full saree', 'Pallu', 'Unfolded detail'].map((label,i) =>
-        <a key={label} className="mb-6 block" href={'/meena/' + (selected[0]+i) + '.webp'} target="_blank" rel="noreferrer">
-          <img className="w-full" src={'/meena/' + (selected[0]+i) + '.webp'} alt={selected[1] + ' ' + label}/>
-          {label} ↗
-        </a>)}
-    </Sheet>
   </section>;
 }
 
