@@ -1,3 +1,4 @@
+import {featuredKeys} from '@/lib/featured';
 /**
  * Homepage editor: every block has a proper form (no code). Reorder, hide, add and delete blocks.
  * Changes are live on the site within seconds of saving.
@@ -219,19 +220,9 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
         {titleField('Heading above the collection gallery.')}
         <p>Add collections in the order you want. The same selection appears in the circles and gallery. Use the arrows to move a collection earlier. Removing a shortcut keeps its products.</p>
         <p>Create new collections and upload covers in Admin → Collections. Turn on Show in menu, then return here.</p>
-        <CollectionPicker max={Infinity} value={Array.isArray(d.circleKeys)?arr<string>(d.circleKeys):['@0','@1','@2','@3','@4','@5']} onChange={circleKeys=>setD({circleKeys})}
-        all={[...['Office Wear','Casual Wear','Festival Wear','Party Wear','Wedding Wear','Summer Sale'].map((title,i)=>({title,handle:'@'+i,isEditorial:false})),...colls.filter(c=>c.showInNav&&c.id).map(c=>({...c,handle:c.id!}))]}/>
-        <button type="button" className="chip" onClick={()=>setD({circleKeys:null})}>Restore original layout</button>
-        <h3>Default shortcut photos</h3>
-        {['Office Wear','Casual Wear','Festival Wear','Party Wear','Wedding Wear','Summer Sale'].map((label,i)=>{
-          const key='photo'+i;
-          return <div key={key} className="flex flex-wrap items-center gap-3">
-            <span>{label}</span>
-            {str(d[key])&&<img alt={label} className="w-16" src={str(d[key])}/>}
-            <UploadButton multiple={false} label="Upload portrait" onDone={files=>setD({[key]:files[0].url})}/>
-            {str(d[key])&&<button type="button" onClick={()=>setD({[key]:''})}>Use default</button>}
-          </div>
-        })}
+        <CollectionPicker max={Infinity} value={featuredKeys(colls,d.circleKeys)} onChange={circleKeys=>setD({circleKeys})}
+          all={colls.filter(c=>c.showInNav&&c.id).map(c=>({...c,handle:c.id!}))}/>
+        <button type="button" className="chip" onClick={()=>setD({circleKeys:featuredKeys(colls,null)})}>Restore seven Tarun Silks collections</button>
       </div>;
     case 'new':
     case 'bestsellers':

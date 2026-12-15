@@ -1,3 +1,4 @@
+import { range, featuredKeys } from '@/lib/featured';
 import CampaignSlider from '@/components/CampaignSlider';
 import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -26,7 +27,6 @@ import { Framed } from '@/components/ui';
 import './boutique.css';
 
 const occasions = ['office', 'everyday', 'festive', 'party', 'wedding'];
-const labels = ['Office Wear', 'Casual Wear', 'Festival Wear', 'Party Wear', 'Wedding Wear', 'Summer Sale'];
 const route = (i: number) => (i === 5 ? '/shop?sale=1' : '/shop?occasion=' + occasions[i]);
 const useStore = () => useBoot((s) => s.boot!.store);
 const useSection = (type: string) => useBoot((s) => s.boot!.home.find((h) => h.type === type));
@@ -295,7 +295,7 @@ function Wreath({ index }: { index: number }) {
     </svg>
   );
 }
-function RoundRow({ items }: { items: { title: string; to: string; url: string; index: number }[] }) {
+function RoundRow({ items }: { items: { title: string; to: string; url: string }[] }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, set] = useState([false, false]);
   useEffect(() => {
@@ -315,31 +315,12 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string; 
   return (
     <div className="round-bar">
       <div className="rounds" data-count={items.length} ref={row}>
-        {items.map(({ title, to, url, index }, i) => (
+        {items.map(({ title, to, url }, i) => (
           <Link key={to} to={to}>
             <div className="medallion">
               <Wreath index={i} />
               <div className="portrait">
-                {url ? (
-                  <Framed url={url} alt="" ratio={100} sizes="160px" priority />
-                ) : index === 2 ? (
-                  <div className="festival-photo" />
-                ) : index === 5 ? (
-                  <span>
-                    Summer
-                    <br />
-                    Sale
-                  </span>
-                ) : index >= 0 ? (
-                  <div
-                    className="model"
-                    style={{
-                      backgroundPosition: (([785, 453, 1113, 1113, 1443][index] - 100) * 100) / 1490 + '% 47.5%',
-                    }}
-                  />
-                ) : (
-                  <Weave to={to} />
-                )}
+                {url ? <Framed url={url} alt="" ratio={100} sizes="160px" priority /> : <Weave to={to} />}
               </div>
             </div>
             {title}
@@ -365,26 +346,16 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string; 
 }
 function useCollectionLinks() {
   const photos = useSection('collections');
-  const image = (i: number) => String(photos?.data['photo' + i] || '');
   const all = useBoot((s) => s.boot!.collections);
-  const picked = photos?.data.circleKeys;
-  const keys: string[] = Array.isArray(picked) ? picked : labels.map((_, i) => '@' + i);
+  const keys = featuredKeys(all, photos?.data.circleKeys);
   const items = keys.flatMap((key) => {
-    const index = labels.findIndex((_, i) => '@' + i === key);
-    if (index >= 0) return [{ index, title: labels[index], to: route(index), url: image(index) }];
-    const c = all.find((c) => c.id === key);
-    return c
-      ? [
-          {
-            index: -1,
-            title: c.title,
-            to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle,
-            url: c.image || '',
-          },
-        ]
-      : [];
+    const c = all.find((c) => c.id === key || c.handle === key);
+    if (c)
+      return [{ title: c.title, to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle, url: c.image || '' }];
+    const fallback = range.find(([, handle]) => handle === key);
+    return fallback ? [{ title: fallback[0], to: '/collections/' + key, url: '' }] : [];
   });
-  return { items, picked, image };
+  return { items };
 }
 function Weave({ to }: { to: string }) {
   const handle = to.split('/').pop() || '';
@@ -412,7 +383,7 @@ export default function Boutique() {
   const photos = useSection('collections');
   const hero = useSection('hero'),
     arrivals = useSection('new');
-  const { items, picked, image } = useCollectionLinks();
+  const { items } = useCollectionLinks();
   const threshold = useBoot((s) => s.boot!.shipping.freeShippingAbove);
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
@@ -449,7 +420,7 @@ export default function Boutique() {
           ))}
         </div>
         {arrivals && <Arrivals />}
-        {photos && (
+        {photos && items.length > 0 && (
           <section id="looks">
             <strong>Our Collections</strong>
             <h2>
@@ -458,45 +429,12 @@ export default function Boutique() {
                 : 'Explore All Collections'}
             </h2>
             <div>
-              {Array.isArray(picked)
-                ? items.map((item) => (
-                    <Link key={item.to} to={item.to} className="custom" style={{ backgroundColor: '#651427' }}>
-                      {item.url ? (
-                        <Framed url={item.url} alt="" ratio={153} />
-                      ) : item.index === 2 ? (
-                        <div className="festival-card" />
-                      ) : item.index >= 0 && item.index !== 5 ? (
-                        <div
-                          className="model"
-                          style={{
-                            backgroundPosition:
-                              (([785, 453, 1113, 1113, 1443][item.index] - 149) * 100) / 1392 + '% 88%',
-                          }}
-                        />
-                      ) : (
-                        <Weave to={item.to} />
-                      )}
-                      <span>{item.title}</span>
-                    </Link>
-                  ))
-                : [1, 0, 3, 4].map((v, i) => (
-                    <Link
-                      key={v}
-                      className={image(v) ? 'custom' : ''}
-                      aria-label={labels[v]}
-                      to={route(v)}
-                      style={{ backgroundPosition: ([300, 630, 959, 1289][i] * 100) / 1382 + '% 95.78%' }}
-                    >
-                      {image(v) ? (
-                        <>
-                          <img src={image(v)} alt="" />
-                          <span>{labels[v]}</span>
-                        </>
-                      ) : (
-                        v === 4 && <span>Wedding</span>
-                      )}
-                    </Link>
-                  ))}
+              {items.map((item) => (
+                <Link key={item.to} to={item.to} className="custom">
+                  {item.url ? <Framed url={item.url} alt="" ratio={153} /> : <Weave to={item.to} />}
+                  <span>{item.title}</span>
+                </Link>
+              ))}
             </div>
           </section>
         )}

@@ -10,7 +10,7 @@ export const range = [
   ['Muhurtham Off White Combinations', 'muhurtham-off-white-combinations', '#90733E'],
 ] as const;
 
-const key = 'tarun_collections_v1';
+const key = 'tarun_collections_v2';
 export async function installCollections() {
   if (await prisma.setting.findUnique({ where: { key } })) return;
   await prisma.$transaction(
@@ -31,10 +31,7 @@ export async function installCollections() {
         orderBy: [{ isVisible: 'desc' }, { sortOrder: 'asc' }],
       });
       const old = (block?.data ?? {}) as Record<string, unknown>;
-      const previous = Array.isArray(old.circleKeys)
-        ? old.circleKeys.filter((v): v is string => typeof v === 'string' && !v.startsWith('@') && !ids.includes(v))
-        : [];
-      const data = { ...old, circleKeys: [...ids, ...previous] };
+      const data = { ...old, circleKeys: ids };
       if (block) await tx.homeSection.update({ where: { id: block.id }, data: { data, isVisible: true } });
       else
         await tx.homeSection.create({
