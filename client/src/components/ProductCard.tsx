@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
-import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { inr, pctOff } from '@/lib/format';
 import type { Card } from '@/lib/types';
@@ -94,49 +94,34 @@ export function WishHeart({ id, className = '' }: { id: string; className?: stri
 export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?: boolean; sizes?: string }) {
   const [idx, setIdx] = useState(0);
   const [colour, setColour] = useState<string | null>(null);
-  const tiltRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
   const imgs = colour ? p.images.filter((i) => i.colourId === colour).concat(p.images.filter((i) => i.colourId !== colour)) : p.images;
   const shown = imgs[idx] ?? imgs[0];
   const off = pctOff(p.price, p.mrp);
-
-  // 3D tilt with a moving highlight (desktop pointers only)
-  const onMove = (e: RPointerEvent) => {
-    if (e.pointerType !== 'mouse') return;
-    const el = tiltRef.current!;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    el.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 6}deg) rotateY(${(px - 0.5) * 8}deg)`;
-    el.style.setProperty('--hx', `${px * 100}%`);
-    el.style.setProperty('--hy', `${py * 100}%`);
-    if (imgs.length > 1) setIdx(px > 0.5 ? 1 : 0);
-  };
-  const onLeave = () => {
-    const el = tiltRef.current!;
-    el.style.transform = '';
-    setIdx(0);
-  };
 
   // Shared-element feel: view transition from card image to product hero where supported.
   const open = (e: React.MouseEvent) => {
     const d = document as Document & { startViewTransition?: (cb: () => void) => void };
     if (!d.startViewTransition || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
-    const img = tiltRef.current?.querySelector('img');
+    const img = photoRef.current?.querySelector('img');
     if (img) (img.style as CSSStyleDeclaration & { viewTransitionName: string }).viewTransitionName = 'product-hero';
     d.startViewTransition(() => nav(`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`));
   };
 
   return (
     <article className="group relative">
-      <Link to={`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`} onClick={open} data-cursor="view" className="block">
+      <Link to={`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`} onClick={open} className="block">
         <div
-          ref={tiltRef}
-          onPointerMove={onMove}
-          onPointerLeave={onLeave}
-          className="arch arch-line transition-transform duration-600 ease-silk will-change-transform"
-          style={{ transformStyle: 'preserve-3d' }}
+          ref={photoRef}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse' && imgs.length > 1) setIdx(1);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setIdx(0);
+          }}
+          className="arch arch-line"
         >
           {/* swipeable photos on touch */}
           <div
@@ -152,10 +137,6 @@ export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?
               </div>
             ))}
           </div>
-          <span
-            className="pointer-events-none absolute left-0 top-0 h-full w-full opacity-0 transition-opacity duration-600 group-hover:opacity-100"
-            style={{ background: 'radial-gradient(circle at var(--hx,50%) var(--hy,50%), rgba(255,240,210,.28), transparent 45%)' }}
-          />
           <div className="absolute left-1/2 top-[16%] z-[4] flex -translate-x-1/2 flex-col items-center gap-1.5">
             {p.soldOut ? (
               <span className="rounded-full bg-ink px-3 py-1 text-[12px] text-ivory">Sold out</span>

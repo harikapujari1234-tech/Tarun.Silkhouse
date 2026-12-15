@@ -83,17 +83,27 @@ export default function CampaignSlider({ fallback }: { fallback: null | ((index:
       window.removeEventListener('focus', load);
     };
   }, []);
+  const stage = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(false);
   const n = slides.length || (fallback?3:0);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [n]);
   const move = (d: number) => go((i) => (i + d + n) % n);
   useEffect(() => {
-    if (n < 2 || pause || hover || focus) return;
+    if (!visible || n < 2 || pause || hover || focus) return;
     const id = setInterval(() => go((i) => (i + 1) % n), 5000);
     return () => clearInterval(id);
-  }, [n, pause, hover, focus, at]);
+  }, [n, pause, hover, focus, at, visible]);
   if (!n) return null;
   const b = slides[at % n];
   return (
     <section
+      ref={stage}
       className="promo-stage"
       aria-label="Featured collections"
       onMouseEnter={() => over(matchMedia('(hover:hover)').matches)}

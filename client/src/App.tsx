@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { SmoothScroll } from '@/components/Motion';
+import { RouteScrollReset } from '@/components/Motion';
 import { BagDrawer, ConsentBanner, SearchOverlay, UpdatePrompt } from '@/components/Overlays';
 import { EASE, Spinner, Toasts } from '@/components/ui';
 import { pageview } from '@/lib/analytics';
@@ -102,7 +102,7 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory">
         Skip to content
       </a>
-      <SmoothScroll />
+      <RouteScrollReset />
       {location.pathname.startsWith('/admin') ? (
         <Suspense fallback={<Loading />}>
           <Routes>
