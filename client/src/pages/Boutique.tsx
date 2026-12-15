@@ -1,3 +1,4 @@
+import CampaignSlider from '@/components/CampaignSlider';
 import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -138,8 +139,7 @@ export function BoutiqueHeader() {
     </header>
   );
 }
-function Campaign() {
-  const [index, setIndex] = useState(0);
+function Campaign({index}:{index:number}) {
   const d = useSection('hero')?.data || {};
   const link = String(d.ctaLink || '/shop');
   const target = /^\/(?!\/)/.test(link) ? link : '/shop';
@@ -166,17 +166,6 @@ function Campaign() {
             </div>
           )}
         </Link>
-        <button aria-label="Previous banner" onClick={() => setIndex((index + 2) % 3)}>
-          <ChevronLeft />
-        </button>
-        <button aria-label="Next banner" onClick={() => setIndex((index + 1) % 3)}>
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="ribbon">
-        <Link aria-label="Summer Sale" to={route(5)} />
-        <i>T</i>
-        <Link aria-label="New arrivals" to="/shop?sort=new" />
       </div>
     </>
   );
@@ -417,7 +406,13 @@ export default function Boutique() {
       <div className="ts-width">
         <h1 className="sr-only">Tarun Silks sarees</h1>
         <RoundRow items={items} />
-        {hero && <Campaign />}
+        <CampaignSlider fallback={hero ? (index)=><Campaign key={index} index={index}/> : null} />
+      <div className="ribbon">
+        <Link aria-label="Summer Sale" to={route(5)} />
+        <i>T</i>
+        <Link aria-label="New arrivals" to="/shop?sort=new" />
+      </div>
+
         <div className="perks">
           {services.map(([Icon, title, body], i) => (
             <Link key={title} to={'/pages/' + ['faq', 'shipping', 'returns', 'contact'][i]}>

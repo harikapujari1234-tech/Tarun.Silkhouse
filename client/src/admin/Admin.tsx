@@ -25,6 +25,7 @@ const NAV: [string, string, typeof Home][] = [
   ['/admin/discounts', 'Discounts', Percent],
   ['/admin/reviews', 'Reviews', Star],
   ['/admin/homepage', 'Homepage', Home],
+  ['/admin/banners', 'Banner Management', ImageIcon],
   ['/admin/announcement', 'Announcement', Megaphone],
   ['/admin/pages', 'Pages', FileText],
   ['/admin/media', 'Media library', ImageIcon],
@@ -313,7 +314,7 @@ export default function Admin() {
     );
   return (
     <div className="min-h-screen md:flex">
-      <aside className={`fixed left-0 top-0 z-50 h-full w-64 shrink-0 border-r border-line bg-paper transition-transform md:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed left-0 top-0 z-50 h-full w-64 overflow-y-auto shrink-0 border-r border-line bg-paper transition-transform md:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-16 items-center px-5">
           <Link to="/admin">
             <Wordmark className="scale-90" />

@@ -163,3 +163,14 @@ adminStore.get(
     res.send(['email,joined', ...rows.map((r) => `${r.email},${r.createdAt.toISOString()}`)].join('\n'));
   }),
 );
+
+import {banners} from '../../lib/banners.ts';
+adminStore.get('/banners',ah(async(_req,res)=>{
+ const row=await prisma.homeSection.findUnique({where:{id:'store-banners'}});
+ res.json({items:row?.data??[]});
+}));
+adminStore.put('/banners',ah(async(req,res)=>{
+ const data=parse(banners,req.body.items);
+ await prisma.homeSection.upsert({where:{id:'store-banners'},create:{id:'store-banners',type:'banner-list',isVisible:false,data},update:{data,isVisible:false}});
+ bump();res.json({ok:true});
+}));

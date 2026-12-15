@@ -250,3 +250,9 @@ catalog.get('/reviews', ah(async (_req, res) => {
   });
   res.json({ items: reviews.map(({product,...review}) => ({...review, ...product})) });
 }));
+
+import {activeBanners} from '../lib/banners.ts';
+catalog.get('/banners',ah(async(_req,res)=>{
+ res.set('Cache-Control','no-store');
+ res.json({items:await activeBanners()});
+}));

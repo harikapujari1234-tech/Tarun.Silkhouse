@@ -67,8 +67,9 @@ export default function Checkout() {
   const [saved, setSaved] = useState<Address[]>([]);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [saveAddress, setSaveAddress] = useState(true);
-  const [coupon, setCoupon] = useState('');
-  const [applied, setApplied] = useState<string | undefined>();
+  const [coupon, setCoupon] = useState(()=>sessionStorage.getItem('ts-promo')||'');
+  const [applied, setApplied] = useState<string | undefined>(coupon||undefined);
+  useEffect(()=>{sessionStorage.removeItem('ts-promo')},[]);
   const [method, setMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [gift, setGift] = useState(false);
   const [giftMsg, setGiftMsg] = useState('');
