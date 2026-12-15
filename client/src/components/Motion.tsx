@@ -39,12 +39,12 @@ function observeStorefront() {
       positions.set(group, index + 1);
       const mobile = window.innerWidth < 760;
       const animation = el.animate([
-        { opacity: 0, translate: mobile ? '0 14px' : '0 26px' },
+        { opacity: 0, translate: mobile ? '0 14px' : '0 22px' },
         { opacity: 1, translate: '0 0' }
       ], {
-        duration: mobile ? 430 : 610,
-        delay: Math.min(index, 6) * (mobile ? 62 : 82),
-        easing: 'cubic-bezier(.2,.72,.23,1)', fill: 'backwards'
+        duration: mobile ? 780 : 1050,
+        delay: Math.min(index, 6) * (mobile ? 92 : 125),
+        easing: 'cubic-bezier(.25,.46,.25,1)', fill: 'backwards'
       });
       playing.set(el, animation);
       animation.onfinish = animation.oncancel = () => playing.delete(el);
