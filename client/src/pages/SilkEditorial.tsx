@@ -5,11 +5,7 @@ import { Framed } from '@/components/ui';
 
 type Cover = {title: string; to: string; url: string};
 
-const stories = [
-  ['meenakari', 'Meenakari', 'in bloom', 'A closer look at the flowers, vines and jewel tones of Meenakari.', '#571026', '#260812'],
-  ['muhurtham-off-white-combinations', 'Muhurtham', 'in ivory', 'Soft ivory, rich crimson and a procession of gold along the border.', '#713325', '#331316'],
-  ['soft-silks', 'Soft silks', 'in blue', 'Sky blue checks meet a deep blue border and delicate silver motifs.', '#19425b', '#071f31'],
-];
+import { stories } from './CollectionGuide';
 
 export function Rosette() {
   return <svg viewBox="-110 -110 220 220" className="silk-flower" aria-hidden="true" fill="none" stroke="currentColor">
@@ -29,7 +25,7 @@ export function SilkEditorial({index,items}:{index:number; items:Cover[]}) {
   return <Link className="silk-story" to={path} style={{background:`radial-gradient(ellipse at 67% 55%, ${light} 5%, ${dark} 98%)`}}>
     <Rosette/>
     <div className="story-type">
-      <div className="loom-label">Tarun Silks</div>
+      <div className="loom-label">Tarun Silks · {String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</div>
       <strong>{title}<em>{script}</em></strong>
       <p>{copy}</p>
       <span>Explore collection <ArrowRight/></span>

@@ -52,7 +52,7 @@ export function BannerArt({ b, mobile = false }: { b: Banner; mobile?: boolean }
     </div>
   );
 }
-export default function CampaignSlider({ fallback }: { fallback: null | ((index:number)=>React.ReactNode) }) {
+export default function CampaignSlider({ fallback, fallbackCount=3 }: { fallbackCount?:number; fallback: null | ((index:number)=>React.ReactNode) }) {
   const [slides, set] = useState<Banner[]>([]),
     [at, go] = useState(0),
     [pause, stop] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
@@ -85,7 +85,7 @@ export default function CampaignSlider({ fallback }: { fallback: null | ((index:
   }, []);
   const stage = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
-  const n = slides.length || (fallback?3:0);
+  const n = slides.length || (fallback?fallbackCount:0);
   useEffect(() => {
     const el = stage.current;
     if (!el) return;

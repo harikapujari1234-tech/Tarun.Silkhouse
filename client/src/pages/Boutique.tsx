@@ -1,4 +1,4 @@
-import { range, featuredKeys } from '@/lib/featured';
+import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
 import CampaignSlider from '@/components/CampaignSlider';
 import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -101,7 +101,7 @@ export function BoutiqueHeader() {
   }, [pathname, search]);
   return (
     <>
-    <Link className="silk-notice" to="/collections/meenakari">Discover the Meenakari collection</Link>
+    <Link className="silk-notice" to="/?section=collections">Explore the collections</Link>
     <header
       className="ts ts-head"
       onKeyDown={(e) => {
@@ -117,7 +117,7 @@ export function BoutiqueHeader() {
           <Link to="/">Home</Link>
           <Link to="/shop">Shop</Link>
           <Link to="/reviews">Reviews</Link>
-          <Link to='/?section=collections'>Collections</Link>
+          <CollectionMenu close={()=>setOpen(false)} />
           <Link to="/pages/about">About Us</Link>
           <Link to="/pages/contact">Contact Us</Link>
         </nav>
@@ -348,23 +348,6 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string }
     </div>
   );
 }
-function defaultPortrait(handle: string) {
-  return range.some(([, slug]) => slug === handle) ? `/boutique/${handle}.webp#lx=50,8,1` : "";
-}
-
-function useCollectionLinks() {
-  const photos = useSection('collections');
-  const all = useBoot((s) => s.boot!.collections);
-  const keys = featuredKeys(all, photos?.data.circleKeys);
-  const items = keys.flatMap((key) => {
-    const c = all.find((c) => c.id === key || c.handle === key);
-    if (c)
-      return [{ title: c.title, to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle, url: c.image || defaultPortrait(c.handle) }];
-    const fallback = range.find(([, handle]) => handle === key);
-    return fallback ? [{ title: fallback[0], to: '/collections/' + key, url: defaultPortrait(key) }] : [];
-  });
-  return { items };
-}
 function Weave({ to }: { to: string }) {
   const handle = to.split('/').pop() || '';
   const palette: Record<string, string> = {
@@ -396,7 +379,7 @@ export default function Boutique() {
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
     if (new URLSearchParams(search).get('section') === 'collections') {
-      const t = setTimeout(() => document.getElementById('looks')?.scrollIntoView(), 80);
+      const t = setTimeout(() => document.getElementById('collection-guide')?.scrollIntoView(), 80);
       return () => clearTimeout(t);
     } else window.scrollTo(0, 0);
   }, [search]);
@@ -409,31 +392,14 @@ export default function Boutique() {
   return (
     <div className="ts ts-home">
       <h1 className="sr-only">Tarun Silks sarees</h1>
-      <CampaignSlider fallback={(index) => hero && (hero.data.poster || hero.data.line1 || preview)
+      <CampaignSlider fallbackCount={hero && (hero.data.poster || hero.data.line1 || preview) ? 3 : stories.length} fallback={(index) => hero && (hero.data.poster || hero.data.line1 || preview)
         ? <Campaign key={index} index={index} />
         : <SilkEditorial key={index} index={index} items={items} />} />
       <div className="ts-width">
         <RoundRow items={items} />
+        {items.length > 0 && <OccasionGallery items={items} title={photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'Find your occasion'} />}
         {items.some(item => item.to === '/collections/meenakari') && <InsideMeena />}
         {arrivals && <Arrivals />}
-        {items.length > 0 && (
-          <section id="looks">
-            <strong>Our Collections</strong>
-            <h2>
-              {photos?.title && photos.title !== 'Eight looms. One obsession.'
-                ? photos.title
-                : 'Explore All Collections'}
-            </h2>
-            <div>
-              {items.map((item) => (
-                <Link key={item.to} to={item.to} className="custom">
-                  {item.url ? <Framed url={item.url} alt="" ratio={153} /> : <Weave to={item.to} />}
-                  <span>{item.title}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
         <div className="perks">
           {services.map(([Icon, title, body], i) => (
             <Link key={title} to={'/pages/' + ['faq', 'shipping', 'returns', 'contact'][i]}>
