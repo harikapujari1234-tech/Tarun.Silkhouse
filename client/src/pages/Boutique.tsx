@@ -1,3 +1,4 @@
+import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
 import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
 import CampaignSlider from '@/components/CampaignSlider';
 import { useRef, useState, useEffect } from 'react';
@@ -10,11 +11,7 @@ import {
   ShoppingCart,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
-  Truck,
-  Repeat2,
-  Headset,
-  Pause, Play, Banknote,
+  Pause, Play,
   ThumbsUp,
   MessageCircle,
   UserRound,
@@ -346,7 +343,7 @@ export default function Boutique() {
   const hero = useSection('hero'),
     arrivals = useSection('new');
   const { items } = useCollectionLinks();
-  const threshold = useBoot((s) => s.boot!.shipping.freeShippingAbove);
+  const store=useBoot(s=>s.boot!);
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
     if (new URLSearchParams(search).get('section') === 'collections') {
@@ -355,14 +352,8 @@ export default function Boutique() {
     } else window.scrollTo(0, 0);
   }, [search]);
   const [paused, setPaused] = useState(false);
-  const cod = useBoot(s => s.boot!.cod);
-  const services = [
-    ...(cod.enabled ? [[Banknote, 'COD available', cod.fee ? 'Eligible orders · +' + inr(cod.fee) : 'On eligible orders', 'faq'] as const] : []),
-    [ShieldCheck, 'Secure Checkout', 'Secure payment options', 'faq'],
-    [Truck, 'Free Shipping', threshold ? 'On orders above ' + inr(threshold) : 'On all orders', 'shipping'],
-    [Repeat2, 'Easy Returns', 'View our returns policy', 'returns'],
-    [Headset, 'Customer Support', 'Get in touch with our team', 'contact'],
-  ] as const;
+  const {cards,enabled,seconds}=readBenefits(useSection('benefits')?.data);
+  const services=cards.filter(c=>!c.hidden && c.title.trim() && (!c.codOnly || store.cod.enabled));
   return (
     <div className="ts ts-home">
       <h1 className="sr-only">Tarun Silks sarees</h1>
@@ -371,26 +362,26 @@ export default function Boutique() {
         ? <Campaign key={index} index={index} />
         : <SilkEditorial key={index} index={index} items={items} />} />
       {items.length>0 && <OccasionGallery items={items} title={photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'The Silk Edit'} />}
-      <section className="benefit-band" aria-label="Store benefits" data-paused={paused}>
+      {enabled && services.length>0 && <section className="benefit-band" aria-label="Store benefits" data-paused={paused}>
         <button type="button" aria-label={paused ? 'Resume scrolling benefits' : 'Pause scrolling benefits'}
           onClick={() => setPaused(v => !v)}>{paused ? <Play size={15}/> : <Pause size={15}/>}</button>
         <div className="benefit-window">
-          <div className="benefit-track">
+          <div className="benefit-track" style={{animationDuration:seconds*Math.max(1,services.length/5)+'s'}}>
             {[0, 1].map(copy => (
               <div className="benefit-set" key={copy} aria-hidden={copy === 1}>
-                {services.map(([Icon, title, body, page]) => (
-                  <div key={title}>
-                    <Link to={'/pages/' + page} tabIndex={copy ? -1 : 0}>
-                      <Icon aria-hidden="true" strokeWidth={1.35}/>
-                      <span><strong>{title}</strong>{body}</span>
-                    </Link>
-                  </div>
-                ))}
+                {services.map((card,i)=>{
+                  const Icon=icons[card.icon];
+                  const content=<><Icon aria-hidden="true" strokeWidth={1.35}/>
+                    <span><strong>{card.title}</strong>{detail(card,store)}</span></>;
+                  return <div key={i}>{card.link && validLink(card.link)
+                    ? <Link to={card.link} tabIndex={copy ? -1 : 0}>{content}</Link>
+                    : <span className="benefit-text">{content}</span>}</div>;
+                })}
               </div>
             ))}
           </div>
         </div>
-      </section>
+      </section>}
       <div className="ts-width">
         {arrivals ? <Arrivals /> : <ExploreSarees/>}
         <Community/>

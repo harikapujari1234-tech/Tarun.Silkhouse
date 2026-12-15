@@ -179,7 +179,7 @@
 .benefit-set{display:flex;min-width:100vw}
 .benefit-set>div{flex:1 0 auto;display:grid;place-items:center;padding:5px clamp(28px,3vw,64px);position:relative}
 .benefit-set>div:after{content:'';position:absolute;right:-5px;width:10px;height:10px;border:1px solid #bf9849;transform:rotate(45deg);border-radius:65% 0}
-.ts .benefit-set a{
+.ts .benefit-set a,.ts .benefit-set .benefit-text{
   display:flex;align-items:center;gap:16px;padding:14px 22px;white-space:nowrap;
   font:400 clamp(13px,.94vw,17px)/1.45 'DM Sans',sans-serif;color:#fff9ef;
   background:linear-gradient(115deg,#80223f,#711936);border:1px solid #c9a159;
@@ -202,3 +202,6 @@
   .benefit-window{overflow-x:auto}
   .benefit-set[aria-hidden=true],.ts .benefit-band>button{display:none}
 }
+.ts .benefit-set>div>:is(a,.benefit-text){white-space:normal;max-width:min(85vw,420px);overflow-wrap:anywhere}
+.benefit-set svg{flex-shrink:0}
+.benefit-set>div>:is(a,.benefit-text)>span{width:max-content;min-width:0}

@@ -1,3 +1,5 @@
+import { BenefitEditor } from './BenefitEditor';
+import { readBenefits, validLink } from '@/lib/benefits';
 import {featuredKeys} from '@/lib/featured';
 /**
  * Homepage editor: every block has a proper form (no code). Reorder, hide, add and delete blocks.
@@ -16,6 +18,7 @@ type Coll = { id?: string; showInNav?:boolean; handle: string; title: string; is
 type Prod = { id: string; name: string; slug: string };
 
 export const BLOCKS: Record<string, { label: string; help: string; title?: string; data: Record<string, unknown> }> = {
+  benefits: { label:'Scrolling benefits', help:'Edit the cards below The Silk Edit. Save to publish all changes.', data:{} },
   hero: {
     label: 'Featured banner',
     help: 'Set the headline, poster and shop link.',
@@ -165,6 +168,7 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
   );
 
   switch (s.type) {
+    case 'benefits': return <BenefitEditor data={d} update={setD}/>;
     case 'hero':
       return (
         <div className="space-y-4">
@@ -401,12 +405,17 @@ const slots=['hero','new','collections','newsletter'];
 export default function HomeEditor() {
   const [rows, setRows] = useState<Section[] | null>(null);
   const [edit, setEdit] = useState<Section | null>(null);
+  const [band,setBand]=useState<Section>();
+  const [saving,setSaving]=useState(false);
   const [adding, setAdding] = useState(false);
   const [colls, setColls] = useState<Coll[]>([]);
   const [prods, setProds] = useState<Prod[]>([]);
   const toast = useUI((s) => s.toast);
   const reloadBoot = useBoot((b) => b.load);
-  const load = () => get<{ items: Section[] }>('/admin/home').then((r) => setRows(r.items.filter(s=>slots.includes(s.type)).sort((a,b)=>slots.indexOf(a.type)-slots.indexOf(b.type))));
+  const load = () => get<{ items: Section[] }>('/admin/home').then((r) => {
+    setBand(r.items.find(row=>row.type==='benefits'));
+    setRows(r.items.filter(s=>slots.includes(s.type)).sort((a,b)=>slots.indexOf(a.type)-slots.indexOf(b.type)));
+  });
   useEffect(() => {
     void load();
     get<{ items: Coll[] }>('/admin/collections').then((r) => setColls(r.items));
@@ -433,6 +442,11 @@ export default function HomeEditor() {
           </>
         }
       />
+      {rows && <button className="card mb-4 flex w-full items-center justify-between gap-3 p-5 text-left"
+        onClick={()=>setEdit(band || {id:'',type:'benefits',title:null,data:{},isVisible:true,sortOrder:0})}>
+        <span><strong>Scrolling benefits</strong><small className="block">Offers, service cards, links and speed</small></span>
+        <span className="underline">Edit</span>
+      </button>}
       {!rows ? (
         <Spinner />
       ) : rows.length === 0 ? (
@@ -481,16 +495,26 @@ export default function HomeEditor() {
             <button
               className="btn-primary flex-1"
               onClick={async () => {
-                if (!edit) return;
+                if (!edit || saving) return;
+                if(edit.type==='benefits'){
+                  const {cards}=readBenefits(edit.data);
+                  const bad=cards.findIndex(c=>!c.title.trim() || !validLink(c.link));
+                  if(bad>=0) return toast('Check card '+(bad+1)+'. Enter a title and use a /path or HTTPS link, or leave the link empty.','error');
+                }
+                setSaving(true);
                 try {
-                  await put(`/admin/home/${edit.id}`, { type: edit.type, title: edit.title, data: edit.data, isVisible: edit.isVisible });
+                  if(!edit.id){
+                    const r=await post<{section:Section}>('/admin/home',{type:'benefits',data:edit.data,isVisible:true});
+                    setBand(r.section);
+                  } else await put(`/admin/home/${edit.id}`, { type: edit.type, title: edit.title, data: edit.data, isVisible: edit.isVisible });
                   toast('Saved — live on the homepage');
                   setEdit(null);
                   refresh();
                 } catch (e) {
                   toast((e as Error).message, 'error');
-                }
+                } finally {setSaving(false)}
               }}
+              disabled={saving}
             >
               Save block
             </button>
@@ -503,7 +527,7 @@ export default function HomeEditor() {
                 setEdit(null);
                 refresh();
               }}
-              aria-label="Delete block"
+              hidden={edit?.type==="benefits"} disabled={saving || edit?.type==="benefits"} aria-label="Delete block"
             >
               <Trash2 size={16} />
             </button>
