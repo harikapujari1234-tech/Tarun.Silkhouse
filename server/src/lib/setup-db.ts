@@ -1,3 +1,4 @@
+import { installCollections } from './store-collections.ts';
 /**
  * First-start setup, so a fresh Hostinger database needs no phpMyAdmin work:
  *  1. If the tables don't exist yet, run prisma/init.sql (shipped next to the server bundle).
@@ -59,11 +60,12 @@ async function createTables() {
 }
 
 export async function setupDatabase() {
-  if (process.env.AUTO_SETUP === 'false') {
-    state = 'ready';
-    return;
-  }
   try {
+    if (process.env.AUTO_SETUP === 'false') {
+      await installCollections();
+      state = 'ready';
+      return;
+    }
     if (!(await tablesExist())) {
       log.info('db_setup_creating_tables');
       await createTables();
@@ -78,6 +80,7 @@ export async function setupDatabase() {
       log.info('db_setup_starter_store_loaded');
     }
     if (!done) await prisma.setting.upsert({ where: { key: 'setup_done' }, create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {} });
+    await installCollections();
     state = 'ready';
   } catch (e) {
     state = 'failed';

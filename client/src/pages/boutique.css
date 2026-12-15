@@ -893,3 +893,16 @@
   background-position: 7.1% 88.35%;
   background-size: 548.42% auto;
 }
+.ts .silk-cover{position:absolute;inset:0;overflow:hidden;background-image:repeating-linear-gradient(105deg,#fff2 0%,transparent 9%,#0003 15%,#fff1 21%),repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 3px)}
+.silk-cover>div{position:absolute;inset:0;background-image:radial-gradient(ellipse at center,#ffe2a3 0 10%,#b68641 11% 14%,transparent 16%);background-size:17% 14%;transform:rotate(-14deg) scale(1.3)}
+.silk-meenakari>div,.silk-soft-silks>div{background-image:radial-gradient(ellipse,#a92955 6%,#ffd38c 7% 13%,transparent 15%),radial-gradient(ellipse,#f9db98 8%,transparent 10%);background-position:0 0,10% 8%}
+.silk-kanchipattu>div,.silk-semi-silks>div{background-image:linear-gradient(#f5cd7c88 4%,transparent 5%),linear-gradient(90deg,#f5cd7c88 4%,transparent 5%),radial-gradient(#f8d59b 11%,transparent 13%)}
+.silk-muhurtham-off-white-combinations>div{background-image:radial-gradient(#a16c28 0 10%,transparent 12%)}
+.silk-cover:after{content:'';position:absolute;bottom:7%;left:-8%;width:120%;height:18%;transform:rotate(-9deg);background:repeating-linear-gradient(45deg,#b78338 0 2px,#eeca81 2px 5px,#f8dfac 5px 6px);border-block:3px double #ffe099;box-shadow:0 -5px #640c24,0 5px #640c24}
+.ts #looks>div a.custom span{border-radius:12px;line-height:1.22;font-size:clamp(12px,5.8cqw,20px);width:90%;left:5%;background:#ffefd9;color:#681526}
+@media(min-width:960px){
+.ts .round-bar .rounds[data-count="7"] a{flex-basis:13%;font-size:clamp(12px,1.17cqw,16px)}
+.ts #looks>div:has(>a:nth-child(7):last-child){grid-template-columns:repeat(8,1fr)}
+.ts #looks>div:has(>a:nth-child(7):last-child)>a{grid-column:span 2}
+.ts #looks>div:has(>a:nth-child(7):last-child)>a:nth-child(5){grid-column:2/span 2}
+}

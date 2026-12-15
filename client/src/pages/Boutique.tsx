@@ -139,7 +139,7 @@ export function BoutiqueHeader() {
     </header>
   );
 }
-function Campaign({index}:{index:number}) {
+function Campaign({ index }: { index: number }) {
   const d = useSection('hero')?.data || {};
   const link = String(d.ctaLink || '/shop');
   const target = /^\/(?!\/)/.test(link) ? link : '/shop';
@@ -314,7 +314,7 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string; 
   if (!items.length) return null;
   return (
     <div className="round-bar">
-      <div className="rounds" ref={row}>
+      <div className="rounds" data-count={items.length} ref={row}>
         {items.map(({ title, to, url, index }, i) => (
           <Link key={to} to={to}>
             <div className="medallion">
@@ -338,7 +338,7 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string; 
                     }}
                   />
                 ) : (
-                  <span>{title.slice(0, 2)}</span>
+                  <Weave to={to} />
                 )}
               </div>
             </div>
@@ -363,11 +363,8 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string; 
     </div>
   );
 }
-export default function Boutique() {
-  const { search } = useLocation();
+function useCollectionLinks() {
   const photos = useSection('collections');
-  const hero = useSection('hero'),
-    arrivals = useSection('new');
   const image = (i: number) => String(photos?.data['photo' + i] || '');
   const all = useBoot((s) => s.boot!.collections);
   const picked = photos?.data.circleKeys;
@@ -387,6 +384,35 @@ export default function Boutique() {
         ]
       : [];
   });
+  return { items, picked, image };
+}
+function Weave({ to }: { to: string }) {
+  const handle = to.split('/').pop() || '';
+  const palette: Record<string, string> = {
+    meenakari: '#096356',
+    kanchipattu: '#96204b',
+    vintage: '#815029',
+    'soft-silks': '#714b91',
+    'semi-silks': '#244c85',
+    'red-wedding-traditional': '#b41623',
+    'muhurtham-off-white-combinations': '#f5e6c9',
+  };
+  return (
+    <div
+      aria-hidden="true"
+      className={'silk-cover silk-' + handle}
+      style={{ backgroundColor: palette[handle] || '#721831' }}
+    >
+      <div />
+    </div>
+  );
+}
+export default function Boutique() {
+  const { search } = useLocation();
+  const photos = useSection('collections');
+  const hero = useSection('hero'),
+    arrivals = useSection('new');
+  const { items, picked, image } = useCollectionLinks();
   const threshold = useBoot((s) => s.boot!.shipping.freeShippingAbove);
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
@@ -406,12 +432,12 @@ export default function Boutique() {
       <div className="ts-width">
         <h1 className="sr-only">Tarun Silks sarees</h1>
         <RoundRow items={items} />
-        <CampaignSlider fallback={hero ? (index)=><Campaign key={index} index={index}/> : null} />
-      <div className="ribbon">
-        <Link aria-label="Summer Sale" to={route(5)} />
-        <i>T</i>
-        <Link aria-label="New arrivals" to="/shop?sort=new" />
-      </div>
+        <CampaignSlider fallback={hero ? (index) => <Campaign key={index} index={index} /> : null} />
+        <div className="ribbon">
+          <Link aria-label="Summer Sale" to={route(5)} />
+          <i>T</i>
+          <Link aria-label="New arrivals" to="/shop?sort=new" />
+        </div>
 
         <div className="perks">
           {services.map(([Icon, title, body], i) => (
@@ -432,7 +458,7 @@ export default function Boutique() {
                 : 'Explore All Collections'}
             </h2>
             <div>
-              {Array.isArray(picked) && items.length
+              {Array.isArray(picked)
                 ? items.map((item) => (
                     <Link key={item.to} to={item.to} className="custom" style={{ backgroundColor: '#651427' }}>
                       {item.url ? (
@@ -447,7 +473,9 @@ export default function Boutique() {
                               (([785, 453, 1113, 1113, 1443][item.index] - 149) * 100) / 1392 + '% 88%',
                           }}
                         />
-                      ) : null}
+                      ) : (
+                        <Weave to={item.to} />
+                      )}
                       <span>{item.title}</span>
                     </Link>
                   ))
@@ -479,6 +507,7 @@ export default function Boutique() {
   );
 }
 export function BoutiqueFooter() {
+  const { items } = useCollectionLinks();
   const s = useStore();
   const [liked, setLiked] = useState(() => localStorage.getItem('ts-like') === '1');
   const whatsapp = s.whatsapp.replace(/\D/g, '');
@@ -502,13 +531,12 @@ export function BoutiqueFooter() {
           <Link to="/journal">Our Blogs</Link>
         </section>
         <section>
-          <h3>Our Categories</h3>
-          {[3, 2, 4, 1, 0].map((i) => (
-            <Link key={i} to={route(i)}>
-              {labels[i]}
+          <h3>Our Collections</h3>
+          {items.map((item) => (
+            <Link key={item.to} to={item.to}>
+              {item.title}
             </Link>
           ))}
-          <Link to={route(1)}>Daily Wear</Link>
         </section>
         <section>
           <h3>Important Links</h3>
