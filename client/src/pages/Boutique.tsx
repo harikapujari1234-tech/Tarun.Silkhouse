@@ -344,6 +344,10 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string }
     </div>
   );
 }
+function defaultPortrait(handle: string) {
+  return range.some(([, slug]) => slug === handle) ? `/boutique/${handle}.webp#lx=50,8,1` : "";
+}
+
 function useCollectionLinks() {
   const photos = useSection('collections');
   const all = useBoot((s) => s.boot!.collections);
@@ -351,9 +355,9 @@ function useCollectionLinks() {
   const items = keys.flatMap((key) => {
     const c = all.find((c) => c.id === key || c.handle === key);
     if (c)
-      return [{ title: c.title, to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle, url: c.image || '' }];
+      return [{ title: c.title, to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle, url: c.image || defaultPortrait(c.handle) }];
     const fallback = range.find(([, handle]) => handle === key);
-    return fallback ? [{ title: fallback[0], to: '/collections/' + key, url: '' }] : [];
+    return fallback ? [{ title: fallback[0], to: '/collections/' + key, url: defaultPortrait(key) }] : [];
   });
   return { items };
 }
