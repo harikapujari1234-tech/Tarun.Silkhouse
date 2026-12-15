@@ -159,10 +159,11 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   };
   const active: [string, string][] = [];
   for (const k of MULTI) for (const v of (params.get(k) ?? '').split(',').filter(Boolean)) active.push([k, v]);
+  if (params.get('sale')) active.push(['sale', 'On sale']);
   if (params.get('min')) active.push(['min', `From ₹${params.get('min')}`]);
   if (params.get('max')) active.push(['max', `Up to ₹${params.get('max')}`]);
   const removeChip = (k: string, v: string) => {
-    if (k === 'min' || k === 'max') return set(k, null);
+    if (k === 'sale' || k === 'min' || k === 'max') return set(k, null);
     const next = (params.get(k) ?? '').split(',').filter((x) => x && x !== v);
     set(k, next.length ? next.join(',') : null);
   };
@@ -170,7 +171,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
 
   const isEdit = editorial || col?.isEditorial;
   const accent = col?.accent ?? '#6B1F2A';
-  const title = col?.title ?? (params.get('q') ? `“${params.get('q')}”` : 'All sarees');
+  const title = col?.title ?? (params.get('q') ? `“${params.get('q')}”` : params.get('sale') ? 'Summer Sale' : occasionLabel[params.get('occasion') || ''] || 'All sarees');
 
   return (
     <div>

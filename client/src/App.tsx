@@ -1,15 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { AnnouncementBar, Footer, Header, MobileDrawer, TabBar } from '@/components/Layout';
-import { Cursor, SmoothScroll } from '@/components/Motion';
-import { Intro } from '@/components/Intro';
+import { SmoothScroll } from '@/components/Motion';
 import { BagDrawer, ConsentBanner, SearchOverlay, UpdatePrompt } from '@/components/Overlays';
 import { EASE, Spinner, Toasts } from '@/components/ui';
 import { pageview } from '@/lib/analytics';
 import { initAuth } from '@/lib/auth';
 import { useBoot } from '@/store';
-import Home from '@/pages/Home';
+import Home, { BoutiqueHeader, BoutiqueFooter, CustomerReviews } from '@/pages/Boutique';
 
 const Shop = lazy(() => import('@/pages/Shop'));
 const Product = lazy(() => import('@/pages/Product'));
@@ -37,15 +35,14 @@ function Storefront() {
   const shopKey = location.pathname.split('/').slice(0, 3).join('/');
   return (
     <>
-      <Intro />
-      <AnnouncementBar />
-      <Header />
+      <BoutiqueHeader />
       <main id="main" className="min-h-[70vh]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={shopKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}>
             <Suspense fallback={<Loading />}>
               <Routes location={location}>
                 <Route path="/" element={<Home />} />
+                <Route path="/reviews" element={<CustomerReviews />} />
                 <Route path="/shop" element={<Shop />} />
                 <Route path="/collections/:handle" element={<Shop />} />
                 <Route path="/edits/:handle" element={<Shop editorial />} />
@@ -65,13 +62,11 @@ function Storefront() {
           </motion.div>
         </AnimatePresence>
       </main>
-      <Footer />
-      <TabBar />
-      <MobileDrawer />
+      <BoutiqueFooter />
       <SearchOverlay />
       <BagDrawer />
       <ConsentBanner />
-      <Cursor />
+
     </>
   );
 }

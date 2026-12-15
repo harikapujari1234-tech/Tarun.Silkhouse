@@ -1,6 +1,6 @@
 # Tarun Silks — premium handloom saree store
 
-A full e-commerce site for Tarun Silks: an immersive storefront ("woven in light" — a live WebGL silk hero, scroll-told brand story, look-book edits), a complete shop (filters, wishlist, bag, checkout with Razorpay + COD, order tracking, accounts) and a private admin panel.
+Start with [START-HERE.md](START-HERE.md) for the updated storefront, editing instructions, testing scope and deployment checklist.
 
 | Part | Tech |
 | --- | --- |
@@ -126,7 +126,7 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 - **Collections** — automatic (by fabric, occasion, price) or hand-picked. Turn on "Editorial look-book page" for Wedding/Festive style pages with their own accent colour. Cover images have the same Adjust tool.
 - **Discounts** — percent, flat ₹ or free shipping; minimum bag value, total uses, uses per customer, expiry.
 - **Reviews** — approve or reject. Only customers whose order was delivered can review.
-- **Homepage** — every band of the homepage is a block with its own simple form: hero (headline, buttons, upload a fallback video and poster), scrolling words, brand story steps, fabric gallery (pick collections), new arrivals, bestsellers, pallu feature (pick a saree), shop-by-colour orbs, editorial edits with a quote, craft points, customer quotes, Instagram strip, newsletter. **Add block**, reorder with the arrows, hide with the eye, delete in the block. In headings, press Enter to split onto two lines (the second line shows in italics).
+- **Homepage** — edit or hide the banner, New Arrivals, occasion photos and newsletter. The storefront uses a fixed section order.
 - **Media library** — every uploaded photo and video; upload new ones, copy a link, open the original.
 - **Team** — add or remove staff emails who can use the admin panel (the owners in `ADMIN_EMAILS` are always admins).
 - **Subscribers** — newsletter sign-ups (download as CSV) and back-in-stock requests from customers.
@@ -143,23 +143,17 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 - **Idempotent orders.** Each checkout attempt carries an idempotency key; retries/double taps return the same order and the same Razorpay order.
 - **Payments verified twice.** Browser callback signature check plus the signed webhook; both paths are idempotent.
 - **Security.** Helmet CSP, CORS allow-list, rate limits on checkout, coupons (via quote), geocoding, tracking, newsletter; zod on every input; rich text sanitised; uploads checked by file signature; admin routes re-check the allow-list on every request; no secrets in the frontend.
-- **Performance.** Three.js loads only on the home hero and product drape view, after a GPU/battery/data-saver check (low-end devices get the poster or video). DPR capped at 2; rendering pauses off-screen; a frame-rate guard falls back automatically. Checkout, bag, account and admin never load WebGL. Images: 600/1600/2600 px WebP + JPEG with `srcset`.
+- **Performance.** The new storefront uses a responsive CSS carousel. The product drape viewer uses Three.js.
 - **PWA.** Service worker: network-first HTML, cache-first hashed assets, never touches video/audio/Range requests or `/api`; shows "A new version is ready — Refresh".
 - **SEO.** The server injects title, description, canonical, Open Graph and JSON-LD (Organization, Product + Offer, BreadcrumbList) into every page; `sitemap.xml` and `robots.txt` come from the database.
-- **Reduce Motion.** The hero and intro still play; only decorative loops (marquee, shimmer) calm down.
+- **Homepage navigation.** The banner advances manually. Collection shortcuts open filtered product results.
 
 ## 7. Feature checklist
 
 | Area | Status |
 | --- | --- |
-| Living-silk WebGL hero (cursor/touch + scroll reactive, zari border, caustics), poster/video fallback, FPS guard | Done |
-| Lenis + ScrollTrigger story (pinned loom → weaver → drape, unfurling saree, gold progress thread) | Done |
-| Pinned horizontal fabric gallery with slow zoom + macro-weave hover | Done |
-| SVG ornament library (temple border, kalga, kolam, jaali, lotus, peacock) with stroke draw-on; film grain | Done |
-| Product drape view (WebGL, tilt + zoom), press-and-hold weave magnifier, pallu/border detail rail | Done |
-| Custom cursor, magnetic buttons, 3D tilt cards, fly-to-bag, petal-bloom wishlist heart, view-transition card → product | Done |
-| Branded intro (layered, iPhone-safe, skippable, first visit / installed app only) | Done |
-| Shop by colour orbs with background flood + morphing results | Done |
+| Responsive carousel, occasion gallery, sale filter and newsletter | Built |
+| Product drape viewer and wishlist | Included |
 | Editorial look-book pages per edit with own accent colour | Done |
 | Optional ambient tanpura drone + UI plucks + vibration (off by default) | Done |
 | Mega menu, mobile drawer, live search, bottom tab bar, dark mode (Light/Dark/Auto + header toggle) | Done |

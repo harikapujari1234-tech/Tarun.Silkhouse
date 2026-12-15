@@ -16,8 +16,8 @@ type Prod = { id: string; name: string; slug: string };
 
 export const BLOCKS: Record<string, { label: string; help: string; title?: string; data: Record<string, unknown> }> = {
   hero: {
-    label: 'Hero — silk scene and headline',
-    help: 'The full-screen opening with the moving silk, big headline and buttons.',
+    label: 'Featured banner',
+    help: 'Set the headline, poster and shop link.',
     data: { eyebrow: 'Handwoven in India since 1987', line1: 'Six yards', line2: 'of poetry.', cta: 'Explore the collection', ctaLink: '/shop', secondary: 'The Wedding Edit', secondaryLink: '/edits/wedding-edit', video: '', poster: '' },
   },
   marquee: { label: 'Scrolling fabric names', help: 'A gold strip of words that scrolls sideways.', data: { items: ['Kanjivaram', 'Banarasi', 'Paithani', 'Chanderi'] } },
@@ -27,7 +27,7 @@ export const BLOCKS: Record<string, { label: string; help: string; title?: strin
     title: 'From loom to drape',
     data: { steps: [{ title: 'The loom', body: '' }, { title: 'The weaver', body: '' }, { title: 'The drape', body: '' }] },
   },
-  collections: { label: 'Fabric gallery (sideways scroll)', help: 'Big photo panels for chosen collections.', title: 'Eight looms.\nOne obsession.', data: { handles: [] } },
+  collections: { label: 'Occasion photos', help: 'Update the circular shortcuts and collection cards.', title: 'Eight looms.\nOne obsession.', data: { handles: [] } },
   new: { label: 'New arrivals row', help: 'The newest sarees, picked automatically.', title: 'New on the loom', data: {} },
   bestsellers: { label: 'Bestsellers row', help: 'The most viewed and bought sarees, picked automatically.', title: 'Most loved', data: {} },
   pallu: { label: 'Pallu feature', help: 'One saree’s pallu with a magnifier to see the weave.', title: 'All the drama lives\nin the pallu.', data: { body: '', slug: '', cta: 'See the weave' } },
@@ -169,24 +169,13 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
           <Text label="Small line above the headline" value={str(d.eyebrow)} onChange={(v) => setD({ eyebrow: v })} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Text label="Headline — line 1" value={str(d.line1)} onChange={(v) => setD({ line1: v })} />
-            <Text label="Headline — line 2 (gold italic)" value={str(d.line2)} onChange={(v) => setD({ line2: v })} />
+            <Text label="Headline — line 2" value={str(d.line2)} onChange={(v) => setD({ line2: v })} />
             <Text label="Main button text" value={str(d.cta)} onChange={(v) => setD({ cta: v })} />
             <Text label="Main button goes to" value={str(d.ctaLink)} onChange={(v) => setD({ ctaLink: v })} hint="e.g. /shop or /collections/kanjivaram" />
-            <Text label="Second link text" value={str(d.secondary)} onChange={(v) => setD({ secondary: v })} hint="Leave empty to hide" />
-            <Text label="Second link goes to" value={str(d.secondaryLink)} onChange={(v) => setD({ secondaryLink: v })} />
           </div>
           <div className="rounded-xl bg-blush p-4">
-            <p className="mb-3 text-[13px]">Phones that can’t run the moving silk show this video (or the poster image) instead. Use an MP4 under 15 MB.</p>
-            <div className="flex flex-wrap items-start gap-3">
-              <VideoUpload onDone={(url) => setD({ video: url })} />
-              <UploadButton multiple={false} keepOriginal label="Upload poster image" onDone={(f) => setD({ poster: f[0].url.replace('main.webp', 'main.jpg') })} />
-            </div>
-            {str(d.video) && (
-              <p className="mt-2 flex items-center gap-2 text-[13px]">
-                Video: <a className="underline" href={str(d.video)} target="_blank" rel="noreferrer">{str(d.video).split('/').pop()}</a>
-                <button type="button" className="text-danger" onClick={() => setD({ video: '' })}>Remove</button>
-              </p>
-            )}
+            <p>Upload a landscape poster (924 × 534) to replace the first banner. The main button link sets its destination.</p>
+            <UploadButton multiple={false} keepOriginal label="Upload poster" onDone={(f) => setD({poster:f[0].url})}/>
             {str(d.poster) && (
               <p className="mt-1 flex items-center gap-2 text-[13px]">
                 Poster: <a className="underline" href={str(d.poster)} target="_blank" rel="noreferrer">{str(d.poster).split('/').slice(-2).join('/')}</a>
@@ -225,12 +214,18 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
         </div>
       );
     case 'collections':
-      return (
-        <div className="space-y-4">
-          {titleField()}
-          <CollectionPicker value={arr<string>(d.handles)} onChange={(v) => setD({ handles: v })} all={colls} />
-        </div>
-      );
+      return <div className="space-y-4">
+        {titleField('Heading above the four occasion cards.')}
+        {['Office Wear','Casual Wear','Festival Wear','Party Wear','Wedding Wear','Summer Sale'].map((label,i)=>{
+          const key='photo'+i;
+          return <div key={key} className="flex flex-wrap items-center gap-3">
+            <span>{label}</span>
+            {str(d[key])&&<img alt={label} className="w-16" src={str(d[key])}/>}
+            <UploadButton multiple={false} label="Upload portrait" onDone={files=>setD({[key]:files[0].url})}/>
+            {str(d[key])&&<button type="button" onClick={()=>setD({[key]:''})}>Use default</button>}
+          </div>
+        })}
+      </div>;
     case 'new':
     case 'bestsellers':
     case 'instagram':
@@ -404,6 +399,7 @@ export function VideoUpload({ onDone }: { onDone: (url: string) => void }) {
 }
 
 /* ---------------- page ---------------- */
+const slots=['hero','new','collections','newsletter'];
 export default function HomeEditor() {
   const [rows, setRows] = useState<Section[] | null>(null);
   const [edit, setEdit] = useState<Section | null>(null);
@@ -412,7 +408,7 @@ export default function HomeEditor() {
   const [prods, setProds] = useState<Prod[]>([]);
   const toast = useUI((s) => s.toast);
   const reloadBoot = useBoot((b) => b.load);
-  const load = () => get<{ items: Section[] }>('/admin/home').then((r) => setRows(r.items));
+  const load = () => get<{ items: Section[] }>('/admin/home').then((r) => setRows(r.items.filter(s=>slots.includes(s.type)).sort((a,b)=>slots.indexOf(a.type)-slots.indexOf(b.type))));
   useEffect(() => {
     void load();
     get<{ items: Coll[] }>('/admin/collections').then((r) => setColls(r.items));
@@ -423,26 +419,17 @@ export default function HomeEditor() {
     void load();
     void reloadBoot();
   };
-  const reorder = async (i: number, d: number) => {
-    if (!rows || !rows[i + d]) return;
-    const next = [...rows];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    setRows(next);
-    await post('/admin/home/reorder', { ids: next.map((r) => r.id) });
-    void reloadBoot();
-  };
-
   return (
     <div>
       <PageHead
         title="Homepage"
-        sub="Each block is one band of the homepage, top to bottom. Click a block to edit it."
+        sub="Edit or hide the sections in the new template. The first visible block of each type is used."
         actions={
           <>
             <a href="/" target="_blank" rel="noreferrer" className="btn-ghost min-h-[42px] px-5">
               <ExternalLink size={16} /> View homepage
             </a>
-            <button className="btn-primary min-h-[42px] px-5" onClick={() => setAdding(true)}>
+            <button hidden={slots.every(type=>rows?.some(row=>row.type===type))} className="btn-primary min-h-[42px] px-5" onClick={() => setAdding(true)}>
               <Plus size={16} /> Add block
             </button>
           </>
@@ -462,14 +449,6 @@ export default function HomeEditor() {
         <ol className="card divide-y divide-line">
           {rows.map((s, i) => (
             <li key={s.id} className={`flex items-center gap-3 p-3 ${s.isVisible ? '' : 'opacity-60'}`}>
-              <span className="flex flex-col">
-                <button className="rounded p-1 hover:bg-blush disabled:opacity-30" disabled={i === 0} onClick={() => reorder(i, -1)} aria-label="Move up">
-                  <ArrowUp size={14} />
-                </button>
-                <button className="rounded p-1 hover:bg-blush disabled:opacity-30" disabled={i === rows.length - 1} onClick={() => reorder(i, 1)} aria-label="Move down">
-                  <ArrowDown size={14} />
-                </button>
-              </span>
               <span className="w-6 text-center text-[13px] text-muted">{i + 1}</span>
               <button className="min-w-0 flex-1 text-left" onClick={() => setEdit(s)}>
                 <p className="truncate font-medium">{BLOCKS[s.type]?.label ?? s.type}</p>
@@ -543,7 +522,7 @@ export default function HomeEditor() {
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a block">
         <ul className="space-y-2">
-          {Object.entries(BLOCKS).map(([type, b]) => (
+          {Object.entries(BLOCKS).filter(([type])=>slots.includes(type)&&!rows?.some(row=>row.type===type)).map(([type, b]) => (
             <li key={type}>
               <button
                 className="card w-full p-4 text-left hover:border-ink"

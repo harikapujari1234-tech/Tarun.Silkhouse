@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /**
  * npm run build → dist/
  *   dist/server.js   the whole backend in one file (esbuild)
@@ -10,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit' });
 
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });

@@ -19,6 +19,7 @@ const listQuery = z.object({
   category: z.string().max(80).optional(),
   fabric: csv,
   occasion: csv,
+  sale: z.enum(['1']).optional(),
   colour: csv,
   work: csv,
   min: z.coerce.number().int().min(0).optional(), // rupees
@@ -54,6 +55,7 @@ catalog.get(
       if (!w) throw notFound('Collection not found');
       and.push(w);
     }
+    if (q.sale) and.push({ price: { lt: prisma.product.fields.mrp } });
     if (q.category) and.push({ category: { slug: q.category } });
     if (q.q) {
       and.push({
@@ -238,3 +240,13 @@ catalog.get(
     });
   }),
 );
+
+catalog.get('/reviews', ah(async (_req, res) => {
+  const reviews = await prisma.review.findMany({
+    where: { status: 'APPROVED', product: { isActive: true } },
+    orderBy: { createdAt: 'desc' },
+    take: 30,
+    select: { body: true, rating: true, product: { select: { name: true, slug: true } } },
+  });
+  res.json({ items: reviews.map(({product,...review}) => ({...review, ...product})) });
+}));

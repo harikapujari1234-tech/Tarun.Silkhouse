@@ -1,0 +1,789 @@
+.ts {
+  --wine: #801527;
+  --art: url('/boutique/storefront.webp');
+  --looks: url('/boutique/collections.webp');
+  font:
+    14px Arial,
+    sans-serif;
+  color: #191515;
+  background: #fff;
+  color-scheme: light;
+}
+.ts-width {
+  width: 88.7%;
+  max-width: 1340px;
+  margin: auto;
+  container-type: inline-size;
+}
+.ts a:hover,
+.ts button:hover {
+  color: var(--wine);
+}
+.ts svg {
+  width: 1.65em;
+  height: 1.65em;
+  stroke-width: 1.6;
+}
+.ts-head {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  box-shadow: 0 1px 6px #0001;
+}
+.mast,
+.mast nav,
+.mast .actions,
+.actions button,
+.ts .ribbon,
+.ts .perks,
+.ts .rounds {
+  display: flex;
+  align-items: center;
+}
+.ts .mast {
+  height: clamp(69px, 6.6vw, 100px);
+  justify-content: space-between;
+}
+.ts .signature {
+  font:
+    italic 4.7cqw/0.9 Georgia,
+    serif;
+  color: var(--wine);
+  letter-spacing: -0.28cqw;
+  text-align: center;
+}
+.ts .signature img {
+  height: 5.5cqw;
+  max-width: 18cqw;
+  object-fit: contain;
+}
+.ts .signature small {
+  font: 0.88cqw Arial;
+  letter-spacing: 0.41cqw;
+  display: block;
+  margin: 4px 0 0 0.6cqw;
+}
+.mast nav,
+.mast .actions {
+  gap: 1.65cqw;
+  font-size: max(11px, 1.09cqw);
+  text-transform: uppercase;
+}
+.mast .actions button {
+  position: relative;
+  gap: 1.1cqw;
+}
+.mast .actions b {
+  position: absolute;
+  background: var(--wine);
+  color: white;
+  top: -0.5em;
+  left: 1.25em;
+  border-radius: 50%;
+  font-size: 0.85em;
+  min-width: 1.45em;
+  line-height: 1.45;
+}
+.mast .hamb,
+.mast .actions a:first-child svg {
+  display: none;
+}
+.ts .rounds {
+  justify-content: space-between;
+  padding: 4.1cqw 8.3cqw 4.25cqw;
+  color: #681322;
+  font-size: max(11px, 1.1cqw);
+  font-weight: bold;
+  text-align: center;
+}
+.ts .rounds a {
+  width: 10.8cqw;
+  white-space: nowrap;
+}
+.ts .rounds i {
+  display: block;
+  background: var(--art) no-repeat;
+  background-size: 1042% auto;
+  aspect-ratio: 100/101;
+  margin-bottom: 1.25cqw;
+  transition: 0.3s;
+}
+.ts .rounds a:hover i {
+  transform: scale(1.06);
+}
+.ts .campaign,
+.ts .ribbon {
+  position: relative;
+}
+.ts .feature {
+  display: block;
+  width: 100%;
+  aspect-ratio: 924/534;
+  background: var(--art) 50% 19.75%/112.77% auto no-repeat;
+  overflow: hidden;
+}
+.ts .feature img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ts .sample-code {
+  position: absolute;
+  left: 14.55%;
+  top: 66.35%;
+  width: 19.5%;
+  height: 5.18%;
+  display: grid;
+  place-items: center;
+  background: #c94450;
+  border-radius: 0.65cqw;
+  font-size: 1.66cqw;
+  color: white;
+}
+.ts .campaign button {
+  position: absolute;
+  top: 43%;
+  height: 14%;
+  width: 4%;
+  font-size: 1.45cqw;
+  display: grid;
+  place-items: center;
+  color: #381410;
+  background: #fff9;
+  border-radius: 35px;
+}
+.ts .campaign button:first-of-type {
+  left: 0;
+}
+.ts .campaign button:last-of-type {
+  right: 0;
+}
+.ts .feature.slide1,
+.ts .feature.slide2 {
+  background: #ffeed7;
+}
+.ts .feature.slide1::after,
+.ts .feature.slide2::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: var(--looks) 92.55% 60.1% / 590% auto no-repeat;
+}
+.ts .feature.slide2::after {
+  background-position: 69.11% 60.1%;
+}
+.ts .slide1 .campaign-copy,
+.ts .slide2 .campaign-copy {
+  background: #ffeed7;
+}
+.ts .slide0 .campaign-copy {
+  background: linear-gradient(90deg, #ffefd7 40%, #ffdeb6 78%, transparent);
+}
+.ts .campaign button {
+  z-index: 1;
+}
+.ts .campaign-copy {
+  background: linear-gradient(90deg, #ffefd7 40%, #ffdeb6 78%, transparent);
+  width: 58%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-right: 11%;
+  color: #801527;
+  text-align: center;
+}
+.ts .campaign-copy small {
+  font: 1.45cqw Arial;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ts .campaign-copy strong,
+.ts .campaign-copy em {
+  font: italic 7.3cqw/1 Georgia;
+  letter-spacing: -0.05em;
+  margin-top: 2cqw;
+}
+.ts .campaign-copy em {
+  font: 5.1cqw Georgia;
+  margin-top: 0;
+}
+.ts .campaign-copy span,
+.ts .more {
+  font: 1.25cqw Arial;
+  text-transform: uppercase;
+  color: white;
+  background: #801527;
+  padding: 1.25cqw 2.8cqw;
+  margin-top: 4cqw;
+  border-radius: 0.3cqw;
+}
+.ts .ribbon {
+  background: var(--art) 50% 42.675%/112.77% auto no-repeat;
+  aspect-ratio: 924/96;
+}
+.ts .ribbon a {
+  width: 50%;
+  height: 100%;
+}
+.ts .ribbon i {
+  pointer-events: none;
+  position: absolute;
+  left: 46.8%;
+  top: 16%;
+  width: 6.7%;
+  height: 71%;
+  display: grid;
+  place-items: center;
+  font: italic 5.2cqw Georgia;
+  color: #fff1cb;
+  background: #71081b;
+  border-radius: 50%;
+}
+.ts .perks {
+  align-items: flex-start;
+  padding-top: 2.2cqw;
+  margin: 0 -1.6cqw;
+  font-size: max(12px, 1.26cqw);
+}
+.ts .perks a {
+  width: 25%;
+  padding-left: 4.8cqw;
+  position: relative;
+}
+.ts .perks svg {
+  position: absolute;
+  left: 0.9cqw;
+  top: 0.5cqw;
+  color: var(--wine);
+}
+.ts .perks p {
+  font-size: max(11px, 1.1cqw);
+  color: #555;
+  line-height: 1.55;
+  max-width: 17cqw;
+  margin: 1.9cqw 0 0;
+}
+.ts .arrivals {
+  text-align: center;
+}
+.ts .arrivals h2 {
+  font: 400 max(22px, 2.86cqw) Arial;
+  color: #631322;
+  text-transform: uppercase;
+  margin: 7.7cqw 0 3.5cqw;
+}
+.ts .merch {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.55cqw 1.65cqw;
+}
+.ts .merch a {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-size: max(12px, 1.18cqw);
+  line-height: 1.4;
+  position: relative;
+}
+.ts .merch a > b {
+  position: absolute;
+  left: 3%;
+  top: 2%;
+  border-radius: 50%;
+  background: var(--wine);
+  color: white;
+  min-width: 3.9em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 0.9em;
+}
+.ts .merch strong {
+  margin-top: 0.65em;
+  font-weight: 500;
+}
+.ts .merch small {
+  color: #746b68;
+  font-size: 0.94em;
+  margin: 0.45cqw 0 0.6cqw;
+}
+.ts .merch a > span {
+  color: var(--wine);
+  font-weight: bold;
+  margin-top: auto;
+}
+.ts del {
+  color: #888;
+  font-size: 0.9em;
+  font-weight: 400;
+}
+.ts .more {
+  display: inline-block;
+  font-size: max(12px, 1.07cqw);
+  margin: 5.6cqw auto 1cqw;
+  text-transform: none;
+  padding: 0.9em 1.8em;
+}
+.ts .more:hover {
+  color: white;
+  background: #57111a;
+}
+.ts .rail {
+  position: fixed;
+  top: 24vh;
+  right: 0;
+  z-index: 8;
+}
+.ts .rail a {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 1.3vw;
+  width: 3vw;
+  height: 3vw;
+  background: #365899;
+}
+.ts .rail a:nth-child(2) {
+  background: #86432c;
+}
+.ts .rail a:last-child:not(:first-child) {
+  background: #bd1a25;
+}
+.ts-home {
+  padding-bottom: 1px;
+}
+.ts #looks {
+  scroll-margin-top: 110px;
+  padding-bottom: 1px;
+}
+@media (max-width: 900px) {
+  .ts-width {
+    width: 93%;
+  }
+  .ts .mast {
+    height: 64px;
+  }
+  .ts .signature {
+    font-size: 32px;
+    letter-spacing: -2px;
+  }
+  .ts .signature small {
+    font-size: 7px;
+    letter-spacing: 4px;
+  }
+  .ts .signature img {
+    height: 48px;
+    max-width: 30vw;
+  }
+  .mast nav,
+  .ts .rail,
+  .mast .actions span {
+    display: none;
+  }
+  .mast nav.expanded {
+    display: flex;
+    position: absolute;
+    top: 64px;
+    left: 0;
+    right: 0;
+    background: white;
+    z-index: 8;
+    flex-direction: column;
+    padding: 20px;
+    gap: 20px;
+    font-size: 13px;
+    box-shadow: 0 8px 10px #0001;
+  }
+  .mast .hamb,
+  .mast .actions a:first-child svg {
+    display: block;
+  }
+  .mast .actions {
+    font-size: 11px;
+    gap: 13px;
+  }
+  .ts .rounds {
+    gap: 12px;
+    overflow: auto;
+    padding: 20px 0;
+    font-size: 11px;
+  }
+  .ts .rounds a {
+    min-width: 76px;
+  }
+  .ts .rounds i {
+    margin-bottom: 8px;
+  }
+  .ts .perks {
+    flex-wrap: wrap;
+    gap: 16px 0;
+    padding-top: 22px;
+    font-size: 12px;
+    margin: 0;
+  }
+  .ts .perks a {
+    width: 50%;
+    padding-left: 30px;
+  }
+  .ts .perks p {
+    font-size: 11px;
+    max-width: 95%;
+    margin-top: 5px;
+  }
+  .ts .perks svg {
+    left: 2px;
+  }
+  .ts .merch {
+    grid-template-columns: 1fr 1fr;
+    gap: 19px 12px;
+  }
+  .ts .campaign button {
+    font-size: 10px;
+    width: 6%;
+  }
+  .ts .campaign-copy span {
+    font-size: 2.2cqw;
+  }
+  .ts .campaign-copy small {
+    font-size: 1.9cqw;
+  }
+}
+.ts #looks,
+.ts .join {
+  text-align: center;
+  margin: 7cqw 0 0;
+}
+.ts #looks strong {
+  color: #bb9d76;
+  text-transform: uppercase;
+  font-size: max(12px, 1.45cqw);
+}
+.ts #looks h2,
+.ts .join h2 {
+  font: 400 max(22px, 2.86cqw)/1.2 Arial;
+  text-transform: uppercase;
+  margin: 1.5cqw 0 3.8cqw;
+  color: #691324;
+}
+.ts #looks > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.65cqw;
+}
+.ts #looks > div a {
+  background: var(--looks) no-repeat;
+  aspect-ratio: 308/472;
+  background-size: 548.7013% auto;
+  position: relative;
+  border-radius: 8%/5.3%;
+  transition: transform 0.2s;
+  container-type: inline-size;
+}
+.ts #looks > div a:hover {
+  transform: translateY(-4px);
+}
+.ts #looks > div span {
+  position: absolute;
+  top: 79.65%;
+  left: 32%;
+  width: 36%;
+  height: 5.9%;
+  font: 600 6.65cqw/1.25 Arial;
+  color: #7a1a2b;
+  background: #e5cac2;
+  box-shadow: 0 0 4px 2px #e5cac2;
+}
+.ts .join {
+  background: #701125;
+  color: white;
+  padding: 4.1cqw;
+  margin-bottom: 6.6cqw;
+}
+.ts .join h2 {
+  color: white;
+  margin: 0;
+}
+.ts .join p {
+  font-size: max(14px, 1.2cqw);
+  margin: 1.6cqw 0 3.5cqw;
+  line-height: 1.5;
+}
+.ts .join form {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+}
+.ts .join form input,
+.ts .join form button {
+  border-radius: 50px;
+  padding: 1cqw 1.8cqw;
+  min-height: 42px;
+  border: 2px solid #e5c9bf;
+  font-size: max(14px, 1.25cqw);
+}
+.ts .join form input {
+  background: #e5c9bf;
+  color: #541323;
+  flex: 1;
+  min-width: 0;
+}
+.ts .join form input::placeholder {
+  color: #621727;
+}
+.ts .join form button {
+  text-transform: uppercase;
+  color: #f5dfd5;
+  font-weight: 600;
+}
+.ts .join form button:hover {
+  background: #e5c9bf;
+  color: #701125;
+}
+.ts .join output:not(:empty) {
+  display: block;
+  margin-top: 16px;
+}
+.ts-foot {
+  background: #fcf9f6;
+  position: relative;
+}
+.ts-foot .columns {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 2%;
+  width: 96%;
+  max-width: 1450px;
+  margin: auto;
+  padding: 4.6vw 0 1vw;
+  font-size: clamp(13px, 1.05vw, 17px);
+}
+.ts-foot .columns section {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 1.25em;
+}
+.ts-foot .columns h3 {
+  font: bold 1em Georgia;
+  color: #721327;
+  text-transform: uppercase;
+  text-decoration: underline;
+  margin: 0.7em 0 0;
+}
+.ts-foot .columns button {
+  text-align: left;
+}
+.ts-foot .columns .signature {
+  font-size: 5em;
+  letter-spacing: -0.065em;
+}
+.ts-foot .columns .signature small {
+  font-size: 0.19em;
+  letter-spacing: 0.6em;
+}
+.ts-foot .brand p {
+  font-size: 1.13em;
+  line-height: 1.6;
+  margin: 2.7em 0 1em;
+}
+.ts-foot .share {
+  display: flex;
+  gap: 0.65em;
+}
+.ts-foot .share a,
+.ts-foot .appreciate button {
+  display: grid;
+  place-items: center;
+  background: #385891;
+  border-radius: 50%;
+  color: white;
+  font: bold 1.15em Arial;
+  width: 2.45em;
+  height: 2.45em;
+}
+.ts-foot .share a:nth-child(2) {
+  background: black;
+}
+.ts-foot .share a:nth-child(3) {
+  background: #c91d29;
+}
+.ts-foot .share a:nth-child(4) {
+  background: #0077aa;
+}
+.ts-foot .share a:nth-child(5) {
+  background: #34a9d9;
+}
+.ts-foot .chat {
+  position: absolute;
+  bottom: 2.8vw;
+  right: 1.2vw;
+  background: linear-gradient(#64ef69, #21ba35);
+  border-radius: 20%;
+  width: clamp(40px, 3.8vw, 58px);
+  aspect-ratio: 1;
+}
+.ts-foot .chat svg {
+  width: 90%;
+  height: 90%;
+}
+.ts-foot .appreciate {
+  background: black;
+  color: white;
+  text-align: center;
+  padding: 5vw;
+}
+.ts-foot .appreciate button {
+  background: #075af6;
+  width: clamp(70px, 7.7vw, 115px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: auto;
+  font-size: clamp(16px, 1.55vw, 24px);
+}
+.ts-foot .appreciate svg {
+  fill: white;
+}
+.ts-foot .appreciate button[aria-pressed='true'] {
+  background: #801527;
+}
+.ts-foot .appreciate h2 {
+  font-size: clamp(24px, 2.55vw, 42px);
+  margin: 2vw 0 0;
+}
+@media (max-width: 760px) {
+  .ts #looks > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ts #looks {
+    margin-top: 55px;
+  }
+  .ts #looks h2 {
+    margin: 12px 0 24px;
+  }
+  .ts .join {
+    padding: 30px 16px;
+    margin: 38px 0;
+  }
+  .ts .join p {
+    margin: 12px 0 22px;
+  }
+  .ts .join form {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ts .join form input {
+    width: 100%;
+    padding: 12px 16px;
+  }
+  .ts .join form button {
+    padding: 9px 22px;
+  }
+  .ts-foot .columns {
+    width: 90%;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 12px;
+    padding: 36px 0;
+  }
+  .ts-foot .brand,
+  .ts-foot .columns section:last-child {
+    grid-column: 1/-1;
+  }
+  .ts-foot .brand p {
+    margin: 6px 0;
+  }
+  .ts-foot .chat {
+    bottom: 35px;
+    right: 5vw;
+  }
+  .ts-foot .appreciate {
+    padding: 38px;
+  }
+}
+
+.ts-foot .chat {
+  display: grid;
+  place-items: center;
+}
+.ts-foot .chat svg {
+  width: 75%;
+  height: 75%;
+}
+.ts-foot .appreciate button {
+  margin: auto;
+}
+.ts-foot .columns {
+  padding-bottom: 26px;
+}
+.ts-foot .brand .signature img {
+  max-width: 155px;
+  height: auto;
+}
+.ts-foot .share a:hover {
+  color: white;
+}
+.ts .join h2,
+.ts #looks h2 {
+  font-family: Arial, sans-serif;
+}
+.ts .join form input {
+  color: #5d1421;
+}
+.ts-foot .appreciate h2 {
+  font-family: Arial, sans-serif;
+}
+.ts .merch a > div {
+  width: 100%;
+}
+
+.ts #looks > div a.custom {
+  background: #f5e9df;
+  overflow: hidden;
+}
+.ts #looks > div a.custom img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ts #looks > div a.custom span {
+  top: auto;
+  bottom: 6%;
+  left: 12%;
+  width: 76%;
+  height: auto;
+  padding: 0.6em;
+  border-radius: 2em;
+  box-shadow: none;
+}
+.ts .rounds img {
+  object-fit: cover;
+  border-radius: 50%;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 3px double #811b36;
+  margin-bottom: 1.25cqw;
+}
+.ts .feature img {
+  position: relative;
+  background: #ffe6cd;
+}
+.ts .chat {
+  color: white;
+}
+.ts .campaign-copy strong,
+.ts .campaign-copy em {
+  max-width: 95%;
+  overflow-wrap: anywhere;
+}
+.ts .campaign-copy strong {
+  font-size: clamp(0px, 7.3cqw, 96px);
+}
+.ts .campaign-copy small {
+  max-width: 86%;
+}
