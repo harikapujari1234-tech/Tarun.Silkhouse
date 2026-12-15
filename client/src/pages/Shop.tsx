@@ -293,7 +293,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
                 <AnimatePresence mode="popLayout">
                   {(items ?? Array.from({ length: 6 }, () => null)).map((p, i) =>
                     p ? (
-                      <motion.div key={p.id} layout initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: EASE, delay: Math.min(i % 12, 6) * 0.04 }}>
+                      <motion.div key={p.id} className="shop-reveal" layout initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: EASE, delay: Math.min(i % 12, 6) * 0.04 }}>
                         <ProductCard p={p} priority={i < 2} sizes="(min-width:1024px) 25vw, 50vw" />
                       </motion.div>
                     ) : (
