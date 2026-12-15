@@ -1,3 +1,5 @@
+import { range } from '@/lib/featured';
+import { useBoot } from '@/store';
 import { designs } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -94,7 +96,6 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
 function MeenaGallery() {
   const [selected, select] = useState<typeof designs[number] | null>(null);
   return <main className="page-x py-10">
-    <h1 className="text-center font-serif text-4xl text-[#68192b]">Meenakari</h1>
     <p className="my-5 text-center text-sm">Photo catalogue · Live prices and ordering are temporarily unavailable. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
     <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
       {designs.map(d => <button key={d[0]} onClick={() => select(d)} className="text-left">
@@ -118,14 +119,18 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   const { handle } = useParams();
   const [params, setParams] = useSearchParams();
   const [facets, setFacets] = useState<Facets | null>(null);
-  const [col, setCol] = useState<Col | null>(null);
+  const [loaded, setCol] = useState<Col | null>(null);
+  const known = useBoot(s => s.boot?.collections.find(c => c.handle === handle));
+  const preset = range.find(([, slug]) => slug === handle);
+  const col = loaded?.handle === handle ? loaded : null;
+  const label = col?.title || known?.title || preset?.[0];
   const [items, setItems] = useState<Card[] | null>(null);
   const [meta, setMeta] = useState<{ total: number; page: number; pages: number }>({ total: 0, page: 1, pages: 1 });
   const [loadingMore, setLoadingMore] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  useSeo(col?.title ?? (params.get('q') ? `Search: ${params.get('q')}` : 'Shop all sarees'), col?.description?.replace(/<[^>]+>/g, '').slice(0, 160));
+  useSeo(label ?? (params.get('q') ? `Search: ${params.get('q')}` : 'Shop all sarees'), col?.description?.replace(/<[^>]+>/g, '').slice(0, 160));
 
   useEffect(() => {
     cached<Facets>('/facets', 300_000).then(setFacets).catch(() => {});
@@ -196,50 +201,50 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   const chipLabel = (k: string, v: string) => (k === 'occasion' ? occasionLabel[v] : k === 'colour' ? (colourFamilies.find((c) => c.value === v)?.label ?? v) : k === 'work' ? (workLabel[v] ?? v) : v);
 
   const meena = handle === 'meenakari' || (!handle && params.get('q')?.trim().toLowerCase() === 'meenakari');
-  if (meena && err) return <MeenaGallery />;
+  const gallery = meena && !!err;
+  const portrait = col?.image || known?.image || (preset ? '/boutique/' + preset[1] + '.webp#lx=50,8,1' : items?.[0]?.images[0]?.url);
+  const cover = handle ? portrait : gallery ? '/boutique/meenakari.webp' : items?.[0]?.images[0]?.url;
   const isEdit = editorial || col?.isEditorial;
   const accent = col?.accent ?? '#6B1F2A';
-  const title = col?.title ?? (params.get('q') ? `“${params.get('q')}”` : params.get('sale') ? 'Summer Sale' : occasionLabel[params.get('occasion') || ''] || 'All sarees');
+  const title = label ?? (params.get('q') ? `“${params.get('q')}”` : params.get('sale') ? 'Summer Sale' : occasionLabel[params.get('occasion') || ''] || 'All sarees');
 
   return (
     <div>
       {/* -------- temple banner: the collection's name large, its saree in a gold doorway */}
       <section className="relative overflow-hidden text-[#FBF7F0]" style={{ background: `radial-gradient(ellipse 60% 90% at 72% 60%, ${isEdit ? accent : '#6E1E2C'} 0%, #3A0F18 50%, #1B0A0E 90%)` }}>
         <div className="butti pointer-events-none absolute left-0 top-0 h-full w-full opacity-45" />
-        <div className="page-x relative grid items-end gap-6 pt-10 md:min-h-[520px] md:grid-cols-[minmax(0,1fr)_440px] md:gap-14 md:pt-12">
-          <div className="pb-10 md:pb-[88px]">
+        <div className={`page-x relative grid items-end gap-3 pt-10 md:min-h-[420px] md:gap-10 md:pt-14 lg:min-h-[520px] ${cover ? 'grid-cols-[minmax(0,1fr)_37%] md:grid-cols-[minmax(0,1fr)_36%]' : ''}`}>
+          <div className="min-w-0 pb-9 md:pb-[80px]" style={{ containerType: "inline-size" }}>
             <nav className="text-[14px] text-[#FBF7F0]/60" aria-label="Breadcrumb">
               <Link to="/" className="hover:text-[#FBF7F0]">Home</Link> <span aria-hidden>/</span> <Link to="/shop" className="hover:text-[#FBF7F0]">Shop</Link>
-              {col && (
+              {label && (
                 <>
                   {' '}
-                  <span aria-hidden>/</span> {col.title}
+                  <span className="hidden md:inline"><span aria-hidden>/</span> {label}</span>
                 </>
               )}
             </nav>
-            <h1 className="mt-5 font-serif text-[clamp(3.4rem,9vw,8rem)] leading-[0.86] tracking-[-0.025em]">
+            <h1 className="mt-5 font-serif leading-[0.99] tracking-[-0.025em] [overflow-wrap:anywhere] [text-wrap:balance]" style={{ fontSize: title.length > 22 ? 'clamp(1.35rem, 13cqw, 6.5rem)' : 'clamp(1.65rem, 17cqw, 8rem)' }}>
               {(() => {
                 const w = title.split(' ');
                 if (w.length > 1) return (<>{w.slice(0, -1).join(' ')} <span className="italic text-[#E6C27A]">{w[w.length - 1]}</span></>);
-                const cut = Math.ceil(title.length / 2);
-                return title.length > 6 ? (<>{title.slice(0, cut)}<span className="italic text-[#E6C27A]">{title.slice(cut)}</span></>) : title;
+                return label ? <>{title} <span className="italic text-[#E6C27A]">sarees</span></> : title;
               })()}
             </h1>
             {col?.description && <RichText html={col.description} className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-[#FBF7F0]/75 md:text-[18px] [&_a]:text-[#E6C27A]" />}
-            <p className="mt-5 text-[15px] text-[#E6C27A]">{items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
+            <p className="mt-5 text-[15px] text-[#E6C27A]">{gallery ? designs.length + " designs" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
           </div>
-          {(col?.image || items?.[0]?.images[0]?.url) && (
-            <div className="relative mx-auto hidden h-[480px] w-[440px] md:block">
-              <div className="absolute bottom-0 left-1/2 h-[440px] w-[340px] -translate-x-1/2">
-                <DoorRings w="100%" h="100%" step={44} count={2} />
-              </div>
-              <DoorArch url={col?.image || items?.[0]?.images[0]?.url} alt={col?.title ?? 'Sarees'} eager sizes="340px" className="absolute bottom-0 left-1/2 h-[440px] w-[340px] -translate-x-1/2 shadow-[0_40px_100px_-30px_rgba(0,0,0,.85)]" />
+          {cover && (
+            <div className="relative ml-auto mr-[5%] mt-2 aspect-[4/5] w-[90%] max-w-[365px] md:mr-[8%]">
+              <DoorRings w="100%" h="100%" step={16} count={2} />
+              <DoorArch key={cover} url={cover} alt={label || title} eager sizes="(max-width: 768px) 32vw, 365px" className="absolute inset-0 h-full w-full shadow-2xl" />
             </div>
           )}
         </div>
         <div className="zari-band" aria-hidden />
       </section>
 
+      {gallery ? <MeenaGallery /> : <>
       <div className="page-x py-8">
         <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
           <button className="chip lg:hidden" onClick={() => setSheet(true)}>
@@ -327,6 +332,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
       >
         <Filters params={params} set={set} facets={facets} />
       </Sheet>
+      </>}
     </div>
   );
 }
