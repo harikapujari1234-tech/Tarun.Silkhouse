@@ -25,6 +25,7 @@ import { useSeo } from '@/lib/hooks';
 import type { Card } from '@/lib/types';
 import { Framed } from '@/components/ui';
 import './boutique.css';
+import { SilkEditorial, InsideMeena } from './SilkEditorial';
 
 const occasions = ['office', 'everyday', 'festive', 'party', 'wedding'];
 const route = (i: number) => (i === 5 ? '/shop?sale=1' : '/shop?occasion=' + occasions[i]);
@@ -89,7 +90,7 @@ function Social({ rail = false }: { rail?: boolean }) {
   );
 }
 export function BoutiqueHeader() {
-  const gallery = useSection('collections');
+
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const bag = useBag(),
@@ -99,6 +100,8 @@ export function BoutiqueHeader() {
     setOpen(false);
   }, [pathname, search]);
   return (
+    <>
+    <Link className="silk-notice" to="/collections/meenakari">Discover the Meenakari collection</Link>
     <header
       className="ts ts-head"
       onKeyDown={(e) => {
@@ -114,7 +117,7 @@ export function BoutiqueHeader() {
           <Link to="/">Home</Link>
           <Link to="/shop">Shop</Link>
           <Link to="/reviews">Reviews</Link>
-          <Link to={gallery ? '/?section=collections' : '/shop'}>Collections</Link>
+          <Link to='/?section=collections'>Collections</Link>
           <Link to="/pages/about">About Us</Link>
           <Link to="/pages/contact">Contact Us</Link>
         </nav>
@@ -137,6 +140,7 @@ export function BoutiqueHeader() {
         </div>
       </div>
     </header>
+    </>
   );
 }
 function Campaign({ index }: { index: number }) {
@@ -404,31 +408,19 @@ export default function Boutique() {
   ] as const;
   return (
     <div className="ts ts-home">
+      <h1 className="sr-only">Tarun Silks sarees</h1>
+      <CampaignSlider fallback={(index) => hero && (hero.data.poster || hero.data.line1 || preview)
+        ? <Campaign key={index} index={index} />
+        : <SilkEditorial key={index} index={index} items={items} />} />
       <div className="ts-width">
-        <h1 className="sr-only">Tarun Silks sarees</h1>
         <RoundRow items={items} />
-        <CampaignSlider fallback={hero ? (index) => <Campaign key={index} index={index} /> : null} />
-        <div className="ribbon">
-          <Link aria-label="Summer Sale" to={route(5)} />
-          <i>T</i>
-          <Link aria-label="New arrivals" to="/shop?sort=new" />
-        </div>
-
-        <div className="perks">
-          {services.map(([Icon, title, body], i) => (
-            <Link key={title} to={'/pages/' + ['faq', 'shipping', 'returns', 'contact'][i]}>
-              <Icon />
-              <strong>{title}</strong>
-              <p>{body}</p>
-            </Link>
-          ))}
-        </div>
+        {items.some(item => item.to === '/collections/meenakari') && <InsideMeena />}
         {arrivals && <Arrivals />}
-        {photos && items.length > 0 && (
+        {items.length > 0 && (
           <section id="looks">
             <strong>Our Collections</strong>
             <h2>
-              {photos.title && photos.title !== 'Eight looms. One obsession.'
+              {photos?.title && photos.title !== 'Eight looms. One obsession.'
                 ? photos.title
                 : 'Explore All Collections'}
             </h2>
@@ -442,9 +434,18 @@ export default function Boutique() {
             </div>
           </section>
         )}
+        <div className="perks">
+          {services.map(([Icon, title, body], i) => (
+            <Link key={title} to={'/pages/' + ['faq', 'shipping', 'returns', 'contact'][i]}>
+              <Icon />
+              <strong>{title}</strong>
+              <p>{body}</p>
+            </Link>
+          ))}
+        </div>
         <Join />
       </div>
-      <Social rail />
+
     </div>
   );
 }
@@ -463,9 +464,10 @@ export function BoutiqueFooter() {
             rich silk drapes for weddings and festivals.
           </p>
           <Social />
+          <Social rail />
         </section>
         <section>
-          <h3>Our Blogs</h3>
+          <h3>Explore</h3>
           <Link to="/">Home</Link>
           <Link to="/pages/about">About Us</Link>
           <Link to="/shop">Shop Now</Link>

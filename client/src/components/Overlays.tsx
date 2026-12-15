@@ -321,7 +321,7 @@ export function UpdatePrompt() {
   }, []);
   if (!waiting) return null;
   return (
-    <div className="fixed left-1/2 top-4 z-[99] flex -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-[14px] text-ivory shadow-xl">
+    <div className="fixed left-1/2 bottom-6 z-[99] flex w-max max-w-[94vw] -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-[14px] text-ivory shadow-xl">
       A new version is ready
       <button
         className="rounded-full bg-gold px-4 py-2 text-[#1B1612]"

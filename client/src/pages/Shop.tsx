@@ -1,3 +1,4 @@
+import { Rosette } from './SilkEditorial';
 import { range } from '@/lib/featured';
 import { useBoot } from '@/store';
 import { designs } from '@/lib/meenaDesigns';
@@ -95,7 +96,7 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
 
 function MeenaGallery() {
   const [selected, select] = useState<typeof designs[number] | null>(null);
-  return <main className="page-x py-10">
+  return <section className="page-x py-10 silk-gallery">
     <p className="my-5 text-center text-sm">Photo catalogue · Live prices and ordering are temporarily unavailable. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
     <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
       {designs.map(d => <button key={d[0]} onClick={() => select(d)} className="text-left">
@@ -112,7 +113,7 @@ function MeenaGallery() {
           {label} ↗
         </a>)}
     </Sheet>
-  </main>;
+  </section>;
 }
 
 export default function Shop({ editorial = false }: { editorial?: boolean }) {
@@ -204,6 +205,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   const gallery = meena && !!err;
   const portrait = col?.image || known?.image || (preset ? '/boutique/' + preset[1] + '.webp#lx=50,8,1' : items?.[0]?.images[0]?.url);
   const cover = handle ? portrait : gallery ? '/boutique/meenakari.webp' : items?.[0]?.images[0]?.url;
+  const emptyCollection = preset && err === 'Collection not found';
   const isEdit = editorial || col?.isEditorial;
   const accent = col?.accent ?? '#6B1F2A';
   const title = label ?? (params.get('q') ? `“${params.get('q')}”` : params.get('sale') ? 'Summer Sale' : occasionLabel[params.get('occasion') || ''] || 'All sarees');
@@ -211,7 +213,8 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   return (
     <div>
       {/* -------- temple banner: the collection's name large, its saree in a gold doorway */}
-      <section className="relative overflow-hidden text-[#FBF7F0]" style={{ background: `radial-gradient(ellipse 60% 90% at 72% 60%, ${isEdit ? accent : '#6E1E2C'} 0%, #3A0F18 50%, #1B0A0E 90%)` }}>
+      <section className="silk-collection relative overflow-hidden text-[#FBF7F0]" style={{ background: `radial-gradient(ellipse 60% 90% at 72% 60%, ${isEdit ? accent : '#6E1E2C'} 0%, #3A0F18 50%, #1B0A0E 90%)` }}>
+        <Rosette />
         <div className="butti pointer-events-none absolute left-0 top-0 h-full w-full opacity-45" />
         <div className={`page-x relative grid items-end gap-3 pt-10 md:min-h-[420px] md:gap-10 md:pt-14 lg:min-h-[520px] ${cover ? 'grid-cols-[minmax(0,1fr)_37%] md:grid-cols-[minmax(0,1fr)_36%]' : ''}`}>
           <div className="min-w-0 pb-9 md:pb-[80px]" style={{ containerType: "inline-size" }}>
@@ -232,7 +235,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
               })()}
             </h1>
             {col?.description && <RichText html={col.description} className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-[#FBF7F0]/75 md:text-[18px] [&_a]:text-[#E6C27A]" />}
-            <p className="mt-5 text-[15px] text-[#E6C27A]">{gallery ? designs.length + " designs" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
+            <p className="design-count mt-5 text-[15px] text-[#E6C27A]">{gallery ? designs.length + " designs" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
           </div>
           {cover && (
             <div className="relative ml-auto mr-[5%] mt-2 aspect-[4/5] w-[90%] max-w-[365px] md:mr-[8%]">
@@ -244,7 +247,12 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
         <div className="zari-band" aria-hidden />
       </section>
 
-      {gallery ? <MeenaGallery /> : <>
+      {gallery ? <MeenaGallery /> : emptyCollection ? (
+        <div className="page-x py-16 text-center">
+          <p className="mb-6 font-serif text-3xl">This collection is currently unavailable.</p>
+          <Link className="btn-primary" to="/?section=collections">Explore other collections</Link>
+        </div>
+      ) : <>
       <div className="page-x py-8">
         <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
           <button className="chip lg:hidden" onClick={() => setSheet(true)}>

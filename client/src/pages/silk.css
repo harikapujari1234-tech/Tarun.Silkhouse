@@ -1,0 +1,130 @@
+.ts {
+  --paper: #fffbf4;
+  --brass: #b68a49;
+  --display: "Cormorant Garamond", Georgia, serif;
+  font-family: "DM Sans", sans-serif;
+  background-color: var(--paper);
+  color: #351821;
+}
+.silk-notice,.loom-label,.ts #looks strong {
+  display:flex;align-items:center;justify-content:center;gap:1.2em;
+  text-transform:uppercase;letter-spacing:.2em;font:500 11px/1.45 "DM Sans",sans-serif;
+}
+.silk-notice {background:#470c1c;color:#f7deb3;padding:9px 4px;letter-spacing:.15em}
+.silk-notice:before,.silk-notice:after {content:'✦';font-size:12px;color:#daa767}
+.ts-head {border-bottom:1px solid #c49d644d;box-shadow:0 3px 16px #49132608}
+.ts .signature {font-family:var(--display);font-weight:600}
+.mast nav,.mast .actions {letter-spacing:.065em;font-size:clamp(11px,.9vw,14px);font-weight:500}
+.mast nav a {padding:8px 0;border-bottom:1px solid transparent}
+.mast nav a:hover {border-color:var(--brass)}
+.ts .silk-story,.ts .silk-story:hover {
+  color:#fff5dc;display:grid;grid-template-columns:52% 48%;align-items:center;
+  position:relative;isolation:isolate;overflow:hidden;padding:0 6%;min-height:42cqw;
+}
+.silk-story::before {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 1.5px 2.5px at center,#fcd8a029 85%,transparent 100%) 0 0/3.6cqw 3.9cqw;
+  mask-image:linear-gradient(90deg,black,transparent 28%,black 68%);
+}
+.silk-story::after {
+  content:'';position:absolute;bottom:0;left:0;right:0;height:10px;
+  border-block:1px solid #d9a867;
+  background:linear-gradient(45deg,#c49958 25%,transparent 26% 74%,#c49958 75%) 0 0/12px 8px, #401020;
+}
+.ts svg.silk-flower {position:absolute;width:43cqw;height:43cqw;left:-29%;top:50%;transform:translateY(-50%);color:#efbf76;opacity:.36;pointer-events:none}
+.story-arch {position:relative;align-self:end;width:75%;margin:4.5cqw auto 0;box-shadow:0 0 0 4px #38141c,0 0 0 5px #d8b16b,0 0 0 12px #f7c47310,0 0 0 13px #deb56470; border-radius:50% 50% 0 0 /40% 40% 0 0}
+.story-arch .frame {border-radius:inherit}
+.story-arch:before,.story-arch:after {content:'';width:1px;position:absolute;bottom:0;top:42%;background:linear-gradient(transparent,#deba74);left:-11%}
+.story-arch:after {left:auto;right:-11%}
+.story-type {position:relative;text-align:center;padding:4cqw 0}
+.loom-label {color:#eac589;font-size:clamp(10px,.87cqw,15px);letter-spacing:.27em}
+.loom-label:before,.loom-label:after,.ts #looks strong:before,.ts #looks strong:after {content:'';width:3.6em;height:1px;background:currentColor;opacity:.65}
+.story-type strong {display:block;font:500 7.5cqw/.91 var(--display);letter-spacing:-.045em;margin:1.6cqw 0}
+.story-type em,.meena-intro em {display:block;color:#f6cf8d;font-weight:400}
+.story-type p,.meena-intro p {font-size:clamp(14px,1.19cqw,20px);line-height:1.65;max-width:35ch;margin:auto;text-wrap:balance}
+.story-type p {color:#fbeadb}
+.story-type span,.meena-intro span {display:inline-flex;gap:16px;align-items:center;margin-top:2.2cqw;font-size:clamp(11px,.9cqw,14px);text-transform:uppercase;font-weight:600;letter-spacing:.13em}
+.story-type span {background:#ffedcc;color:#461022;padding:1.15em 1.9em}
+.story-type span svg,.meena-intro span svg {transition:transform .25s}
+.silk-story:hover span svg,.meena-panel:hover span svg {transform:translateX(4px)}
+.ts .promo-stage:has(.silk-story) button:is(.promo-prev,.promo-next) {background:#24081144;border:1px solid #f7d8a080;color:#ffe6b5}
+.ts .promo-stage .promo-dots {bottom:16px;background:#260d19af;gap:12px}
+.ts .promo-stage .promo-dots button {color:#fff4dc}
+.ts .promo-stage .promo-dots button[aria-current=true] {background:#ffda92}
+.ts .round-bar {margin:4cqw auto 5cqw}
+.ts .round-bar .rounds[data-count] a {font:600 clamp(15px,1.52cqw,23px)/1.12 var(--display)}
+.ts .medallion {transition:transform .25s}
+.ts .rounds a:hover .medallion {transform:scale(.96)}
+.ts .meena-panel {background:#f3e5d3;display:grid;grid-template-columns:1fr 1fr;align-items:center;position:relative;margin:3cqw auto 6cqw;color:#571226;outline:1px solid #be965778;outline-offset:-10px}
+.meena-still {position:relative;height:38cqw;overflow:hidden;background:#67213c}
+.meena-still img {position:absolute;width:100%;height:100%;object-fit:cover}
+.meena-still img:first-child {transform:scale(1.7);transform-origin:45% 67%}
+.meena-still img+img {width:43%;height:73%;bottom:9%;right:8%;object-position:41% 80%;border:5px solid #fff4df;box-shadow:0 10px 30px #18040b55;transform:rotate(5deg)}
+.meena-intro {padding:5cqw 3cqw;text-align:center}
+.meena-intro .loom-label,.ts #looks strong {color:#875326}
+.meena-intro h2,.ts #looks h2,.ts .join h2,.ts .arrivals h2 {font:500 clamp(34px,4.7cqw,78px)/1 var(--display);text-transform:none;letter-spacing:-.035em}
+.meena-intro h2 {margin:1.8cqw auto}
+.meena-intro em {color:inherit}
+.meena-intro span {border-bottom:1px solid #ae8146;padding-bottom:6px}
+.ts #looks > div a.custom {border-radius:3px;outline:1px solid #efcd9680;outline-offset:-7px}
+.ts #looks > div a.custom span {width:100%;left:0;bottom:0;border-radius:0;background:linear-gradient(transparent,#210912ed);color:#fff5dc;font:500 clamp(19px,9cqw,34px)/1.04 var(--display);padding:32% 7% 10%;text-wrap:balance}
+.ts #looks > div a.custom img {transition:scale .55s}
+.ts #looks > div a.custom:hover img {scale:1.035}
+.ts .perks {margin:5cqw 0 0;padding:3cqw 0;border-block:1px solid #bc925d60}
+.ts .perks p {margin-top:5px}
+.ts .perks strong {font:600 clamp(16px,1.7cqw,24px)/1.2 var(--display)}
+.ts .join {background:#591127;outline:1px solid #e2b56f88;outline-offset:-8px}
+.ts-foot {background:#2d0b16;color:#f4e1cb;margin-top:5vw}
+.ts-foot .columns {width:89%;padding-bottom:4vw}
+.ts-foot .columns h3 {color:#e5be83;font:500 12px "DM Sans",sans-serif;letter-spacing:.15em;text-decoration:none}
+.ts-foot .signature,.ts-foot a:hover,.ts-foot .brand p {color:#ffeac3}
+.ts-foot .rail {position:static;display:flex;gap:10px}
+.ts-foot .share a:nth-child(n),.ts-foot .rail a:nth-child(n) {background:transparent;border:1px solid #e1b48066;border-radius:50%;height:32px;width:32px;font-size:14px;color:#f6d9a7}
+.ts-foot .appreciate {display:flex;align-items:center;justify-content:center;gap:16px;background:#220810;border-top:1px solid #ad81554d;padding:20px;min-height:0}
+.ts-foot .appreciate button {width:36px;height:36px;margin:0;background:#69172c;color:#ffe4b6}
+.ts-foot .appreciate svg {width:16px;height:16px}
+.ts-foot .appreciate h2 {font:500 22px var(--display);margin:0;color:#f8dfb9}
+@media(max-width:960px){
+  .story-type strong {font-size:7cqw}
+  .story-type {padding:5cqw 0 8cqw}
+  .story-type p {font-size:13px}
+  .meena-still {height:100%}
+  .meena-intro {padding:36px 20px}
+  .ts .perks {padding:24px 0;margin:34px 0}
+}
+@media(max-width:660px){
+  .silk-notice {font-size:9px}
+  .ts .silk-story {grid-template-columns:1fr;padding:0}
+  .ts svg.silk-flower {width:84cqw;height:84cqw;left:-65%;top:39%}
+  .story-type {padding:32px 18px 0}
+  .story-type strong {font-size:clamp(48px,13cqw,66px);margin:13px 0}
+  .story-type p {display:none}
+  .story-type span {padding:11px 16px;font-size:10px}
+  .story-arch {width:min(64%,300px);margin:34px auto 0}
+  .ts .promo-prev,.ts .promo-next {top:57%}
+  .ts .round-bar {margin:28px auto 36px}
+  .ts .meena-panel {display:block;margin-bottom:42px}
+  .meena-still {height:68cqw}
+  .meena-intro h2 {margin:14px auto}
+  .meena-intro span {margin-top:19px}
+  .ts #looks>div:has(>a:nth-child(7):last-child)>a:last-child {grid-column:1/-1;width:calc(50% - 6px);justify-self:center}
+}
+@media(prefers-reduced-motion:reduce){.ts .medallion,.ts .story-type span svg,.ts .meena-intro span svg,.ts #looks > div a.custom img {transition:none}}
+.silk-collection .silk-flower {position:absolute;right:-8vw;top:48%;transform:translateY(-50%);width:55vw;height:55vw;opacity:.24;color:#f3c67d;pointer-events:none}
+.silk-collection .design-count:not(:empty) {display:flex;align-items:center;gap:14px;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
+.silk-collection .design-count:before {content:'';height:1px;width:48px;background:#e6c27a}
+.silk-gallery>p {margin:0 auto 34px;background:#f6eada;color:#5b2a24;padding:14px 16px;line-height:1.6}
+.silk-gallery button img {box-shadow:0 6px 22px #38110d10;border-radius:2px;outline:1px solid #ebcb9270;outline-offset:-6px}
+.silk-gallery button:hover img {outline-color:#ffe6ac}
+.ts-foot .chat {background:#714032;color:#fff0cf;border-radius:50%;display:grid;place-items:center;bottom:17px;right:4%}
+.ts-foot .chat svg {width:52%;height:52%}
+.ts-foot .brand p {margin:1em 0 0;font-size:1em}
+.ts-foot .share {flex-wrap:wrap}
+.ts .story-arch .frame {border-radius:50% 50% 0 0 /40% 40% 0 0}
+.ts .promo-stage .silk-story {display:grid}
+.ts .promo-stage .silk-story:focus-visible {outline:3px solid #ecbe65;outline-offset:-4px}
+@media(max-width:660px){
+  .silk-collection .silk-flower {width:75vw;height:75vw;right:-16vw;top:62%}
+  .silk-collection .design-count {font-size:10px}
+  .silk-collection .design-count:before {width:24px}
+}
