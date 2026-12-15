@@ -552,7 +552,7 @@ export default function Product() {
                         ['Border', p.border],
                         ['Pallu', p.pallu],
                         ['Origin', p.origin],
-                        ['Blouse', p.blouseIncluded ? 'Unstitched piece included' : 'Not included'],
+                        ['Blouse', p.blouseIncluded ? 'Unstitched piece included' : p.lengthInfo === 'Please confirm length and blouse details with the store.' ? null : 'Not included'],
                         ['Occasion', p.occasions.map((o) => occasionLabel[o] ?? o).join(', ')],
                       ] as [string, string | null][]
                     )

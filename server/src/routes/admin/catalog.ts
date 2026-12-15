@@ -33,7 +33,7 @@ const colourInput = z.object({
 
 const imageInput = z.object({
   id: z.string().optional(),
-  url: z.string().max(1024).regex(/^(\/uploads\/|https:\/\/)/, 'Images must be uploaded first'),
+  url: z.string().max(1024).regex(/^(\/uploads\/|https:\/\/|\/meena\/[0-9]{4}\.webp(#lx=[0-9.,]+)?$)/, 'Images must be uploaded first'),
   alt: z.string().max(160).optional().nullable(),
   tag: z.enum(['MODEL', 'DETAIL', 'FLATLAY', 'OTHER']).default('OTHER'),
   colourIndex: z.number().int().min(0).optional().nullable(), // links to colours[] by position

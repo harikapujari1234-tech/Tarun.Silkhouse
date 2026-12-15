@@ -316,6 +316,9 @@ export default function ProductEdit() {
             <Toggle label="Pin to top of listings" checked={f.isPinned} onChange={(v) => set('isPinned', v)} />
             <Toggle label="Handloom Mark badge" checked={f.handloomMark} onChange={(v) => set('handloomMark', v)} />
             <Toggle label="Blouse piece included" checked={f.blouseIncluded} onChange={(v) => set('blouseIncluded', v)} />
+            {!f.blouseIncluded && f.lengthInfo === "Please confirm length and blouse details with the store." && (
+              <p className="text-xs text-muted">Blouse details are unspecified on the storefront. Enable this if included, or replace the length note to confirm exclusion.</p>
+            )}
           </Box>
           <Box title="Pricing (₹)">
             <div className="grid grid-cols-2 gap-3">
