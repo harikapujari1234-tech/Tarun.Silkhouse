@@ -166,3 +166,39 @@
   .collection-portrait picture{display:block;position:absolute;inset:0;transition:transform .75s ease}
   .rounds a:hover .collection-portrait picture{transform:scale(1.035)}
 }
+
+/* Two equal strips keep the seam outside the visible area. */
+.benefit-band{
+  position:relative;margin:8px 0 24px;padding:20px 0;background:
+  repeating-linear-gradient(90deg,#bd9c50 0 3px,transparent 3px 11px) top/100% 2px no-repeat,
+  repeating-linear-gradient(90deg,#bd9c50 0 3px,transparent 3px 11px) bottom/100% 2px no-repeat,#fffefa
+}
+.benefit-window{overflow:hidden}
+.benefit-track{display:flex;width:max-content;animation:benefits-left 44s linear infinite}
+@keyframes benefits-left{to{transform:translateX(-50%)}}
+.benefit-set{display:flex;min-width:100vw}
+.benefit-set>div{flex:1 0 auto;display:grid;place-items:center;padding:5px clamp(28px,3vw,64px);position:relative}
+.benefit-set>div:after{content:'';position:absolute;right:-5px;width:10px;height:10px;border:1px solid #bf9849;transform:rotate(45deg);border-radius:65% 0}
+.ts .benefit-set a{
+  display:flex;align-items:center;gap:16px;padding:14px 22px;white-space:nowrap;
+  font:400 clamp(13px,.94vw,17px)/1.45 'DM Sans',sans-serif;color:#fff9ef;
+  background:linear-gradient(115deg,#80223f,#711936);border:1px solid #c9a159;
+  border-radius:15px;box-shadow:0 3px #ecdbaf;text-align:left
+}
+.benefit-set strong{display:block;font-size:1.18em;letter-spacing:.018em;text-transform:uppercase}
+.benefit-set svg{color:#ffda9b;width:2.45em;height:2.45em}
+.ts .benefit-band>button{position:absolute;top:50%;right:8px;transform:translateY(-50%);z-index:1;background:#fffaf0;color:#781a36;border:1px solid #bd9c50;border-radius:50%;padding:9px}
+.benefit-band[data-paused=true] .benefit-track{animation-play-state:paused}
+@media(hover:hover){.benefit-window:hover .benefit-track{animation-play-state:paused}}
+@media(max-width:700px){
+  .ts .benefit-set a{gap:10px;padding:11px 15px;border-radius:12px;font-size:12px}
+  .benefit-band{padding:12px 0}
+}
+.benefit-window:has(a:focus-visible){overflow-x:auto}
+.benefit-window:has(a:focus-visible) .benefit-track{animation:none}
+.benefit-window:has(a:focus-visible) [aria-hidden=true].benefit-set{display:none}
+@media(prefers-reduced-motion:reduce){
+  .benefit-track{animation:none}
+  .benefit-window{overflow-x:auto}
+  .benefit-set[aria-hidden=true],.ts .benefit-band>button{display:none}
+}
