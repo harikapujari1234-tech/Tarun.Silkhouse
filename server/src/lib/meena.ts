@@ -1,35 +1,23 @@
 import type { prisma } from '../db.ts';
 
 // First frame of each verified three-photo sequence, body, border, colour family and swatch.
-export const designs = [
-  [6717, 'Tangerine', 'Rose Pink', 'orange', '#D46418'],
-  [6720, 'Seafoam', 'Coral Red', 'green', '#78B8A8'],
-  [6723, 'Petal Pink', 'Peacock Blue', 'pink', '#DC9499'],
-  [6726, 'Ocean Blue', 'Indigo', 'blue', '#38879F'],
-  [6729, 'Aqua', 'Aubergine', 'blue', '#77B0B2'],
-  [6732, 'Ivory', 'Burnt Orange', 'cream', '#E6D7B4'],
-  [6735, 'Ruby Red', 'Lilac', 'red', '#B8252F'],
-  [6738, 'Forest Green', 'Antique Gold', 'green', '#214E41'],
-  [6741, 'Pistachio', 'Blush Pink', 'green', '#BBCE63'],
-  [6744, 'Scarlet', 'Peach Pink', 'red', '#C72E32'],
-  [6747, 'Dusty Rose', 'Deep Violet', 'pink', '#CA9188'],
-  [6750, 'Sky Blue', 'Magenta', 'blue', '#73C1D4'],
-  [6753, 'Mint Green', 'Rust Red', 'green', '#75B59E'],
-  [6756, 'Flame Orange', 'Copper', 'orange', '#D25D22'],
-  [6759, 'Vermilion', 'Champagne', 'red', '#D52E22'],
-  [6762, 'Marigold', 'Pearl Pink', 'orange', '#ED8619'],
-  [6765, 'Jade Green', 'Pale Gold', 'green', '#45A88F'],
-  [6768, 'Powder Blue', 'Crimson', 'blue', '#80B7C6'],
-  [6771, 'Rose Red', 'Mauve', 'red', '#BC384B'],
-  [6774, 'Turquoise', 'Pastel Pink', 'blue', '#249E9D'],
-  [6777, 'Royal Purple', 'Bronze', 'purple', '#572687'],
-  [6780, 'Garnet Red', 'Copper Gold', 'red', '#A5242A'],
-  [6783, 'Saffron', 'Soft Gold', 'orange', '#E27B1C'],
-] as const;
+import { designs } from '../../../client/src/lib/meenaDesigns.ts';
+
+export async function verifyMeena(db: typeof prisma) {
+  const collection = await db.collection.findUnique({ where: { handle: 'meenakari' }, select: { id: true } });
+  if (!collection) return false;
+  const count = await db.product.count({ where: {
+    isActive: true, collections: { some: { collectionId: collection.id } }, images: { some: {} },
+  } });
+  return count > 0;
+}
 
 export async function installMeena(db: typeof prisma) {
   const key = 'meena_6717_6785_v1';
-  if (await db.setting.findUnique({ where: { key } })) return;
+  const marker = await db.setting.findUnique({ where: { key } });
+  if (marker && await verifyMeena(db)) return;
+  const repairKey = 'meena_recovery_v2';
+  if (marker && await db.setting.findUnique({ where: { key: repairKey } })) return;
   await db.$transaction(async (tx) => {
     const collection = await tx.collection.upsert({
       where: { handle: 'meenakari' }, update: {},
@@ -37,7 +25,7 @@ export async function installMeena(db: typeof prisma) {
         image: '/boutique/meenakari.webp#lx=50,8,1', showInNav: true, isRuleBased: false },
     });
     // Keep the marker atomic with the catalogue so retries never reset admin edits.
-    await tx.setting.create({ data: { key, value: { count: designs.length } } });
+    await tx.setting.create({ data: { key: marker ? repairKey : key, value: { count: designs.length } } });
     const category = await tx.category.upsert({
       where: { slug: 'meenakari' }, update: {},
       create: { name: 'Meenakari', slug: 'meenakari', kind: 'work', showInNav: false },
@@ -61,9 +49,18 @@ export async function installMeena(db: typeof prisma) {
         })),
       };
     });
-    await tx.product.createMany({ data: rows.map(r => r.product) });
-    await tx.productColour.createMany({ data: rows.map(r => r.colour) });
-    await tx.productImage.createMany({ data: rows.flatMap(r => r.images) });
-    await tx.collectionProduct.createMany({ data: rows.map(r => r.link) });
+    const existing = await tx.product.findMany({
+      where: { OR: [{ id: { in: rows.map(r => r.product.id) } }, { slug: { in: rows.map(r => r.product.slug) } }] },
+      select: { id: true, slug: true },
+    });
+    const fresh = rows.filter(r => !existing.some(p => p.id === r.product.id || p.slug === r.product.slug));
+    if (fresh.length) {
+      await tx.product.createMany({ data: fresh.map(r => r.product) });
+      await tx.productColour.createMany({ data: fresh.map(r => r.colour) });
+      await tx.productImage.createMany({ data: fresh.flatMap(r => r.images) });
+    }
+    await tx.collectionProduct.createMany({ skipDuplicates: true, data: rows.map(r => ({
+      ...r.link, productId: existing.find(p => p.slug === r.product.slug)?.id ?? r.product.id,
+    })) });
   }, { timeout: 60000 });
 }

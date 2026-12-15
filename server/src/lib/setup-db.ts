@@ -1,4 +1,4 @@
-import { installMeena } from './meena.ts';
+import { installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
 /**
@@ -23,6 +23,7 @@ async function prepareCatalogue() {
   if (catalogue === 'ready') return;
   try {
     await installMeena(prisma);
+    if (!await verifyMeena(prisma)) throw new Error('No visible Meenakari products after import');
     catalogue = 'ready';
     bump();
   } catch (error) {

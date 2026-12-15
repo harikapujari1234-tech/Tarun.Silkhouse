@@ -1,3 +1,4 @@
+import { designs } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -90,6 +91,29 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
   );
 }
 
+function MeenaGallery() {
+  const [selected, select] = useState<typeof designs[number] | null>(null);
+  return <main className="page-x py-10">
+    <h1 className="text-center font-serif text-4xl text-[#68192b]">Meenakari</h1>
+    <p className="my-5 text-center text-sm">Photo catalogue · Live prices and ordering are temporarily unavailable. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+      {designs.map(d => <button key={d[0]} onClick={() => select(d)} className="text-left">
+        <img width={1080} height={1440} loading="lazy" src={'/meena/' + d[0] + '.webp'} alt={d[1] + ' saree with ' + d[2] + ' border'} className="w-full rounded-lg"/>
+        <span className="mt-3 block font-serif text-xl">{d[1]} Meenakari</span>
+        <span className="text-sm text-muted">{d[2]} border</span>
+        <span className="mt-1 block text-sm text-[#68192b]">View 3 photos →</span>
+      </button>)}
+    </div>
+    <Sheet open={!!selected} onClose={() => select(null)} title={selected ? selected[1] + ' Meenakari' : 'Meenakari'}>
+      {selected && ['Full saree', 'Pallu', 'Unfolded detail'].map((label,i) =>
+        <a key={label} className="mb-6 block" href={'/meena/' + (selected[0]+i) + '.webp'} target="_blank" rel="noreferrer">
+          <img className="w-full" src={'/meena/' + (selected[0]+i) + '.webp'} alt={selected[1] + ' ' + label}/>
+          {label} ↗
+        </a>)}
+    </Sheet>
+  </main>;
+}
+
 export default function Shop({ editorial = false }: { editorial?: boolean }) {
   const { handle } = useParams();
   const [params, setParams] = useSearchParams();
@@ -109,16 +133,18 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   useEffect(() => {
     setCol(null);
     if (!handle) return;
+    let active = true;
     get<{ collection: Col }>(`/collections/${handle}`)
-      .then((r) => setCol(r.collection))
-      .catch((e) => setErr((e as Error).message));
+      .then((r) => { if (active) setCol(r.collection); })
+      .catch(() => {});
+    return () => { active = false; };
   }, [handle]);
 
   const query = useMemo(() => {
     const q = new URLSearchParams();
     for (const [k, v] of params) if (v) q.set(k, v);
     if (handle) q.set('collection', handle);
-    q.set('limit', '12');
+    q.set('limit', handle === 'meenakari' ? '24' : '12');
     return q;
   }, [params, handle]);
 
@@ -169,6 +195,8 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   };
   const chipLabel = (k: string, v: string) => (k === 'occasion' ? occasionLabel[v] : k === 'colour' ? (colourFamilies.find((c) => c.value === v)?.label ?? v) : k === 'work' ? (workLabel[v] ?? v) : v);
 
+  const meena = handle === 'meenakari' || (!handle && params.get('q')?.trim().toLowerCase() === 'meenakari');
+  if (meena && err) return <MeenaGallery />;
   const isEdit = editorial || col?.isEditorial;
   const accent = col?.accent ?? '#6B1F2A';
   const title = col?.title ?? (params.get('q') ? `“${params.get('q')}”` : params.get('sale') ? 'Summer Sale' : occasionLabel[params.get('occasion') || ''] || 'All sarees');
