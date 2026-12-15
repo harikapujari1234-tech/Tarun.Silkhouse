@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 248">
+ <defs>
+  <linearGradient id="gold" x2="1" y2=".6"><stop stop-color="#98601f"/><stop offset=".32" stop-color="#e5be75"/><stop offset=".68" stop-color="#a76c2c"/><stop offset="1" stop-color="#edce8e"/></linearGradient>
+  <linearGradient id="pink" x2="0" y2="1"><stop stop-color="#fff8f2"/><stop offset=".6" stop-color="#f5babc"/><stop offset="1" stop-color="#ad4056"/></linearGradient>
+  <g id="petal">
+   <path d="M0 1C-7-3-6-13-2-12Q0-10 2-12C7-13 6-3 0 1Z" fill="url(#pink)" stroke="#ba7276" stroke-width=".45"/>
+   <path d="M0 0L-2-8M0 0L2-7" stroke="#fff7e3" stroke-width=".55"/>
+  </g>
+  <g id="flower">
+   <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/>
+   <circle r="2.8" fill="#a35630" stroke="#ffd98c"/><circle r="1.35" fill="#ffedaf"/>
+  </g>
+  <g id="leaf">
+   <path d="M0 0Q-5-7 0-15Q5-7 0 0" fill="url(#gold)" stroke="#a2713a" stroke-width=".4"/>
+   <path d="M0 0V-12" stroke="#fff1c2" stroke-width=".7"/>
+  </g>
+  <g id="spray">
+   <path d="M10 83Q2 30 21 18Q38 5 88 10M7 51Q14 34 23 32M31 14Q46 16 59 23" stroke="#996533" stroke-width="1" fill="none"/>
+   <use xlink:href="#leaf" transform="translate(8 58) rotate(201)"/><use xlink:href="#leaf" transform="translate(7 49) rotate(153)"/><use xlink:href="#leaf" transform="translate(8 39) rotate(-24)"/>
+   <use xlink:href="#leaf" transform="translate(43 10) rotate(54)"/><use xlink:href="#leaf" transform="translate(57 10) rotate(117)"/><use xlink:href="#leaf" transform="translate(63 9) rotate(68)"/><use xlink:href="#leaf" transform="translate(19 21) rotate(-43)"/>
+   <use xlink:href="#flower" transform="translate(12 34) rotate(15) scale(.79)"/><use xlink:href="#flower" transform="translate(39 10) rotate(-12) scale(.76)"/><use xlink:href="#flower" transform="translate(23 19) rotate(10) scale(1.18)"/><use xlink:href="#flower" transform="translate(50 19) scale(.48)"/>
+   <g fill="#b37c38"><circle cx="10" cy="82" r="1.7"/><circle cx="88" cy="10" r="1.7"/><circle cx="31" cy="5" r="1.6"/><circle cx="18" cy="47" r="1.5"/><circle cx="5" cy="19" r="1.4"/><path d="M11 5l1.4 4L16 10l-3.6 1L11 15l-1-4-4-1 4-1Z"/></g>
+  </g>
+ </defs>
+ <rect x="9" y="9" width="182" height="230" rx="10" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+ <rect x="13" y="13" width="174" height="222" rx="7" fill="none" stroke="#d4ac61"/>
+ <use xlink:href="#spray"/><use xlink:href="#spray" transform="rotate(180 100 124)"/>
+</svg>

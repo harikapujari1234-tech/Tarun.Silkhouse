@@ -294,8 +294,8 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string }
         <Link className="collection-plaque" to="/?section=collections"><div><small>✧</small>Shop by<em>Collection</em><span>→</span></div></Link>
         {items.map(({ title, to, url }) => (
           <Link key={to} to={to}>
-            <div className="fabric-square">
-              {url ? <Framed url={url} alt="" ratio={100} sizes="210px" priority imgClassName={url.startsWith('/boutique/')?'fabric-zoom':''}/> : <Weave to={to} />}
+            <div className="collection-portrait">
+              {url ? <Framed url={url} alt="" ratio={125} sizes="(max-width: 760px) 140px, 230px" priority/> : <Weave to={to} />}
             </div>
             {title}
           </Link>
