@@ -2,7 +2,8 @@ import { CollectionNotes, stories } from './CollectionGuide';
 import { Rosette } from './SilkEditorial';
 import { range } from '@/lib/featured';
 import { useBoot } from '@/store';
-import { designs, designPath } from '@/lib/meenaDesigns';
+import { FabricCard } from './WeaveStore';
+import { designs } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -95,9 +96,9 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
   );
 }
 
-function MeenaGallery() {
+function MeenaGallery({query=""}:{query?:string}) {
   const [family, changeFamily] = useState('all');
-  const visible = designs.filter(d=>family==='all'||d[3]===family);
+  const visible = designs.filter(d=>(family==='all'||d[3]===family) && query.toLowerCase().trim().split(/\s+/).every(t=>[d[1],d[2],d[3],'meenakari saree border','ts-'+d[0]].join(' ').toLowerCase().includes(t)));
 
   return <section className="page-x py-10 silk-gallery">
     <p className="my-5 text-center text-sm">Catalogue prices · Confirm current prices and stock with the store. <button className="underline" onClick={() => location.reload()}>Retry shop</button></p>
@@ -106,14 +107,8 @@ function MeenaGallery() {
         {f!=='all' && <i style={{backgroundColor:designs.find(d=>d[3]===f)?.[4]}}/>}{f}
       </button>)}
     </div>
-    <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
-      {visible.map(d => <Link key={d[0]} to={designPath(d)} className="text-left">
-        <img width={1080} height={1440} loading="lazy" src={'/meena/' + d[0] + '.webp'} alt={d[1] + ' saree with ' + d[2] + ' border'} className="w-full rounded-lg"/>
-        <span className="mt-3 block font-serif text-xl">{d[1]} Meenakari</span>
-        <span className="text-sm text-muted">{d[2]} border</span>
-        <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-[#68192b]"><strong>₹4,000</strong> View details ↗</span>
-      </Link>)}
-    </div>
+    {!visible.length && <p>No matching Meenakari designs. <Link to="/collections/meenakari">Browse all designs</Link></p>}
+    <div className="fabric-grid">{visible.map(d=><FabricCard d={d} key={d[0]}/>)}</div>
   </section>;
 }
 
@@ -203,7 +198,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
   const chipLabel = (k: string, v: string) => (k === 'occasion' ? occasionLabel[v] : k === 'colour' ? (colourFamilies.find((c) => c.value === v)?.label ?? v) : k === 'work' ? (workLabel[v] ?? v) : v);
 
   const meena = handle === 'meenakari' || (!handle && params.get('q')?.trim().toLowerCase() === 'meenakari');
-  const gallery = meena && !!err;
+  const gallery = (meena || (!handle && !params.has('sale') && [...params.keys()].every(k=>['sort','q'].includes(k)))) && !!err;
   const portrait = col?.image || known?.image || (preset ? '/boutique/' + preset[1] + '.webp#lx=50,8,1' : items?.[0]?.images[0]?.url);
   const cover = handle ? portrait : gallery ? '/boutique/meenakari.webp' : items?.[0]?.images[0]?.url;
   const story = stories.find(s=>s[0]===handle);
@@ -238,7 +233,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
             </h1>
             {!col?.description && story && <p className="guide-caption">{story[3]}</p>}
             {col?.description && <RichText html={col.description} className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-[#FBF7F0]/75 md:text-[18px] [&_a]:text-[#E6C27A]" />}
-            <p className="design-count mt-5 text-[15px] text-[#E6C27A]">{gallery ? designs.length + " designs" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
+            <p className="design-count mt-5 text-[15px] text-[#E6C27A]">{gallery ? "Meenakari catalogue" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
           </div>
           {cover && (
             <div className="relative ml-auto mr-[5%] mt-2 aspect-[4/5] w-[90%] max-w-[365px] md:mr-[8%]">
@@ -250,7 +245,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
         <div className="zari-band" aria-hidden />
       </section>
 
-      {gallery ? <MeenaGallery /> : emptyCollection ? null : <>
+      {gallery ? <MeenaGallery query={params.get("q")||""} /> : emptyCollection ? null : <>
       <div className="page-x py-8">
         <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
           <button className="chip lg:hidden" onClick={() => setSheet(true)}>

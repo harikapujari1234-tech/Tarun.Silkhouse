@@ -62,8 +62,10 @@ export function OccasionGallery({items,title}:{items:Items; title:string}) {
   const selected=groups.includes(filter)?filter:'All';
   const matches=items.filter(i=>selected==='All'||i.story?.[6]===selected);
   return <section id="collection-guide" className="guide-section">
-    <div className="guide-kicker">The collection guide</div>
-    <h2>{title}</h2>
+    <svg className="silk-wheel" aria-hidden="true" viewBox="-150 -150 300 300">{Array.from({length:32},(_,i)=><path key={i} transform={`rotate(${i*11.25})`} fill="none" stroke="currentColor" strokeWidth=".7" d="M0 0 Q-31 -80 0 -146 Q31 -80 0 0 M0 -50 Q-13 -99 0 -129 Q13 -99 0 -50 Z"/>)}</svg>
+    <div className="gold-garland right-chain" aria-hidden="true">◇<br/>│<br/>❖<br/>│<br/>♢</div>
+    <div className="gold-garland" aria-hidden="true">◇<br/>│<br/>❖<br/>│<br/>♢</div>
+    <h2>{title}</h2><div className="guide-kicker">✦</div>
     {groups.length>1 && <div className="guide-tabs" role="group" aria-label="Browse collections by occasion">
       {groups.map(g=><button key={g} aria-pressed={g===selected} onClick={()=>set(g)}>{g}</button>)}
     </div>}

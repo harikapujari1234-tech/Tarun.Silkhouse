@@ -25,7 +25,9 @@ import { useSeo } from '@/lib/hooks';
 import type { Card } from '@/lib/types';
 import { Framed } from '@/components/ui';
 import './boutique.css';
-import { SilkEditorial, InsideMeena } from './SilkEditorial';
+import { SilkEditorial } from './SilkEditorial';
+import { Crest, StoreSearch, ExploreSarees, Community } from './WeaveStore';
+import './weave-store.css';
 
 const occasions = ['office', 'everyday', 'festive', 'party', 'wedding'];
 const route = (i: number) => (i === 5 ? '/shop?sale=1' : '/shop?occasion=' + occasions[i]);
@@ -41,7 +43,7 @@ function Logo() {
         <img src={s.logoUrl} alt={s.storeName} />
       ) : s.storeName === 'Tarun Silks' ? (
         <>
-          Tarun<small>SILKS</small>
+          <Crest/>Tarun<small>SILKS</small>
         </>
       ) : (
         s.storeName
@@ -101,7 +103,7 @@ export function BoutiqueHeader() {
   }, [pathname, search]);
   return (
     <>
-    <Link className="silk-notice" to="/?section=collections">Explore the collections</Link>
+
     <header
       className="ts ts-head"
       onKeyDown={(e) => {
@@ -114,31 +116,29 @@ export function BoutiqueHeader() {
         </button>
         <Logo />
         <nav className={open ? 'expanded' : ''} onClick={() => setOpen(false)}>
-          <Link to="/">Home</Link>
-          <Link to="/shop">Shop</Link>
-          <Link to="/reviews">Reviews</Link>
+          <Link to="/shop?sort=new">New Arrivals</Link>
           <CollectionMenu close={()=>setOpen(false)} />
-          <Link to="/pages/about">About Us</Link>
-          <Link to="/pages/contact">Contact Us</Link>
+          <Link to="/shop">Sarees</Link>
+          <Link to="/pages/contact">Contact</Link>
         </nav>
         <div className="actions">
+          <span className="store-currency">India (INR ₹)</span>
           <Link aria-label="My account" to={user ? '/account' : '/signin'}>
-            <span>My Account</span>
+
             <UserRound />
           </Link>
-          <button aria-label="Search" onClick={() => useUI.getState().setSearch(true)}>
-            <Search />
-          </button>
+
           <Link to="/wishlist" aria-label={'Wishlist (' + wish + ')'}>
             <Heart fill={wish ? '#801527' : 'none'} />
           </Link>
           <button id="bag-icon" aria-label={'Bag (' + bag.count() + ')'} onClick={() => bag.setOpen(true)}>
             <ShoppingCart />
             <b>{bag.count()}</b>
-            <span>{inr(bag.items.reduce((a, x) => a + x.price * x.qty, 0))}</span>
+
           </button>
         </div>
       </div>
+      <StoreSearch/>
     </header>
     </>
   );
@@ -177,7 +177,6 @@ function Campaign({ index }: { index: number }) {
 function Arrivals() {
   const [items, setItems] = useState<Card[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [attempt, retry] = useState(0);
   const section = useSection('new');
   useEffect(() => {
     let alive = true;
@@ -192,16 +191,13 @@ function Arrivals() {
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, []);
+  if (failed || items?.length === 0) return <ExploreSarees/>;
   return (
     <section className="arrivals">
       <h2>{section?.title === 'New on the loom' ? 'New Arrivals' : section?.title || 'New Arrivals'}</h2>
-      {failed ? (
-        <button onClick={() => retry(attempt + 1)}>Reload products</button>
-      ) : !items ? (
+      {!items ? (
         <p>Loading sarees…</p>
-      ) : !items.length ? (
-        <p>New sarees are coming soon.</p>
       ) : (
         <div className="merch">
           {items.map((p) => {
@@ -231,13 +227,12 @@ function Join() {
     [busy, setBusy] = useState(false);
   const s = useStore(),
     section = useSection('newsletter');
-  if (!section) return null;
-  const original = section.title === 'Letters from the loom';
+  const original = !section || section.title === 'Letters from the loom';
   return (
     <section className="join">
       <h2>{original ? 'Join the ' + s.storeName + ' Family' : section.title}</h2>
       <p>
-        {original && String(section.data.body).startsWith('New weaves, weaver stories')
+        {!section || (original && String(section.data.body).startsWith('New weaves, weaver stories'))
           ? 'Subscribe for exclusive offers, styling tips & new collection previews'
           : String(section.data.body || '')}
       </p>
@@ -276,29 +271,6 @@ function Join() {
     </section>
   );
 }
-function Wreath({ index }: { index: number }) {
-  return (
-    <svg className="wreath" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r="43" stroke="#c69758" strokeWidth=".85" fill="none" />
-      <circle cx="60" cy="60" r="49" stroke="#8a3040" strokeWidth=".9" fill="none" />
-      <g transform={'rotate(' + [20, 190, 325, 150, 350, 200][index % 6] + ' 60 60)'}>
-        {[-1, 1].map((side) => (
-          <g key={side} transform={'translate(60 60) scale(' + side + ' 1)'}>
-            <path d="M0 49 A49 49 0 0 1 -47 -14" stroke="#7d2036" strokeWidth="1.35" fill="none" />
-            {[6, 22, 38, 54, 70, 86, 102].map((a) => (
-              <g key={a} transform={'rotate(' + a + ') translate(0 49)'}>
-                <path d="M0 0 Q-3 8 -12 7 Q-8 1 0 0" fill="#86253a" />
-                <path d="M-4 0 Q-8 -6 -15 -4 Q-11 0 -4 0" fill="#b47d46" />
-                <circle cx="-3" cy="6.5" r="1.15" fill="#be9259" />
-              </g>
-            ))}
-          </g>
-        ))}
-        <path d="M60 104l4 5-4 6-4-6z" fill="#ad783d" stroke="white" />
-      </g>
-    </svg>
-  );
-}
 function RoundRow({ items }: { items: { title: string; to: string; url: string }[] }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, set] = useState([false, false]);
@@ -319,13 +291,11 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string }
   return (
     <div className="round-bar">
       <div className="rounds" data-count={items.length} ref={row}>
-        {items.map(({ title, to, url }, i) => (
+        <Link className="collection-plaque" to="/?section=collections"><div><small>✧</small>Shop by<em>Collection</em><span>→</span></div></Link>
+        {items.map(({ title, to, url }) => (
           <Link key={to} to={to}>
-            <div className="medallion">
-              <Wreath index={i} />
-              <div className="portrait">
-                {url ? <Framed url={url} alt="" ratio={100} sizes="160px" priority /> : <Weave to={to} />}
-              </div>
+            <div className="fabric-square">
+              {url ? <Framed url={url} alt="" ratio={100} sizes="210px" priority imgClassName={url.startsWith('/boutique/')?'fabric-zoom':''}/> : <Weave to={to} />}
             </div>
             {title}
           </Link>
@@ -392,14 +362,12 @@ export default function Boutique() {
   return (
     <div className="ts ts-home">
       <h1 className="sr-only">Tarun Silks sarees</h1>
+      <RoundRow items={items} />
       <CampaignSlider fallbackCount={hero && (hero.data.poster || hero.data.line1 || preview) ? 3 : stories.length} fallback={(index) => hero && (hero.data.poster || hero.data.line1 || preview)
         ? <Campaign key={index} index={index} />
         : <SilkEditorial key={index} index={index} items={items} />} />
+      {items.length>0 && <OccasionGallery items={items} title={photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'The Silk Edit'} />}
       <div className="ts-width">
-        <RoundRow items={items} />
-        {items.length > 0 && <OccasionGallery items={items} title={photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'Find your occasion'} />}
-        {items.some(item => item.to === '/collections/meenakari') && <InsideMeena />}
-        {arrivals && <Arrivals />}
         <div className="perks">
           {services.map(([Icon, title, body], i) => (
             <Link key={title} to={'/pages/' + ['faq', 'shipping', 'returns', 'contact'][i]}>
@@ -409,6 +377,8 @@ export default function Boutique() {
             </Link>
           ))}
         </div>
+        {arrivals ? <Arrivals /> : <ExploreSarees/>}
+        <Community/>
         <Join />
       </div>
 
@@ -418,7 +388,7 @@ export default function Boutique() {
 export function BoutiqueFooter() {
   const { items } = useCollectionLinks();
   const s = useStore();
-  const [liked, setLiked] = useState(() => localStorage.getItem('ts-like') === '1');
+
   const whatsapp = s.whatsapp.replace(/\D/g, '');
   return (
     <footer className="ts ts-foot">
@@ -433,7 +403,7 @@ export function BoutiqueFooter() {
           <Social rail />
         </section>
         <section>
-          <h3>Explore</h3>
+          <h3>Company</h3>
           <Link to="/">Home</Link>
           <Link to="/pages/about">About Us</Link>
           <Link to="/shop">Shop Now</Link>
@@ -441,7 +411,7 @@ export function BoutiqueFooter() {
           <Link to="/journal">Our Blogs</Link>
         </section>
         <section>
-          <h3>Our Collections</h3>
+          <h3>Shop</h3>
           {items.map((item) => (
             <Link key={item.to} to={item.to}>
               {item.title}
@@ -449,7 +419,7 @@ export function BoutiqueFooter() {
           ))}
         </section>
         <section>
-          <h3>Important Links</h3>
+          <h3>Policies</h3>
           {[
             ['privacy', 'Privacy Policy'],
             ['terms', 'Terms & Conditions'],
@@ -471,19 +441,7 @@ export function BoutiqueFooter() {
       >
         <MessageCircle />
       </a>
-      <div className="appreciate">
-        <button
-          aria-label="Like Tarun Silks"
-          aria-pressed={liked}
-          onClick={() => {
-            setLiked(!liked);
-            localStorage.setItem('ts-like', liked ? '0' : '1');
-          }}
-        >
-          <ThumbsUp />
-        </button>
-        <h2>{liked ? 'Thank you!' : s.storeName}</h2>
-      </div>
+      <div className="store-credit">© {new Date().getFullYear()} {s.storeName}</div>
     </footer>
   );
 }

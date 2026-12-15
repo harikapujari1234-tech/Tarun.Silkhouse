@@ -19,19 +19,19 @@ export function Rosette() {
 }
 
 export function SilkEditorial({index,items}:{index:number; items:Cover[]}) {
-  const [handle,title,script,copy,light,dark] = stories[index];
+  const [handle,title,script,copy] = stories[index];
   const path = '/collections/' + handle;
   const cover = items.find(item => item.to === path);
-  return <Link className="silk-story" to={path} style={{background:`radial-gradient(ellipse at 67% 55%, ${light} 5%, ${dark} 98%)`}}>
+  return <Link className="silk-story" to={path} >
     <Rosette/>
     <div className="story-type">
-      <div className="loom-label">Tarun Silks · {String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</div>
+      <div className="loom-label">Tarun Silks</div>
       <strong>{title}<em>{script}</em></strong>
       <p>{copy}</p>
       <span>Explore collection <ArrowRight/></span>
     </div>
     <div className="story-arch">
-      <Framed url={cover?.url || '/boutique/'+handle+'.webp'} alt="" priority ratio={125} sizes="(max-width: 660px) 70vw, 40vw"/>
+      <Framed url={cover?.url || '/boutique/'+handle+'.webp'} alt="" priority ratio={82} sizes="(max-width: 660px) 70vw, 40vw"/>
     </div>
   </Link>;
 }
