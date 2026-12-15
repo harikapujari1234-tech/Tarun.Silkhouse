@@ -787,3 +787,109 @@
 .ts .campaign-copy small {
   max-width: 86%;
 }
+.ts .round-bar {
+  position: relative;
+  margin: 2.9cqw auto 3.4cqw;
+}
+.ts .round-bar .rounds {
+  padding: 0;
+  display: flex;
+  align-items: start;
+  justify-content: safe center;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  gap: 1.5cqw;
+  scrollbar-width: none;
+}
+.ts .round-bar .rounds a {
+  flex: 0 0 14%;
+  min-width: 96px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  scroll-snap-align: start;
+  line-height: 1.35;
+  font-size: clamp(12px, 1.2cqw, 16px);
+}
+.ts .medallion {
+  aspect-ratio: 1;
+  position: relative;
+  margin-bottom: 0.6em;
+}
+.ts .medallion svg.wreath {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke-width: unset;
+}
+.ts .portrait {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(140deg, #902b40, #481221);
+  display: grid;
+  align-items: center;
+  container-type: inline-size;
+}
+.ts .portrait span {
+  color: #ffebc5;
+  text-transform: uppercase;
+  font: 600 15cqw/1.3 Georgia;
+  letter-spacing: 0.04em;
+}
+.ts .portrait .model {
+  background: var(--looks) no-repeat;
+  background-size: 845% auto;
+  position: absolute;
+  inset: 0;
+}
+.ts .rounds .portrait img {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  height: 100%;
+}
+.ts .round-bar button {
+  position: absolute;
+  top: 34%;
+  background: white;
+  border: 1px solid #ebdede;
+  box-shadow: 0 2px 7px #450c171a;
+  border-radius: 50%;
+  padding: 5px;
+  color: #73162c;
+  left: -12px;
+}
+.ts .round-bar button[aria-label^='Next'] {
+  left: auto;
+  right: -12px;
+}
+.ts #looks a.custom .model {
+  position: absolute;
+  inset: 0;
+  background: var(--looks) no-repeat;
+  background-size: 567.11% auto;
+}
+.ts #looks > div a.custom span {
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 6cqw, 20px);
+}
+@media (max-width: 760px) {
+  .ts .round-bar {
+    margin: 16px auto 22px;
+  }
+  .ts .round-bar .rounds {
+    gap: 10px;
+  }
+}
+.ts .festival-photo,
+.ts .festival-card {
+  position: absolute;
+  inset: 0;
+  background: var(--art) no-repeat 10.18% 82.25%/659.49% auto;
+}
+.ts .festival-card {
+  background-position: 7.1% 88.35%;
+  background-size: 548.42% auto;
+}

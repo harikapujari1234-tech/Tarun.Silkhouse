@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Menu,
@@ -283,12 +283,121 @@ function Join() {
     </section>
   );
 }
+function Wreath({ index }: { index: number }) {
+  return (
+    <svg className="wreath" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="43" stroke="#c69758" strokeWidth=".85" fill="none" />
+      <circle cx="60" cy="60" r="49" stroke="#8a3040" strokeWidth=".9" fill="none" />
+      <g transform={'rotate(' + [20, 190, 325, 150, 350, 200][index % 6] + ' 60 60)'}>
+        {[-1, 1].map((side) => (
+          <g key={side} transform={'translate(60 60) scale(' + side + ' 1)'}>
+            <path d="M0 49 A49 49 0 0 1 -47 -14" stroke="#7d2036" strokeWidth="1.35" fill="none" />
+            {[6, 22, 38, 54, 70, 86, 102].map((a) => (
+              <g key={a} transform={'rotate(' + a + ') translate(0 49)'}>
+                <path d="M0 0 Q-3 8 -12 7 Q-8 1 0 0" fill="#86253a" />
+                <path d="M-4 0 Q-8 -6 -15 -4 Q-11 0 -4 0" fill="#b47d46" />
+                <circle cx="-3" cy="6.5" r="1.15" fill="#be9259" />
+              </g>
+            ))}
+          </g>
+        ))}
+        <path d="M60 104l4 5-4 6-4-6z" fill="#ad783d" stroke="white" />
+      </g>
+    </svg>
+  );
+}
+function RoundRow({ items }: { items: { title: string; to: string; url: string; index: number }[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [edges, set] = useState([false, false]);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const check = () => set([el.scrollLeft > 2, el.scrollLeft + el.clientWidth < el.scrollWidth - 2]);
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    el.addEventListener('scroll', check);
+    check();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', check);
+    };
+  }, [items.length]);
+  if (!items.length) return null;
+  return (
+    <div className="round-bar">
+      <div className="rounds" ref={row}>
+        {items.map(({ title, to, url, index }, i) => (
+          <Link key={to} to={to}>
+            <div className="medallion">
+              <Wreath index={i} />
+              <div className="portrait">
+                {url ? (
+                  <Framed url={url} alt="" ratio={100} sizes="160px" priority />
+                ) : index === 2 ? (
+                  <div className="festival-photo" />
+                ) : index === 5 ? (
+                  <span>
+                    Summer
+                    <br />
+                    Sale
+                  </span>
+                ) : index >= 0 ? (
+                  <div
+                    className="model"
+                    style={{
+                      backgroundPosition: (([785, 453, 1113, 1113, 1443][index] - 100) * 100) / 1490 + '% 47.5%',
+                    }}
+                  />
+                ) : (
+                  <span>{title.slice(0, 2)}</span>
+                )}
+              </div>
+            </div>
+            {title}
+          </Link>
+        ))}
+      </div>
+      {edges.map(
+        (show, i) =>
+          show && (
+            <button
+              key={i}
+              aria-label={i ? 'Next collections' : 'Previous collections'}
+              onClick={() =>
+                row.current?.scrollBy({ left: (i ? 1 : -1) * row.current.clientWidth * 0.8, behavior: 'smooth' })
+              }
+            >
+              {i ? <ChevronRight /> : <ChevronLeft />}
+            </button>
+          ),
+      )}
+    </div>
+  );
+}
 export default function Boutique() {
   const { search } = useLocation();
   const photos = useSection('collections');
   const hero = useSection('hero'),
     arrivals = useSection('new');
   const image = (i: number) => String(photos?.data['photo' + i] || '');
+  const all = useBoot((s) => s.boot!.collections);
+  const picked = photos?.data.circleKeys;
+  const keys: string[] = Array.isArray(picked) ? picked : labels.map((_, i) => '@' + i);
+  const items = keys.flatMap((key) => {
+    const index = labels.findIndex((_, i) => '@' + i === key);
+    if (index >= 0) return [{ index, title: labels[index], to: route(index), url: image(index) }];
+    const c = all.find((c) => c.id === key);
+    return c
+      ? [
+          {
+            index: -1,
+            title: c.title,
+            to: (c.isEditorial ? '/edits/' : '/collections/') + c.handle,
+            url: c.image || '',
+          },
+        ]
+      : [];
+  });
   const threshold = useBoot((s) => s.boot!.shipping.freeShippingAbove);
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
@@ -307,18 +416,7 @@ export default function Boutique() {
     <div className="ts ts-home">
       <div className="ts-width">
         <h1 className="sr-only">Tarun Silks sarees</h1>
-        <div className="rounds">
-          {labels.map((title, i) => (
-            <Link key={title} to={route(i)}>
-              {image(i) ? (
-                <img src={image(i)} alt="" />
-              ) : (
-                <i style={{ backgroundPosition: ([134, 269, 403, 538, 673, 808][i] * 100) / 942 + '% 6.831%' }} />
-              )}
-              {title}
-            </Link>
-          ))}
-        </div>
+        <RoundRow items={items} />
         {hero && <Campaign />}
         <div className="perks">
           {services.map(([Icon, title, body], i) => (
@@ -339,24 +437,43 @@ export default function Boutique() {
                 : 'Explore All Collections'}
             </h2>
             <div>
-              {[1, 0, 3, 4].map((v, i) => (
-                <Link
-                  key={v}
-                  className={image(v) ? 'custom' : ''}
-                  aria-label={labels[v]}
-                  to={route(v)}
-                  style={{ backgroundPosition: ([300, 630, 959, 1289][i] * 100) / 1382 + '% 95.78%' }}
-                >
-                  {image(v) ? (
-                    <>
-                      <img src={image(v)} alt="" />
-                      <span>{labels[v]}</span>
-                    </>
-                  ) : (
-                    v === 4 && <span>Wedding</span>
-                  )}
-                </Link>
-              ))}
+              {Array.isArray(picked) && items.length
+                ? items.map((item) => (
+                    <Link key={item.to} to={item.to} className="custom" style={{ backgroundColor: '#651427' }}>
+                      {item.url ? (
+                        <Framed url={item.url} alt="" ratio={153} />
+                      ) : item.index === 2 ? (
+                        <div className="festival-card" />
+                      ) : item.index >= 0 && item.index !== 5 ? (
+                        <div
+                          className="model"
+                          style={{
+                            backgroundPosition:
+                              (([785, 453, 1113, 1113, 1443][item.index] - 149) * 100) / 1392 + '% 88%',
+                          }}
+                        />
+                      ) : null}
+                      <span>{item.title}</span>
+                    </Link>
+                  ))
+                : [1, 0, 3, 4].map((v, i) => (
+                    <Link
+                      key={v}
+                      className={image(v) ? 'custom' : ''}
+                      aria-label={labels[v]}
+                      to={route(v)}
+                      style={{ backgroundPosition: ([300, 630, 959, 1289][i] * 100) / 1382 + '% 95.78%' }}
+                    >
+                      {image(v) ? (
+                        <>
+                          <img src={image(v)} alt="" />
+                          <span>{labels[v]}</span>
+                        </>
+                      ) : (
+                        v === 4 && <span>Wedding</span>
+                      )}
+                    </Link>
+                  ))}
             </div>
           </section>
         )}

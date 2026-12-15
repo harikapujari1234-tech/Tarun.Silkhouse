@@ -102,7 +102,7 @@ export type Boot = {
   };
   shipping: { freeShippingAbove: number; giftWrapPrice: number };
   cod: { enabled: boolean; fee: number };
-  collections: { handle: string; title: string; image: string | null; accent: string | null; isEditorial: boolean }[];
+  collections: { id?: string; handle: string; title: string; image: string | null; accent: string | null; isEditorial: boolean }[];
   categories: { slug: string; name: string; kind: string; image: string | null }[];
   home: HomeSection[];
   firebase: { apiKey: string; authDomain?: string; projectId?: string; appId?: string } | null;

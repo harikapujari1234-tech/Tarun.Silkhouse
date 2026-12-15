@@ -228,7 +228,7 @@ catalog.get(
       store: settings.store,
       shipping: { freeShippingAbove: settings.shipping.freeShippingAbove, giftWrapPrice: settings.shipping.giftWrapPrice },
       cod: { enabled: settings.cod.enabled, fee: settings.cod.fee },
-      collections: collections.map((c) => ({ handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
+      collections: collections.map((c) => ({ id:c.id, handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
       home: sections.map((s) => ({ id: s.id, type: s.type, title: s.title, data: s.data })),
       // Public web config (safe to expose). Lets you change Firebase/Razorpay keys without rebuilding.

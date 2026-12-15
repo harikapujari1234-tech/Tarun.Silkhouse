@@ -11,7 +11,7 @@ import { useBoot, useUI } from '@/store';
 import { Field, PageHead, UploadButton } from './kit';
 
 type Section = { id: string; type: string; title: string | null; data: Record<string, unknown>; isVisible: boolean; sortOrder: number };
-type Coll = { handle: string; title: string; isEditorial: boolean };
+type Coll = { id?: string; showInNav?:boolean; handle: string; title: string; isEditorial: boolean };
 type Prod = { id: string; name: string; slug: string };
 
 export const BLOCKS: Record<string, { label: string; help: string; title?: string; data: Record<string, unknown> }> = {
@@ -27,7 +27,7 @@ export const BLOCKS: Record<string, { label: string; help: string; title?: strin
     title: 'From loom to drape',
     data: { steps: [{ title: 'The loom', body: '' }, { title: 'The weaver', body: '' }, { title: 'The drape', body: '' }] },
   },
-  collections: { label: 'Occasion photos', help: 'Update the circular shortcuts and collection cards.', title: 'Eight looms.\nOne obsession.', data: { handles: [] } },
+  collections: { label: 'Homepage collections', help: 'Update the circular shortcuts and collection cards.', title: 'Eight looms.\nOne obsession.', data: { handles: [] } },
   new: { label: 'New arrivals row', help: 'The newest sarees, picked automatically.', title: 'New on the loom', data: {} },
   bestsellers: { label: 'Bestsellers row', help: 'The most viewed and bought sarees, picked automatically.', title: 'Most loved', data: {} },
   pallu: { label: 'Pallu feature', help: 'One saree’s pallu with a magnifier to see the weave.', title: 'All the drama lives\nin the pallu.', data: { body: '', slug: '', cta: 'See the weave' } },
@@ -129,7 +129,8 @@ function CollectionPicker({ value, onChange, all, onlyEditorial, max = 12 }: { v
       <div className="flex flex-wrap gap-2">
         {value.map((h, i) => (
           <span key={h} className="chip border-ink bg-ink text-ivory">
-            {i + 1}. {title(h)}
+            {i>0&&<button type="button" aria-label={'Move earlier '+title(h)} onClick={()=>{const next=[...value];[next[i-1],next[i]]=[h,next[i-1]];onChange(next)}}><ArrowUp size={15}/></button>}
+          {i + 1}. {title(h)}
             <button type="button" onClick={() => onChange(value.filter((x) => x !== h))} aria-label={`Remove ${title(h)}`}>
               <X size={14} />
             </button>
@@ -215,7 +216,13 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
       );
     case 'collections':
       return <div className="space-y-4">
-        {titleField('Heading above the four occasion cards.')}
+        {titleField('Heading above the collection gallery.')}
+        <p>Add collections in the order you want. The same selection appears in the circles and gallery. Use the arrows to move a collection earlier. Removing a shortcut keeps its products.</p>
+        <p>Create new collections and upload covers in Admin → Collections. Turn on Show in menu, then return here.</p>
+        <CollectionPicker max={Infinity} value={Array.isArray(d.circleKeys)?arr<string>(d.circleKeys):['@0','@1','@2','@3','@4','@5']} onChange={circleKeys=>setD({circleKeys})}
+        all={[...['Office Wear','Casual Wear','Festival Wear','Party Wear','Wedding Wear','Summer Sale'].map((title,i)=>({title,handle:'@'+i,isEditorial:false})),...colls.filter(c=>c.showInNav&&c.id).map(c=>({...c,handle:c.id!}))]}/>
+        <button type="button" className="chip" onClick={()=>setD({circleKeys:null})}>Restore original layout</button>
+        <h3>Default shortcut photos</h3>
         {['Office Wear','Casual Wear','Festival Wear','Party Wear','Wedding Wear','Summer Sale'].map((label,i)=>{
           const key='photo'+i;
           return <div key={key} className="flex flex-wrap items-center gap-3">
