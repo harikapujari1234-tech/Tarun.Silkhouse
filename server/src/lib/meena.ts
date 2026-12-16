@@ -18,13 +18,13 @@ export async function verifyMeena(db: typeof prisma) {
   const count = await db.product.count({ where: {
     slug: { in: designs.map(designSlug) }, isActive: true, colours: { some: {} }, collections: { some: { collectionId: collection.id } }, images: { some: {} },
   } });
-  return count > 0;
+  return count === designs.length;
 }
 
 export async function installMeena(db: typeof prisma) {
   failure = undefined;
   stage = 'settings';
-  const key = 'meena_individual_v3';
+  const key = 'meena_inventory_v4';
   if (await db.setting.findUnique({ where: { key } })) return;
   stage = 'lookup';
   const existing = await db.product.findMany({
@@ -78,7 +78,13 @@ export async function installMeena(db: typeof prisma) {
     }
   }
   if (firstError) throw firstError;
-  if (!await verifyMeena(db)) throw new Error('No visible imported sarees');
+  if (!await verifyMeena(db)) throw new Error('Incomplete Meenakari catalogue');
   stage = 'marker';
   await db.setting.create({ data: { key, value: { count: designs.length } } });
+}
+
+// Printed catalogue links can outlive a slug edit. Resolve only known designs.
+export function inventoryKey(slug: string) {
+  const design = designs.find(d => designSlug(d) === slug);
+  return design ? {id: 'tsmeena' + design[0]} : undefined;
 }

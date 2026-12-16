@@ -1,3 +1,4 @@
+import { inventoryKey } from '../lib/meena.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma, prisma } from '../db.ts';
@@ -121,6 +122,26 @@ catalog.get(
     res.json({ items: ids.map((id) => map.get(id)).filter(Boolean).map((r) => toCard(r!)) });
   }),
 );
+
+// Purchases need live variant rows, independent of reviews and recommendations.
+catalog.get('/inventory/:slug', ah(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const slug = String(req.params.slug);
+  const select = {
+    id: true, slug: true, name: true, price: true, isActive: true,
+    colours: { select: { id:true, colourName:true, priceDelta:true, stock:true }, orderBy:{ sortOrder:'asc' as const } },
+    images: { select: { url:true, colourId:true }, orderBy:{ sortOrder:'asc' as const } },
+  };
+  const key = inventoryKey(slug);
+  const p = await prisma.product.findUnique({ where:{ slug }, select })
+    ?? (key && await prisma.product.findUnique({ where:key, select }));
+  if (!p?.isActive) throw notFound('This saree is not available');
+  res.json({ product: {
+    id:p.id, slug:p.slug, name:p.name, price:p.price, images:p.images,
+    soldOut: !p.colours.some(c => c.stock > 0),
+    colours:p.colours.map(c => ({id:c.id, name:c.colourName, priceDelta:c.priceDelta, inStock:c.stock > 0})),
+  } });
+}));
 
 catalog.get(
   '/products/:slug',

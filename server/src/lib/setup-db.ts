@@ -17,6 +17,9 @@ import { log } from './log.ts';
 
 let state: 'pending' | 'ready' | 'failed' = 'pending';
 let attempts = 0;
+let step = 'schema';
+let setupError: {step:string, code:string} | undefined;
+export const setupIssue = () => setupError;
 let catalogue: 'pending' | 'ready' | 'failed' = 'pending';
 export const catalogueState = () => catalogue;
 
@@ -83,12 +86,13 @@ async function createTables() {
 
 export async function setupDatabase() {
   try {
+    step = 'schema';
     if (process.env.AUTO_SETUP === 'false') {
-      await prepareCatalogue();
-      await installCollections();
-      await installTerms();
-      await initializeStock();
-      state = 'ready';
+      step = 'inventory'; await prepareCatalogue();
+      step = 'collections'; await installCollections();
+      step = 'policies'; await installTerms();
+      step = 'stock'; await initializeStock();
+      setupError = undefined; state = 'ready';
       return;
     }
     if (!(await tablesExist())) {
@@ -105,12 +109,14 @@ export async function setupDatabase() {
       log.info('db_setup_starter_store_loaded');
     }
     if (!done) await prisma.setting.upsert({ where: { key: 'setup_done' }, create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {} });
-    await prepareCatalogue();
-    await installCollections();
-    await installTerms();
-    await initializeStock();
-    state = 'ready';
+    step = 'inventory'; await prepareCatalogue();
+    step = 'collections'; await installCollections();
+    step = 'policies'; await installTerms();
+    step = 'stock'; await initializeStock();
+    setupError = undefined; state = 'ready';
   } catch (e) {
+    const code = String((e as {code?:string})?.code);
+    setupError = {step,code:/^(P[0-9]{4}|ER_[A-Z_]+)$/.test(code) ? code : 'failed'};
     // An existing store may still accept products when legacy setup or schema discovery fails.
     if (catalogue === 'pending') await prepareCatalogue().catch(() => {});
     state = 'failed';

@@ -3,7 +3,7 @@ import { inr } from '@/lib/format';
 import { ShoppingBag } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { get } from '@/lib/api';
+import { api } from '@/lib/api';
 import { waLink } from '@/lib/format';
 import type { Product } from '@/lib/types';
 import { useBag, useBoot } from '@/store';
@@ -18,18 +18,22 @@ export function CardBuy({slug,price,colourId,soldOut}:{
   const add=useBag(s=>s.add);
   const nav=useNavigate();
   const phone=useBoot(s=>s.boot?.store.whatsapp?.replace(/\D/g,''));
+
   const path='/products/'+slug;
   const openCart=useBag(s=>s.setOpen);
   async function buy(checkout:boolean){
     if(busy || soldOut) return;
     setBusy(true);
     try{
-      const {product:p}=await get<{product:Product}>(path);
+      const {product:p}=await api<{product:Pick<Product,'id'|'slug'|'name'|'price'|'soldOut'> & {
+        colours: Pick<Product['colours'][number], 'id'|'name'|'priceDelta'|'inStock'>[];
+        images: Pick<Product['images'][number], 'url'|'colourId'>[];
+      }}>('/inventory/'+encodeURIComponent(slug), {cache:'no-store'});
       if(!button.current) return;
       const c=colourId?p.colours.find(x=>x.id===colourId):p.colours[0];
       // Let shoppers review variant choices and price changes before adding.
       if(!c?.inStock || p.soldOut || (!colourId && p.colours.length>1) || p.price+(c.priceDelta??0)!==price){
-        nav(path+(c && colourId?'?colour='+encodeURIComponent(c.id):''));
+        nav('/products/'+p.slug+(c && colourId?'?colour='+encodeURIComponent(c.id):''));
         return;
       }
       const image=p.images.find(i=>i.colourId===c.id)??p.images[0];
