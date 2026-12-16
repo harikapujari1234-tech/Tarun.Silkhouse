@@ -1,5 +1,5 @@
 import { installTerms } from './terms.ts';
-import { installMeena, verifyMeena } from './meena.ts';
+import { recordFailure, installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
 /**
@@ -29,6 +29,8 @@ async function prepareCatalogue() {
     bump();
   } catch (error) {
     catalogue = 'failed';
+    recordFailure(error);
+    bump();
     log.error('meenakari_import_failed', { err: String(error) });
     throw error;
   }
