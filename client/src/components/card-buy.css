@@ -10,11 +10,20 @@ article.silk-rim {
   background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 15'%3E%3Cpath fill='%23fffcf6' d='M5 7Q27 -6 49 7V9H5Z'/%3E%3Cg fill='none' stroke='%23ab7328'%3E%3Cpath d='M0 8H9C15 8 14 3 18 4S25 12 27 13C29 12 32 5 36 4S39 8 45 8H54M27 11Q20 6 27 1Q34 6 27 11ZM22 8C12 16 14 4 19 9M32 8C42 16 40 4 35 9'/%3E%3C/g%3E%3C/svg%3E")
 }
 .silk-rim:after{top:auto;bottom:-8px;transform:translateX(-50%) rotate(180deg)}
-.silk-rim>.silk-buy,.textile-page .silk-buy{
-  display:flex;justify-content:center;align-items:center;gap:8px;width:100%;
-  margin-top:auto;min-height:44px;background:#760e27;color:#fff7e5;
-  border-radius:7px;font:600 15px/1.3 'DM Sans',sans-serif;transition:background .25s
+.purchase-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.purchase-actions button:is(.silk-cart,.silk-buy){
+ display:flex;align-items:center;justify-content:center;flex:1 1 125px;min-height:44px;
+ border:1px solid #760e27;border-radius:7px;gap:6px;font:600 14px/1.2 'DM Sans',sans-serif;
+ background:#760e27;color:#fff7e5
 }
+.purchase-actions button.silk-cart{background:#fffaf1;color:#760e27}
+.purchase-actions button.silk-cart:enabled:hover{background:#f9e8e6}
+.purchase-actions button.silk-buy:enabled:hover{background:#510a1c}
+.payment-terms{margin:18px 0;background:#fff9ef;border:1px solid #ddc395;padding:15px;border-radius:10px}
+.payment-terms p,.textile-intro .payment-terms p{margin:0 0 9px;font:14px/1.6 'DM Sans',sans-serif;color:#431525}
+.payment-terms strong{display:block;color:#74122b}
+.payment-terms small{font:13px/1.5 'DM Sans',sans-serif;text-transform:none;letter-spacing:normal}
+.payment-terms small a,.textile-intro .payment-terms small a{display:inline;background:none;color:#74122b;padding:0;text-decoration:underline}
 .silk-buy svg{color:#f3d194}
 .silk-buy:enabled:hover{background:#510a1c}
 .silk-buy:disabled{opacity:.65;cursor:default}

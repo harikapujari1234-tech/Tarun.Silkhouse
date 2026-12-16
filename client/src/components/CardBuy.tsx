@@ -1,3 +1,5 @@
+import { ShoppingCart } from 'lucide-react';
+import { inr } from '@/lib/format';
 import { ShoppingBag } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -17,7 +19,8 @@ export function CardBuy({slug,price,colourId,soldOut}:{
   const nav=useNavigate();
   const phone=useBoot(s=>s.boot?.store.whatsapp?.replace(/\D/g,''));
   const path='/products/'+slug;
-  async function buy(){
+  const openCart=useBag(s=>s.setOpen);
+  async function buy(checkout:boolean){
     if(busy || soldOut) return;
     setBusy(true);
     try{
@@ -31,15 +34,20 @@ export function CardBuy({slug,price,colourId,soldOut}:{
       }
       const image=p.images.find(i=>i.colourId===c.id)??p.images[0];
       add({productId:p.id,colourId:c.id,colourName:c.name,name:p.name,slug:p.slug,image:image?.url??null,price,options:{}});
-      nav('/checkout');
+      if(checkout) nav('/checkout'); else openCart(true);
     }catch{
       dialog.current?.showModal();
     }finally{setBusy(false)}
   }
   return <>
-    <button ref={button} className="silk-buy" type="button" disabled={busy || soldOut} onClick={buy}>
+    <section className="purchase-actions" aria-label="Purchase options">
+    <button className="silk-cart" type="button" disabled={busy || soldOut} onClick={()=>buy(false)}>
+      <ShoppingCart size={17} aria-hidden="true"/>Add to Cart
+    </button>
+    <button ref={button} className="silk-buy" type="button" disabled={busy || soldOut} onClick={()=>buy(true)}>
       <ShoppingBag size={17} aria-hidden="true"/>{soldOut?'Sold out':busy?'Checking…':'Buy Now'}
     </button>
+    </section>
     <dialog ref={dialog} className="stock-check">
       <h2>Confirm availability</h2>
       <p>We couldn’t check live stock for this saree. Please try again or contact Tarun Silks.</p>
@@ -49,4 +57,13 @@ export function CardBuy({slug,price,colourId,soldOut}:{
       <button type="button" onClick={()=>dialog.current?.close()}>Close</button>
     </dialog>
   </>;
+}
+
+export function PaymentTerms(){
+  const cod=useBoot(s=>s.boot!.cod);
+  return <aside className="payment-terms" aria-label="Payment and delivery">
+    <p><strong>Prepaid</strong> Full payment • Free shipping • Delivery in 2–3 days</p>
+    {cod.enabled && <p><strong>COD</strong> Pay 20% of the selling price + approx. {inr(cod.fee)} fee online • Delivery in 8 days</p>}
+    <small>Delivery times are estimates. Only verified damage qualifies for an exchange. Please record your unboxing. <Link to="/pages/returns">Return policy</Link></small>
+  </aside>
 }

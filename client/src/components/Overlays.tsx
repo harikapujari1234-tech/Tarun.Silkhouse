@@ -150,7 +150,8 @@ export function useQuote(extra: { couponCode?: string; pincode?: string; payment
   const [loading, setLoading] = useState(false);
   const key = useMemo(() => JSON.stringify({ items: items.map(({ productId, colourId, qty, options }) => ({ productId, colourId, qty, options })), ...extra }), [items, extra]);
   useEffect(() => {
-    if (!items.length) return setQuote(null);
+    setQuote(null);
+    if (!items.length) return;
     let alive = true;
     setLoading(true);
     const t = setTimeout(() => {
@@ -168,6 +169,7 @@ export function useQuote(extra: { couponCode?: string; pincode?: string; payment
 }
 
 export function FreeShipBar({ subtotal, threshold }: { subtotal: number; threshold: number }) {
+  if(!threshold) return <p className="text-sm">Free prepaid shipping · COD fee extra</p>;
   const left = Math.max(0, threshold - subtotal);
   const pct = Math.min(100, (subtotal / threshold) * 100);
   return (

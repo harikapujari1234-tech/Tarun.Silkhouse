@@ -34,7 +34,7 @@ account.get(
     const email = req.user!.email;
     const rows = await prisma.order.findMany({
       where: { OR: [{ userId: req.user!.id }, ...(email ? [{ email, userId: null }] : [])], status: { not: 'PENDING_PAYMENT' } },
-      include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
+      include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });

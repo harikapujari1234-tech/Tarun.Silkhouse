@@ -1,5 +1,5 @@
 /** Paise → "₹24,999" (Indian grouping). */
-export const inr = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+export const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN',{minimumFractionDigits:paise%100?2:0})}`;
 export const pctOff = (price: number, mrp: number) => (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
 
 export const dateIN = (d: string | Date, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>

@@ -30,10 +30,10 @@ misc.get(
     const { pin } = parse(z.object({ pin: z.string().regex(/^[1-9]\d{5}$/) }), req.params);
     const s = await getSettings();
     const place = await lookupPincode(pin);
-    const zone = zoneFor(pin, s.shipping);
-    const eta = new Date(Date.now() + zone.days * 86400_000);
+
+    const eta = new Date(Date.now() + 3 * 86400_000);
     const cod = s.cod.enabled && !s.cod.blockedPrefixes.some((p) => pin.startsWith(p));
-    res.json({ pincode: pin, ...place, deliverable: true, days: zone.days, eta: eta.toISOString(), cod, shippingRate: zone.rate });
+    res.json({ pincode: pin, ...place, deliverable: true, days: 3, codDays:8, eta: eta.toISOString(), cod, shippingRate: 0 });
   }),
 );
 

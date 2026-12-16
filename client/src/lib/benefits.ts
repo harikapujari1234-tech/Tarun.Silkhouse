@@ -5,10 +5,10 @@ import type { Boot } from './types';
 export const icons = { Banknote, ShieldCheck, Truck, Repeat2, Headset, Gift, Percent, Heart, Sparkles, Tag, Package, Star, Flower2, Calendar, MapPin };
 export type Benefit = { title:string; body:string; icon:keyof typeof icons; link:string; hidden?:boolean; codOnly?:boolean };
 export const defaults: Benefit[] = [
-  {title:'COD available',body:'On eligible orders{fee}',icon:'Banknote',link:'/pages/faq',codOnly:true},
+  {title:'COD available',body:'20% advance{fee}',icon:'Banknote',link:'/pages/faq',codOnly:true},
   {title:'Secure Checkout',body:'Secure payment options',icon:'ShieldCheck',link:'/pages/faq'},
   {title:'Free Shipping',body:'{shipping}',icon:'Truck',link:'/pages/shipping'},
-  {title:'Easy Returns',body:'View our returns policy',icon:'Repeat2',link:'/pages/returns'},
+  {title:'Damage exchanges',body:'After verification',icon:'Repeat2',link:'/pages/returns'},
   {title:'Customer Support',body:'Get in touch with our team',icon:'Headset',link:'/pages/contact'}
 ];
 export function readBenefits(data:Record<string,unknown> = {}) {
@@ -18,7 +18,7 @@ export function readBenefits(data:Record<string,unknown> = {}) {
 }
 export function detail(card:Benefit, store:Boot){
   const minimum=store.shipping.freeShippingAbove;
-  return card.body.replaceAll('{shipping}',minimum?'On orders above '+inr(minimum):'On all orders')
+  return card.body.replaceAll('{shipping}',minimum?'On orders above '+inr(minimum):'On prepaid orders')
     .replaceAll('{fee}',store.cod.fee?' · +'+inr(store.cod.fee):'');
 }
 export function validLink(url:string){

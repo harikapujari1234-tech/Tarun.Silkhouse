@@ -5,7 +5,7 @@ import { env } from '../env.ts';
 import { ah, badRequest, conflict, notFound, parse } from '../lib/errors.ts';
 import { log } from '../lib/log.ts';
 import { whatsappOrderText } from '../lib/mail.ts';
-import { createOrder, markPaid, notifyPlaced } from '../lib/orders.ts';
+import { createOrder, markPaid } from '../lib/orders.ts';
 import { buildQuote, quoteInputSchema } from '../lib/pricing.ts';
 import { razorpay, razorpayEnabled, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.ts';
 
@@ -39,6 +39,7 @@ export const shipSchema = z.object({
 });
 
 const placeSchema = quoteInputSchema.extend({
+  expectedTotal:z.number().int(), expectedNow:z.number().int(),
   idempotencyKey: z.string().min(16).max(64),
   email: z.string().trim().toLowerCase().email(),
   ship: shipSchema,
@@ -53,6 +54,8 @@ checkout.post(
     const input = parse(placeSchema, req.body);
     const quote = await buildQuote({ ...input, pincode: input.ship.pincode }, { userId: req.user?.id, strict: true });
 
+    if(!razorpayEnabled()) throw badRequest('Online payments are temporarily unavailable.');
+    if(input.expectedTotal!==quote.total || input.expectedNow!==quote.dueNow) throw conflict('Total changed. Refresh checkout and review the new amount.');
     const { order, reused } = await createOrder({
       idempotencyKey: input.idempotencyKey,
       quote,
@@ -71,27 +74,24 @@ checkout.post(
       }
     }
 
-    if (order.paymentMethod === 'COD') {
-      if (!reused) void notifyPlaced(order.id);
-      return res.json({ order: { number: order.number, status: order.status, total: order.total } });
-    }
-
-    // Razorpay: reuse the existing gateway order on retries so the customer is never charged twice.
-    const pay = order.payments[0];
+    const pay = order.payments.find(p=>p.method==='RAZORPAY');
+    if (!pay || order.status!=='PENDING_PAYMENT' || order.paymentMethod!==input.paymentMethod || pay.amount!==quote.dueNow || order.total!==quote.total)
+      throw conflict('Order details have changed. Please check your orders before retrying.');
     let rzpOrderId = pay?.razorpayOrderId ?? null;
     if (!rzpOrderId) {
       const rzp = await razorpay().orders.create({
-        amount: order.total,
+        amount: pay.amount,
         currency: 'INR',
         receipt: order.number,
         notes: { orderId: order.id },
       });
       rzpOrderId = rzp.id;
-      await prisma.payment.update({ where: { id: pay.id }, data: { razorpayOrderId: rzpOrderId } });
+      const saved=await prisma.payment.updateMany({where:{id:pay.id,razorpayOrderId:null},data:{razorpayOrderId:rzpOrderId}});
+      if(!saved.count) rzpOrderId=(await prisma.payment.findUniqueOrThrow({where:{id:pay.id}})).razorpayOrderId;
     }
     res.json({
       order: { number: order.number, status: order.status, total: order.total },
-      razorpay: { keyId: env.RAZORPAY_KEY_ID, orderId: rzpOrderId, amount: order.total, currency: 'INR' },
+      razorpay: { keyId: env.RAZORPAY_KEY_ID, orderId: rzpOrderId, amount: pay.amount, currency: 'INR' },
     });
   }),
 );
@@ -104,8 +104,10 @@ checkout.post(
       req.body,
     );
     if (!verifyPaymentSignature(b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature)) {
-      throw badRequest('Payment could not be verified. If money was deducted, it will be refunded automatically.', 'bad_signature');
+      throw badRequest('Payment could not be verified. Contact the store before retrying.', 'bad_signature');
     }
+    const payment=await razorpay().payments.fetch(b.razorpay_payment_id);
+    await checkCapture(b.razorpay_order_id,payment);
     const order = await markPaid(b.razorpay_order_id, b.razorpay_payment_id, { source: 'checkout' });
     res.json({ order: { number: order.number, status: order.status } });
   }),
@@ -124,11 +126,14 @@ razorpayWebhook.post(
     }
     const event = JSON.parse((req.body as Buffer).toString('utf8')) as {
       event: string;
-      payload: { payment?: { entity: { id: string; order_id: string; status: string } }; refund?: { entity: { payment_id: string; amount: number } } };
+      payload: { payment?: { entity: { id: string; order_id: string; status: string; amount:number; currency:string } }; refund?: { entity: { payment_id: string; amount: number } } };
     };
     if (event.event === 'payment.captured' || event.event === 'order.paid') {
       const p = event.payload.payment?.entity;
-      if (p?.order_id) await markPaid(p.order_id, p.id, { source: 'webhook', event: event.event }).catch((e) => log.warn('webhook_markpaid', { err: String(e) }));
+      if(p?.order_id){
+        await checkCapture(p.order_id,p);
+        await markPaid(p.order_id,p.id,{source:'webhook',event:event.event});
+      }
     } else if (event.event === 'payment.failed') {
       const p = event.payload.payment?.entity;
       if (p?.order_id) await prisma.payment.updateMany({ where: { razorpayOrderId: p.order_id, status: 'CREATED' }, data: { status: 'FAILED' } });
@@ -144,7 +149,7 @@ checkout.get(
     const q = parse(z.object({ number: z.string().trim().toUpperCase().min(4).max(30), phone }), req.query);
     const o = await prisma.order.findFirst({
       where: { number: q.number, phone: q.phone },
-      include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
+      include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('We could not find an order with that number and phone');
     res.json({ order: publicOrder(o) });
@@ -154,6 +159,7 @@ checkout.get(
 export function publicOrder(o: {
   number: string;
   status: string;
+  payments?:{method:string;status:string;amount:number}[];
   paymentMethod: string;
   total: number;
   subtotal: number;
@@ -176,6 +182,8 @@ export function publicOrder(o: {
     number: o.number,
     status: o.status,
     paymentMethod: o.paymentMethod,
+    advance:o.paymentMethod==='COD'?o.payments?.find(p=>p.method==='RAZORPAY' && p.status==='PAID')?.amount:undefined,
+    balance:o.payments?.find(p=>p.method==='COD' && p.status==='COD_PENDING')?.amount,
     total: o.total,
     subtotal: o.subtotal,
     discount: o.discount,
@@ -202,7 +210,7 @@ checkout.post(
     const b = parse(z.object({ number: z.string().max(30), idempotencyKey: z.string().min(16).max(64) }), req.body);
     const o = await prisma.order.findFirst({
       where: { number: b.number, idempotencyKey: b.idempotencyKey },
-      include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
+      include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('Order not found');
     res.json({ order: publicOrder(o) });
@@ -246,3 +254,9 @@ checkout.post(
     res.json({ ok: true });
   }),
 );
+
+async function checkCapture(orderId:string,p:{order_id?:string|null;status:string;currency:string;amount:number|string}){
+  const expected=await prisma.payment.findUnique({where:{razorpayOrderId:orderId}});
+  if(!expected || p.order_id!==orderId || p.status!=='captured' || p.currency!=='INR' || Number(p.amount)!==expected.amount)
+    throw conflict('Payment confirmation pending. Check your order before paying again.');
+}

@@ -45,7 +45,7 @@ const STEPS: { key: string; title: string; body: string; to: string; cta: string
   { key: 'samplesRemoved', title: 'Remove the 12 sample sarees', body: 'They are there so the store looks complete while you set up.', to: '/admin/settings#samples', cta: 'Remove samples' },
   { key: 'homepage', title: 'Make the homepage yours', body: 'Headline, story, featured collections, quotes — no code needed.', to: '/admin/homepage', cta: 'Edit homepage' },
   { key: 'policies', title: 'Write your policies', body: 'Privacy, terms, shipping and returns pages.', to: '/admin/pages', cta: 'Edit pages' },
-  { key: 'payments', title: 'Turn on online payments', body: 'Add Razorpay keys to the server settings (Cash on Delivery works already).', to: '/admin', cta: 'See below' },
+  { key: 'payments', title: 'Turn on online payments', body: 'Add Razorpay keys for prepaid orders and COD advances.', to: '/admin', cta: 'See below' },
 ];
 
 export function SetupChecklist() {
@@ -113,7 +113,7 @@ export function SetupChecklist() {
           {svc(
             i.payments.ok,
             'Online payments',
-            i.payments.ok ? `Razorpay ${i.payments.mode === 'live' ? 'LIVE' : 'test mode'}${i.payments.webhook ? '' : ' — webhook secret missing'}` : 'Off — Cash on Delivery only',
+            i.payments.ok ? `Razorpay ${i.payments.mode === 'live' ? 'LIVE' : 'test mode'}${i.payments.webhook ? '' : ' — webhook secret missing'}` : 'Off — both payment methods need Razorpay',
             'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.',
           )}
           {svc(i.email.ok, 'Order emails', i.email.ok ? `Sending from ${i.email.detail}` : 'Off', 'Add SMTP_USER and SMTP_PASS (Hostinger mailbox).')}

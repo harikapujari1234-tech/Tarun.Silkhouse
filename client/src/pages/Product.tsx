@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Box, Check, MessageCircle, Share2, Star, Truck } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { PaymentTerms } from '@/components/CardBuy';
 import { CatalogueSaree, SareePhotos, SareeFacts } from './SareeShowcase';
 import { designs, designSlug } from '@/lib/meenaDesigns';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -106,7 +107,7 @@ function PincodeCheck() {
       {res && (
         <ul className="mt-3 space-y-1.5 text-[14px]">
           <li className="flex items-center gap-2">
-            <Truck size={16} className="text-sage" /> Delivery by <strong>{dateIN(res.eta, { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
+            <Truck size={16} className="text-sage" /> Prepaid delivery in 2–3 days
             {res.city ? ` to ${res.city}` : ''}
           </li>
           <li className="flex items-center gap-2">
@@ -385,7 +386,7 @@ export default function Product() {
               {colour.inStock ? (
                 <>
                   <button className="btn-primary flex-1" onClick={() => addToBag(false)}>
-                    Add to bag · {inr(price + services)}
+                    Add to Cart · {inr(price + services)}
                   </button>
                   <button className="btn-ghost" onClick={() => addToBag(true)}>
                     Buy now
@@ -420,10 +421,11 @@ export default function Product() {
               <PincodeCheck />
             </div>
 
+            <PaymentTerms/>
             <div className="mt-6 flex flex-wrap gap-2 text-[13px]">
               {p.handloomMark && <span className="rounded-full bg-gold/15 px-3 py-1.5 text-ink">Handloom Mark certified</span>}
               <span className="rounded-full bg-sage/15 px-3 py-1.5">Secure payment · UPI, cards</span>
-              <span className="rounded-full bg-sage/15 px-3 py-1.5">Easy 7-day returns</span>
+              <span className="rounded-full bg-sage/15 px-3 py-1.5">Verified damage exchange only</span>
             </div>
 
           </div>
@@ -506,7 +508,7 @@ export default function Product() {
               Buy now
             </button>
             <motion.button whileTap={{ scale: 0.96 }} transition={{ ease: EASE }} className="btn-primary min-h-[46px] px-5" onClick={() => addToBag(false)}>
-              Add to bag
+              Add to Cart
             </motion.button>
           </div>
         </div>

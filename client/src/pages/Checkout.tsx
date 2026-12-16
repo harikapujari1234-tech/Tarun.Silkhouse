@@ -84,9 +84,6 @@ export default function Checkout() {
   const onlineAvailable = !!boot?.razorpayKeyId;
 
   useEffect(() => {
-    if (!onlineAvailable) setMethod('COD');
-  }, [onlineAvailable]);
-  useEffect(() => {
     if (quote && method === 'COD' && !quote.cod.available && onlineAvailable) setMethod('RAZORPAY');
   }, [quote, method, onlineAvailable]);
   useEffect(() => {
@@ -163,12 +160,16 @@ export default function Checkout() {
       document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
+    if (!quote || !onlineAvailable || loading) return;
     setPlacing(true);
+    try {
     setBagEmail(email);
     const lines = items.map(({ productId, colourId, qty, options }) => ({ productId, colourId, qty, options }));
-    const key = idemKey(btoa(unescape(encodeURIComponent(JSON.stringify([lines, method, addr.pincode, applied ?? '', gift])))).slice(0, 40));
-    try {
+    const payload=JSON.stringify([lines,method,addr,email,applied,gift,giftMsg,quote.total,quote.dueNow]);
+    const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)))).join('-');
+    const key=idemKey(signature);
       const r = await post<{ order: { number: string; total: number }; razorpay?: { keyId: string; orderId: string; amount: number; currency: string } }>('/checkout/place', {
+        expectedTotal:quote.total, expectedNow:quote.dueNow,
         idempotencyKey: key,
         email,
         items: lines,
@@ -192,11 +193,12 @@ export default function Checkout() {
       });
       const done = () => {
         track('purchase', { transaction_id: r.order.number, value: r.order.total / 100 });
+        sessionStorage.removeItem('ts-idem-'+signature);
         clear();
         sessionStorage.setItem('ts-last-order', JSON.stringify({ number: r.order.number, key }));
         nav(`/order/${r.order.number}`, { replace: true });
       };
-      if (!r.razorpay) return done();
+      if (!r.razorpay || r.razorpay.amount!==quote.dueNow) throw new Error('Please refresh checkout to confirm the payment amount.');
       await loadRazorpay();
       const rzp = new window.Razorpay!({
         key: r.razorpay.keyId,
@@ -224,14 +226,13 @@ export default function Checkout() {
         },
       });
       rzp.on('payment.failed', () => {
-        setError('The payment failed. No money was taken — please try again or choose another method.');
+        setError('Payment failed. Check your payment status before retrying.');
       });
       rzp.open();
     } catch (e) {
       setPlacing(false);
       if (e instanceof ApiError && (e.code === 'sold_out' || e.code === 'stock')) {
         setError(`${e.message} Please update your bag.`);
-        sessionStorage.removeItem(`ts-idem-${key}`);
       } else setError((e as Error).message);
     }
   };
@@ -328,7 +329,7 @@ export default function Checkout() {
                 <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--maroon))]" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} /> Save this address for next time
               </label>
             )}
-            {quote?.delivery && <p className="mt-4 text-[14px]">Estimated delivery in {quote.delivery.days}–{quote.delivery.days + 2} days.</p>}
+            {quote?.delivery && <p className="mt-4 text-[14px]">Estimated delivery in {method==='COD'?'8':'2–3'} days.</p>}
           </section>
 
           {/* gift */}
@@ -350,15 +351,15 @@ export default function Checkout() {
               <label className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 ${method === 'RAZORPAY' ? 'border-ink bg-paper' : 'border-line'} ${onlineAvailable ? '' : 'opacity-50'}`}>
                 <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'RAZORPAY'} disabled={!onlineAvailable} onChange={() => setMethod('RAZORPAY')} />
                 <span>
-                  <span className="block font-medium">Pay online</span>
-                  <span className="text-[14px] text-muted">{onlineAvailable ? 'UPI, cards, netbanking and wallets via Razorpay' : 'Online payment is being set up — please use COD'}</span>
+                  <span className="block font-medium">Prepaid · Full payment</span>
+                  <span className="text-[14px] text-muted">{onlineAvailable ? 'Free shipping • Delivery in 2–3 days • UPI, cards or netbanking' : 'Payments are temporarily unavailable. Please contact the store.'}</span>
                 </span>
               </label>
               <label className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 ${method === 'COD' ? 'border-ink bg-paper' : 'border-line'} ${quote && !quote.cod.available ? 'opacity-50' : ''}`}>
-                <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'COD'} disabled={!!quote && !quote.cod.available} onChange={() => setMethod('COD')} />
+                <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'COD'} disabled={!onlineAvailable || (!!quote && !quote.cod.available)} onChange={() => setMethod('COD')} />
                 <span>
                   <span className="block font-medium">Cash on delivery {boot?.cod.fee ? `(+${inr(boot.cod.fee)})` : ''}</span>
-                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay in cash or UPI when it arrives'}</span>
+                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay 20% of the discounted product price plus the COD fee now • Balance on delivery in 8 days'}</span>
                 </span>
               </label>
             </div>
@@ -456,11 +457,16 @@ export default function Checkout() {
                 <dt className="font-medium">Total</dt>
                 <dd className="font-serif text-[1.8rem]">{quote ? inr(quote.total) : '—'}</dd>
               </div>
+              {!!quote?.dueLater && <>
+                <div className="flex justify-between text-maroon"><dt>20% product advance</dt><dd>{inr(quote.advance)}</dd></div>
+                <div className="flex justify-between"><dt>Due on delivery</dt><dd>{inr(quote.dueLater)}</dd></div>
+              </>}
             </dl>
+            <p className="mt-3 text-sm">Exchanges only for verified damage. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
             {error && <p className="mt-4 rounded-xl bg-danger/10 p-3 text-[14px] text-danger" role="alert">{error}</p>}
-            <button className="btn-primary mt-5 w-full" onClick={place} disabled={placing || loading || !quote || quote.problems.length > 0}>
+            <button className="btn-primary mt-5 w-full" onClick={place} disabled={placing || loading || !onlineAvailable || !quote || (method==='COD' && (!quote.cod.available || !quote.dueLater)) || quote.problems.length > 0}>
               {placing ? <Spinner /> : <Lock size={16} />}
-              {method === 'COD' ? `Place order · ${quote ? inr(quote.total) : ''}` : `Pay ${quote ? inr(quote.total) : ''}`}
+              {method==='COD'?'Pay advance + fee':'Pay now'} {quote && inr(quote.dueNow)}
             </button>
             <p className="mt-3 text-center text-[12px] text-muted">Payments are encrypted and processed by Razorpay. We never see your card details.</p>
           </div>

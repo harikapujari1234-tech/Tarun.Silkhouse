@@ -172,7 +172,7 @@ adminOrders.post(
 adminOrders.get(
   '/orders/:id/:kind(invoice|packing).pdf',
   ah(async (req, res) => {
-    const o = await prisma.order.findUnique({ where: { id: req.params.id }, include: { items: true } });
+    const o = await prisma.order.findUnique({ where: { id: req.params.id }, include: { items: true, payments:true } });
     if (!o) throw notFound();
     const pdf = await renderInvoice(o, await getSettings(), req.params.kind as 'invoice' | 'packing');
     res.setHeader('Content-Type', 'application/pdf');

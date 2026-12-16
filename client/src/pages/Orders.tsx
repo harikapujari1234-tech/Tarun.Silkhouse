@@ -87,6 +87,8 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
             <dd>{inr(order.codFee)}</dd>
           </div>
         )}
+        {!!order.advance && <div className="flex justify-between"><dt>Paid online incl. COD fee</dt><dd>{inr(order.advance)}</dd></div>}
+        {!!order.advance && !!order.balance && !['CANCELLED','RETURNED'].includes(order.status) && <div className="flex justify-between"><dt>Due on delivery</dt><dd>{inr(order.balance)}</dd></div>}
         {order.giftWrap > 0 && (
           <div className="flex justify-between">
             <dt className="text-muted">Gift wrap</dt>

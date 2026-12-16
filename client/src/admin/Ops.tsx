@@ -338,7 +338,7 @@ function OrderDetail() {
           <Box title="Payment">
             {o.payments.map((p) => (
               <p key={p.id} className="text-[14px]">
-                {p.method === 'COD' ? 'Cash on delivery' : 'Razorpay'} · {p.status.replace('_', ' ').toLowerCase()} · {inr(p.amount)}
+                {p.method === 'COD' ? 'Delivery balance' : o.paymentMethod === 'COD' ? 'Online incl. COD fee' : 'Razorpay'} · {p.status.replace('_', ' ').toLowerCase()} · {inr(p.amount)}
                 {p.refundedAmount > 0 && <span className="text-danger"> · refunded {inr(p.refundedAmount)}</span>}
                 {p.razorpayPaymentId && <span className="block text-muted">{p.razorpayPaymentId}</span>}
               </p>
@@ -906,37 +906,13 @@ function SettingsPage() {
         </Box>
         <Box title="Shipping">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Free shipping above (₹)">
-              <input className="field" type="number" value={rs(s.shipping.freeShippingAbove)} onChange={(e) => setS({ ...s, shipping: { ...s.shipping, freeShippingAbove: ps(e.target.value) } })} />
-            </Field>
-            <Field label="Default rate (₹)">
-              <input className="field" type="number" value={rs(s.shipping.defaultRate)} onChange={(e) => setS({ ...s, shipping: { ...s.shipping, defaultRate: ps(e.target.value) } })} />
-            </Field>
-            <Field label="Default delivery days">
-              <input className="field" type="number" value={s.shipping.defaultDays} onChange={(e) => setS({ ...s, shipping: { ...s.shipping, defaultDays: Number(e.target.value) } })} />
-            </Field>
+            <p className="col-span-2 text-sm">Prepaid shipping is free with delivery in 2–3 days. COD takes about 8 days. Customers pay 20% plus the COD fee online and the balance on delivery.</p>
             <Field label="Gift wrap (₹)">
               <input className="field" type="number" value={rs(s.shipping.giftWrapPrice)} onChange={(e) => setS({ ...s, shipping: { ...s.shipping, giftWrapPrice: ps(e.target.value) } })} />
             </Field>
             <Field label="GST % (shown on invoices)">
               <input className="field" type="number" value={s.shipping.gstPercent} onChange={(e) => setS({ ...s, shipping: { ...s.shipping, gstPercent: Number(e.target.value) } })} />
             </Field>
-          </div>
-          <h3 className="mb-2 mt-5 font-medium">Zones by pincode prefix</h3>
-          <div className="space-y-2">
-            {s.shipping.zones.map((z, i) => (
-              <div key={i} className="grid grid-cols-[1fr_1.4fr_70px_60px_auto] items-center gap-2">
-                <input className="field py-2" value={z.name} onChange={(e) => { const zones = [...s.shipping.zones]; zones[i] = { ...z, name: e.target.value }; setS({ ...s, shipping: { ...s.shipping, zones } }); }} aria-label="Zone name" />
-                <input className="field py-2" value={z.prefixes.join(',')} onChange={(e) => { const zones = [...s.shipping.zones]; zones[i] = { ...z, prefixes: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) }; setS({ ...s, shipping: { ...s.shipping, zones } }); }} aria-label="Pincode prefixes" />
-                <input className="field py-2" type="number" value={rs(z.rate)} onChange={(e) => { const zones = [...s.shipping.zones]; zones[i] = { ...z, rate: ps(e.target.value) }; setS({ ...s, shipping: { ...s.shipping, zones } }); }} aria-label="Rate ₹" />
-                <input className="field py-2" type="number" value={z.days} onChange={(e) => { const zones = [...s.shipping.zones]; zones[i] = { ...z, days: Number(e.target.value) }; setS({ ...s, shipping: { ...s.shipping, zones } }); }} aria-label="Days" />
-                <button className="p-2 text-danger" onClick={() => setS({ ...s, shipping: { ...s.shipping, zones: s.shipping.zones.filter((_, j) => j !== i) } })} aria-label="Remove zone"><Trash2 size={15} /></button>
-              </div>
-            ))}
-            <p className="text-[12px] text-muted">Name · pincode prefixes (comma separated) · rate ₹ · days</p>
-            <button className="chip" onClick={() => setS({ ...s, shipping: { ...s.shipping, zones: [...s.shipping.zones, { name: 'New zone', prefixes: [], rate: 9900, days: 5 }] } })}>
-              <Plus size={14} /> Add zone
-            </button>
           </div>
         </Box>
         <Box title="Cash on delivery">

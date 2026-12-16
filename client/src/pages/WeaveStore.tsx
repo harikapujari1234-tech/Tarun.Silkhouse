@@ -48,7 +48,7 @@ export function FabricCard({d}:{d:Design}){
       <button aria-label={'Previous photo of '+d[1]} onClick={()=>go((at+2)%3)}><ChevronLeft/></button>
       <button aria-label={'Next photo of '+d[1]} onClick={()=>go((at+1)%3)}><ChevronRight/></button>
     </div>
-    <Link to={designPath(d)}>{d[1]} Meenakari Saree – {d[2]} Border<strong>₹4,000</strong></Link>
+    <Link to={designPath(d)}>{d[1]} Meenakari Saree – {d[2]} Border<strong><del className="text-sm font-normal text-muted">₹6,000</del> ₹4,000</strong></Link>
     <CardBuy slug={designSlug(d)} price={400000}/>
   </article>
 }

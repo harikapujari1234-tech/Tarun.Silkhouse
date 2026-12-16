@@ -60,7 +60,7 @@ export async function createOrder(args: {
               throw conflict(`Sorry — ${line?.name ?? 'an item'} (${line?.colourName ?? ''}) just sold out.`, 'sold_out', { colourId });
             }
           }
-          const status: OrderStatus = args.method === 'COD' ? 'PLACED' : 'PENDING_PAYMENT';
+          const status: OrderStatus = 'PENDING_PAYMENT';
           const o = await tx.order.create({
             data: {
               number: orderNumber(),
@@ -100,20 +100,14 @@ export async function createOrder(args: {
                   options: (l.options ?? undefined) as Prisma.InputJsonValue | undefined,
                 })),
               },
-              events: { create: { status, note: args.method === 'COD' ? 'Cash on delivery order placed' : 'Awaiting payment' } },
-              payments: {
-                create: {
-                  method: args.method,
-                  status: args.method === 'COD' ? 'COD_PENDING' : 'CREATED',
-                  amount: quote.total,
-                },
-              },
+              events: { create: { status, note: args.method === 'COD' ? 'Awaiting 20% COD advance' : 'Awaiting payment' } },
+              payments: { create: [
+                {method:'RAZORPAY',status:'CREATED',amount:quote.dueNow},
+                ...(quote.dueLater ? [{method:'COD' as const,status:'COD_PENDING' as const,amount:quote.dueLater}] : [])
+              ] },
             },
             include: { payments: true, items: true },
           });
-          if (quote.coupon && args.method === 'COD') {
-            await tx.coupon.update({ where: { code: quote.coupon.code }, data: { usedCount: { increment: 1 } } });
-          }
           return o;
         },
         { isolationLevel: 'ReadCommitted', timeout: 15_000 },
@@ -139,11 +133,12 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
   const result = await prisma.$transaction(async (tx: Tx) => {
     const pay = await tx.payment.findUnique({ where: { razorpayOrderId }, include: { order: true } });
     if (!pay) throw notFound('Payment not found');
-    if (pay.status === 'PAID') return { order: pay.order, changed: false };
-    await tx.payment.update({
-      where: { id: pay.id },
+    if (!['CREATED','FAILED'].includes(pay.status)) return { order: pay.order, changed: false };
+    const claimed=await tx.payment.updateMany({
+      where: { id: pay.id, status:{in:['CREATED','FAILED']} },
       data: { status: 'PAID', razorpayPaymentId, raw: raw as Prisma.InputJsonValue },
     });
+    if(!claimed.count) return {order:pay.order,changed:false};
     let order = pay.order;
     if (order.status === 'PENDING_PAYMENT' || order.status === 'CANCELLED') {
       if (order.stockReleased) {
@@ -161,7 +156,7 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
       }
       order = await tx.order.update({
         where: { id: order.id },
-        data: { status: 'PLACED', stockReleased: false, events: { create: { status: 'PLACED', note: 'Payment received (Razorpay)' } } },
+        data: { status: 'PLACED', stockReleased: false, events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'20% advance and COD fee received via Razorpay':'Payment received (Razorpay)' } } },
       });
       if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });
     }
@@ -173,7 +168,7 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
 
 export async function notifyPlaced(orderId: string) {
   try {
-    const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true, payments:true } });
     if (o) await sendOrderConfirmation(o);
   } catch (e) {
     log.error('notify_failed', { orderId, err: String(e) });
@@ -182,7 +177,7 @@ export async function notifyPlaced(orderId: string) {
 
 /** Puts reserved stock back (cancel, return, or unpaid hold expiry). Runs at most once per order. */
 export async function releaseStock(tx: Tx, orderId: string) {
-  const o = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  const o = await tx.order.findUnique({ where: { id: orderId }, include: { items: true, payments:true } });
   if (!o || o.stockReleased) return;
   for (const it of o.items) {
     if (it.colourId) await tx.productColour.updateMany({ where: { id: it.colourId }, data: { stock: { increment: it.qty } } });
@@ -191,7 +186,7 @@ export async function releaseStock(tx: Tx, orderId: string) {
 }
 
 const FLOW: Record<OrderStatus, OrderStatus[]> = {
-  PENDING_PAYMENT: ['CANCELLED', 'PLACED'],
+  PENDING_PAYMENT: ['CANCELLED'],
   PLACED: ['PACKED', 'SHIPPED', 'CANCELLED'],
   PACKED: ['SHIPPED', 'CANCELLED'],
   SHIPPED: ['DELIVERED', 'RETURNED'],

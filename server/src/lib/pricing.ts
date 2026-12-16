@@ -1,3 +1,4 @@
+import { paymentPlan } from './payment-plan.ts';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { badRequest } from './errors.ts';
@@ -60,6 +61,9 @@ export type Quote = {
   codFee: number;
   giftWrap: number;
   total: number;
+  advance:number;
+  dueNow:number;
+  dueLater:number;
   coupon: { code: string; message: string } | null;
   couponError: string | null;
   cod: { available: boolean; reason?: string };
@@ -133,7 +137,7 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
 
   // Coupon
   let discount = 0;
-  let freeShipFromCoupon = false;
+
   let coupon: Quote['coupon'] = null;
   let couponError: string | null = null;
   if (input.couponCode) {
@@ -159,7 +163,7 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
           discount = Math.min(cp.value, subtotal);
           coupon = { code, message: `₹${(cp.value / 100).toLocaleString('en-IN')} off applied` };
         } else {
-          freeShipFromCoupon = true;
+
           coupon = { code, message: 'Free shipping applied' };
         }
       }
@@ -167,17 +171,8 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
   }
 
   const afterDiscount = subtotal - discount;
-  let shipping = 0;
-  let delivery: Quote['delivery'] = null;
-  if (input.pincode) {
-    const z = zoneFor(input.pincode, settings.shipping);
-    delivery = { days: z.days, zone: z.name };
-    shipping = z.rate;
-  } else {
-    shipping = settings.shipping.defaultRate;
-  }
-  if (freeShipFromCoupon || afterDiscount >= settings.shipping.freeShippingAbove || lines.length === 0) shipping = 0;
-
+  const shipping = 0;
+  const delivery = input.pincode ? {days:input.paymentMethod==='COD'?8:3,zone:zoneFor(input.pincode,settings.shipping).name} : null;
   // COD rules
   let cod: Quote['cod'] = { available: settings.cod.enabled };
   if (!settings.cod.enabled) cod = { available: false, reason: 'Cash on delivery is not available right now' };
@@ -191,7 +186,11 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
   const giftWrap = input.giftWrap ? settings.shipping.giftWrapPrice : 0;
   const total = afterDiscount + shipping + codFee + giftWrap;
 
+  const merchandise=lines.reduce((sum,line)=>sum+line.unitPrice*line.qty,0)-discount;
+  if(merchandise<=0) cod={available:false,reason:'Use prepaid checkout for this total.'};
+  const plan=paymentPlan(total,codFee,input.paymentMethod==='COD' && cod.available,merchandise);
   if (opts.strict) {
+    if(plan.dueNow<100) throw badRequest('The online payment must be at least ₹1.');
     if (problems.length) throw badRequest(problems[0].message, 'stock', problems);
     if (input.couponCode && couponError) throw badRequest(couponError, 'coupon');
     if (input.paymentMethod === 'COD' && !cod.available) throw badRequest(cod.reason ?? 'COD not available', 'cod');
@@ -206,11 +205,12 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
     codFee,
     giftWrap,
     total,
+    ...plan,
     coupon,
     couponError,
     cod,
     delivery,
-    freeShippingAbove: settings.shipping.freeShippingAbove,
+    freeShippingAbove: 0,
     problems,
   };
 }

@@ -65,6 +65,7 @@ export type QuoteLine = {
 };
 
 export type Quote = {
+  advance:number; dueNow:number; dueLater:number;
   lines: QuoteLine[];
   subtotal: number;
   discount: number;
@@ -111,6 +112,7 @@ export type Boot = {
 };
 
 export type PublicOrder = {
+  advance?:number; balance?:number;
   number: string;
   status: string;
   paymentMethod: string;

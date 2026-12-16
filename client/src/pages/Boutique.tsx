@@ -430,7 +430,7 @@ export function BoutiqueFooter() {
           {[
             ['privacy', 'Privacy Policy'],
             ['terms', 'Terms & Conditions'],
-            ['returns', 'Returns & Refunds'],
+            ['returns', 'Returns & Exchanges'],
             ['faq', 'Cancellation & FAQ'],
             ['shipping', 'Shipping Policy'],
           ].map(([k, t]) => (

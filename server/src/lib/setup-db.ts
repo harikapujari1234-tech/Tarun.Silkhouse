@@ -1,3 +1,4 @@
+import { installTerms } from './terms.ts';
 import { installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
@@ -83,6 +84,7 @@ export async function setupDatabase() {
     if (process.env.AUTO_SETUP === 'false') {
       await prepareCatalogue();
       await installCollections();
+    await installTerms();
       state = 'ready';
       return;
     }
@@ -102,6 +104,7 @@ export async function setupDatabase() {
     if (!done) await prisma.setting.upsert({ where: { key: 'setup_done' }, create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {} });
     await prepareCatalogue();
     await installCollections();
+    await installTerms();
     state = 'ready';
   } catch (e) {
     // An existing store may still accept products when legacy setup or schema discovery fails.

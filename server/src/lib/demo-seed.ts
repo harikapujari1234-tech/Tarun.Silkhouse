@@ -1,3 +1,4 @@
+import {returns as returnsPolicy, shipping as shippingPolicy} from './terms.ts';
 /**
  * Seeds 12 realistic sarees, collections, categories, homepage blocks, pages and a test coupon.
  * Placeholder images are drawn as SVG "fabric" artwork and stored through the normal image pipeline,
@@ -475,8 +476,8 @@ export async function seedDemo(force = !!process.env.SEED_FORCE, resume = false)
     ['contact', 'Contact us', '<p>WhatsApp us any time — we usually reply within the hour (10am–8pm IST).</p>'],
     ['store-locator', 'Visit our store', '<p>Add your store address and timings in Admin → Pages.</p>'],
     ['care-guide', 'Saree care guide', '<ul><li>Dry clean silk sarees for the first wash</li><li>Fold in muslin, never plastic</li><li>Refold along different lines every three months to protect zari</li><li>Air sarees in shade, not direct sun</li></ul>'],
-    ['shipping', 'Shipping', '<p>Free shipping on orders above ₹2,999. Most orders ship within 24 hours and arrive in 2–7 days depending on your pincode.</p>'],
-    ['returns', 'Returns & exchange', '<p>Easy 7-day returns on unused sarees with tags intact. Sarees with fall & pico or stitched blouses cannot be returned.</p>'],
+    ['shipping', 'Shipping & payment', shippingPolicy],
+    ['returns', 'Returns & exchanges', returnsPolicy],
     ['privacy', 'Privacy policy', '<p>We only collect what we need to deliver your order. Replace this with your full policy text in Admin → Pages.</p>'],
     ['terms', 'Terms of service', '<p>Replace with your terms in Admin → Pages.</p>'],
     ['faq', 'FAQ', '<h3>Is the blouse piece included?</h3><p>Yes — every saree comes with an unstitched 0.8 m blouse piece unless stated otherwise.</p><h3>Do you offer cash on delivery?</h3><p>Yes, across most of India, for orders up to ₹15,000.</p><h3>Can you stitch my blouse?</h3><p>Choose “Add stitched blouse” on the product page and share your measurements.</p>'],

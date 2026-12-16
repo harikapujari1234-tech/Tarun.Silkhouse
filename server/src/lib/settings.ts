@@ -15,7 +15,7 @@ export const storeSettingsSchema = z.object({
   mapUrl: z.string().default(''),
   gstin: z.string().default(''),
   logoUrl: z.string().default(''),
-  announcement: z.string().default('Free shipping above ₹2,999  ·  Easy 7-day returns  ·  Handloom-mark certified weaves'),
+  announcement: z.string().default('Free prepaid shipping  ·  Damage exchanges after verification'),
   announcementVisible: z.boolean().default(true),
   gaId: z.string().default(''),
   metaPixelId: z.string().default(''),
@@ -41,7 +41,7 @@ export const shippingSettingsSchema = z.object({
 
 export const codSettingsSchema = z.object({
   enabled: z.boolean().default(true),
-  fee: z.number().int().default(4900),
+  fee: z.number().int().min(0).default(50000),
   maxOrder: z.number().int().default(1500000), // ₹15,000
   blockedPrefixes: z.array(z.string()).default(['79', '19']),
 });

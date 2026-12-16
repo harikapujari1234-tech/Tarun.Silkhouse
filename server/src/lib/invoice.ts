@@ -4,6 +4,7 @@ import type { Settings } from './settings.ts';
 type InvoiceOrder = {
   number: string;
   createdAt: Date;
+  payments?:{method:string;status:string;amount:number}[];
   paymentMethod: string;
   email: string;
   phone: string;
@@ -89,6 +90,11 @@ export function renderInvoice(o: InvoiceOrder, s: Settings, kind: 'invoice' | 'p
       if (o.codFee) row('COD fee', rs(o.codFee));
       if (o.giftWrap) row('Gift wrap', rs(o.giftWrap));
       row('Total', rs(o.total), true);
+      const advance=o.payments?.find(p=>p.method==='RAZORPAY' && p.status==='PAID')?.amount;
+      if(o.paymentMethod==='COD' && advance){
+        row('Advance incl. COD fee',rs(advance));
+        row('COD balance',rs(o.total-advance));
+      }
       const gst = Math.round(o.total - o.total / (1 + s.shipping.gstPercent / 100));
       doc.font('Helvetica').fontSize(8).fillColor('#666').text(`Prices include GST @ ${s.shipping.gstPercent}% (${rs(gst)}).`, 330, y + 4, { width: 217, align: 'right' });
     }

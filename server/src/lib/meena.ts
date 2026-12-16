@@ -40,7 +40,7 @@ export async function installMeena(db: typeof prisma) {
           ' border. View the gallery for the pallu and a closer look at the pattern.</p>',
         fabric: 'Meenakari', work: 'Meenakari', border, occasions: [],
         lengthInfo: 'Please confirm length and blouse details with the store.', blouseIncluded: false,
-        price: 400000, mrp: 400000, categoryId: category.id, isActive: true,
+        price: 400000, mrp: 600000, categoryId: category.id, isActive: true,
       }, colour: { productId, colourName, family, hex, stock: 5 },
         link: { productId, collectionId: collection.id, sortOrder: index },
         images: ['Full saree', 'Pallu', 'Unfolded detail'].map((view, sortOrder) => ({

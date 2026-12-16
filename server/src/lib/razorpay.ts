@@ -6,7 +6,7 @@ import { HttpError } from './errors.ts';
 let client: Razorpay | null = null;
 export function razorpay(): Razorpay {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
-    throw new HttpError(503, 'Online payment is not configured yet. Please choose Cash on Delivery.', 'payments_off');
+    throw new HttpError(503, 'Online payment is not configured yet. Please contact the store.', 'payments_off');
   }
   client ??= new Razorpay({ key_id: env.RAZORPAY_KEY_ID, key_secret: env.RAZORPAY_KEY_SECRET });
   return client;

@@ -115,11 +115,11 @@ adminSetup.get(
         status: { not: 'PENDING_PAYMENT' },
         createdAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(`${to}T23:59:59+05:30`) } : {}) },
       },
-      include: { items: true },
+      include: { items: true, payments:true },
       orderBy: { createdAt: 'desc' },
       take: 5000,
     });
-    const head = ['Order', 'Date', 'Status', 'Payment', 'Customer', 'Phone', 'Email', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Discount', 'Shipping', 'COD fee', 'Total', 'Coupon', 'Courier', 'AWB'];
+    const head = ['Order', 'Date', 'Status', 'Payment', 'Customer', 'Phone', 'Email', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Discount', 'Shipping', 'COD fee', 'Total', 'Online paid (net)', 'COD balance outstanding', 'Coupon', 'Courier', 'AWB'];
     const lines = rows.map((o) =>
       [
         o.number,
@@ -138,6 +138,8 @@ adminSetup.get(
         o.shipping / 100,
         o.codFee / 100,
         o.total / 100,
+        o.payments.filter(p=>p.method==='RAZORPAY' && p.razorpayPaymentId).reduce((sum,p)=>sum+p.amount-p.refundedAmount,0)/100,
+        ['CANCELLED','RETURNED'].includes(o.status)?0:o.payments.filter(p=>p.status==='COD_PENDING').reduce((sum,p)=>sum+p.amount,0)/100,
         o.couponCode,
         o.courier,
         o.awb,

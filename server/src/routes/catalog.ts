@@ -226,7 +226,7 @@ catalog.get(
     res.set('Cache-Control', 'no-cache');
     res.json({
       store: settings.store,
-      shipping: { freeShippingAbove: settings.shipping.freeShippingAbove, giftWrapPrice: settings.shipping.giftWrapPrice },
+      shipping: { freeShippingAbove: 0, giftWrapPrice: settings.shipping.giftWrapPrice },
       cod: { enabled: settings.cod.enabled, fee: settings.cod.fee },
       collections: collections.map((c) => ({ id:c.id, handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
@@ -235,7 +235,7 @@ catalog.get(
       firebase: env.FIREBASE_WEB_API_KEY
         ? { apiKey: env.FIREBASE_WEB_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, appId: env.FIREBASE_APP_ID }
         : null,
-      razorpayKeyId: env.RAZORPAY_KEY_ID ?? null,
+      razorpayKeyId: env.RAZORPAY_KEY_SECRET ? env.RAZORPAY_KEY_ID ?? null : null,
       devAuth: devAuthBypass,
     });
   }),
