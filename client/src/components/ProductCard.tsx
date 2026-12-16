@@ -1,3 +1,4 @@
+import { CardBuy } from '@/components/CardBuy';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -111,7 +112,7 @@ export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?
   };
 
   return (
-    <article className="group relative">
+    <article className="group relative silk-rim">
       <Link to={`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`} onClick={open} className="block">
         <div
           ref={photoRef}
@@ -193,6 +194,7 @@ export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?
           ))}
         </div>
       )}
+      <CardBuy slug={p.slug} price={p.price} colourId={colour} soldOut={p.soldOut}/>
     </article>
   );
 }

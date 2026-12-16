@@ -1,8 +1,9 @@
+import { CardBuy } from '@/components/CardBuy';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { parseFrame, variant, frameStyle } from '@/lib/image';
-import { designs, designPath, type Design } from '@/lib/meenaDesigns';
+import { designs, designPath, designSlug, type Design } from '@/lib/meenaDesigns';
 import { inr, waLink } from '@/lib/format';
 import { useBoot } from '@/store';
 import { Rosette } from './SilkEditorial';
@@ -96,7 +97,8 @@ export function CatalogueSaree({design}:{design:Design}){
           <small>Colour &amp; contrast</small>
           <h2><i style={{background:hex}}/>{colour} <em>&amp; {border}</em></h2>
           <p>The {border.toLowerCase()} border frames a {colour.toLowerCase()} body. Open the pallu and unfolded views above to compare the motifs and the finish.</p>
-          <p>Live stock and checkout are unavailable. Confirm today’s price and availability with Tarun Silks.</p>
+          <CardBuy slug={designSlug(design)} price={400000}/>
+          <p>Buy Now checks today’s price and availability before checkout.</p>
           {whatsapp && whatsapp!=='919999999999' ? <a href={waLink(whatsapp,enquiry)}>Enquire on WhatsApp <ArrowUpRight/></a> : <Link to="/pages/contact">Contact Tarun Silks <ArrowUpRight/></Link>}
         </section>
         <div>

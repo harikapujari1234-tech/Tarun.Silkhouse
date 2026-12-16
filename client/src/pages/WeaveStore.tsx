@@ -1,7 +1,8 @@
+import { CardBuy } from '@/components/CardBuy';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { designs, designPath, type Design } from '@/lib/meenaDesigns';
+import { designs, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { cached } from '@/lib/api';
 import { useBoot } from '@/store';
@@ -42,12 +43,13 @@ export function StoreSearch(){
 
 export function FabricCard({d}:{d:Design}){
   const [at,go]=useState(0);
-  return <article className="fabric-card">
+  return <article className="fabric-card silk-rim">
     <div><Link to={designPath(d)}><img loading="lazy" width="1080" height="1440" alt={d[1]+' Meenakari '+['saree','pallu','detail'][at]} src={'/meena/'+(d[0]+at)+'.webp'}/></Link>
       <button aria-label={'Previous photo of '+d[1]} onClick={()=>go((at+2)%3)}><ChevronLeft/></button>
       <button aria-label={'Next photo of '+d[1]} onClick={()=>go((at+1)%3)}><ChevronRight/></button>
     </div>
     <Link to={designPath(d)}>{d[1]} Meenakari Saree – {d[2]} Border<strong>₹4,000</strong></Link>
+    <CardBuy slug={designSlug(d)} price={400000}/>
   </article>
 }
 

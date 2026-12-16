@@ -13,7 +13,7 @@ export function RouteScrollReset() {
 
 const targets = [
   '.rounds > a', '.story-type', '.guide-section h2', '.guide-tile',
-  '.perks > a', '.arrivals h2', '.merch > a', '.explore-weaves h2',
+  '.perks > a', '.arrivals h2', '.merch > article', '.explore-weaves h2',
   '.fabric-card', '.weave-community h2', '.weave-community > div > a', '.join',
   '.textile-photos > button', '.textile-info > section', '.textile-more > div > a',
   '.textile-live-facts', '.shop-reveal',

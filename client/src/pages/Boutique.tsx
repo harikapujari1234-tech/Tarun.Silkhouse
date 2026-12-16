@@ -1,3 +1,4 @@
+import { CardBuy } from '@/components/CardBuy';
 import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
 import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
 import CampaignSlider from '@/components/CampaignSlider';
@@ -201,7 +202,7 @@ function Arrivals() {
           {items.map((p) => {
             const off = pctOff(p.price, p.mrp);
             return (
-              <Link key={p.id} to={'/products/' + p.slug}>
+              <article key={p.id} className="silk-rim"><Link to={'/products/' + p.slug}>
                 <Framed url={p.images[0]?.url} alt={p.name} ratio={150} />
                 {(p.soldOut || off > 0) && <b>{p.soldOut ? 'Sold out' : '−' + off + '%'}</b>}
                 <strong>{p.name}</strong>
@@ -209,7 +210,7 @@ function Arrivals() {
                 <span>
                   {off > 0 && <del>{inr(p.mrp)}</del>} {inr(p.price)}
                 </span>
-              </Link>
+              </Link><CardBuy slug={p.slug} price={p.price} soldOut={p.soldOut}/></article>
             );
           })}
         </div>
