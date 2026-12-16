@@ -9,8 +9,8 @@ import type { Product } from '@/lib/types';
 import { useBag, useBoot } from '@/store';
 import './card-buy.css';
 
-export function CardBuy({slug,price,colourId,soldOut}:{
-  slug:string; price:number; colourId?:string|null; soldOut?:boolean
+export function CardBuy({slug,price,colourId,soldOut,detailPath}:{
+  slug:string; price:number; colourId?:string|null; soldOut?:boolean; detailPath?:string
 }){
   const [busy,setBusy]=useState(false);
   const button=useRef<HTMLButtonElement>(null);
@@ -23,6 +23,7 @@ export function CardBuy({slug,price,colourId,soldOut}:{
   const openCart=useBag(s=>s.setOpen);
   async function buy(checkout:boolean){
     if(busy || soldOut) return;
+    if(checkout && detailPath){ nav(detailPath); return; }
     setBusy(true);
     try{
       const {product:p}=await api<{product:Pick<Product,'id'|'slug'|'name'|'price'|'soldOut'> & {

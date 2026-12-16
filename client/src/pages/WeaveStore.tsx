@@ -1,7 +1,7 @@
-import { CardBuy } from '@/components/CardBuy';
+import { ProductCard } from '@/components/ProductCard';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { designs, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { cached } from '@/lib/api';
@@ -42,15 +42,14 @@ export function StoreSearch(){
 }
 
 export function FabricCard({d}:{d:Design}){
-  const [at,go]=useState(0);
-  return <article className="fabric-card silk-rim">
-    <div><Link to={designPath(d)}><img loading="lazy" width="1080" height="1440" alt={d[1]+' Meenakari '+['saree','pallu','detail'][at]} src={'/meena/'+(d[0]+at)+'.webp'}/></Link>
-      <button aria-label={'Previous photo of '+d[1]} onClick={()=>go((at+2)%3)}><ChevronLeft/></button>
-      <button aria-label={'Next photo of '+d[1]} onClick={()=>go((at+1)%3)}><ChevronRight/></button>
-    </div>
-    <Link to={designPath(d)}>{d[1]} Meenakari Saree – {d[2]} Border<strong><del className="text-sm font-normal text-muted">₹6,000</del> ₹4,000</strong></Link>
-    <CardBuy slug={designSlug(d)} price={400000}/>
-  </article>
+  return <ProductCard preview p={{
+    id:'tsmeena'+d[0], slug:designSlug(d), name:d[1]+' Meenakari Saree – '+d[2]+' Border',
+    price:400000, mrp:600000, colours:[], soldOut:false, lowStock:null,
+    fabric:'Meenakari', work:null, handloomMark:false, isNew:false,
+    images:['Full saree','Pallu','Unfolded detail'].map((label,i)=>({
+      url:'/meena/'+(d[0]+i)+'.webp', alt:d[1]+' Meenakari — '+label, tag:'', colourId:null,
+    })),
+  }}/>
 }
 
 export function ExploreSarees(){

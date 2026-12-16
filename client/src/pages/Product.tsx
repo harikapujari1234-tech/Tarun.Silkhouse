@@ -171,6 +171,10 @@ function Recent({ exclude }: { exclude: string }) {
 
 export default function Product() {
   const { slug = '' } = useParams();
+  return <ProductDetail key={slug} slug={slug}/>;
+}
+
+function ProductDetail({slug}:{slug:string}) {
   const [params] = useSearchParams();
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -183,6 +187,7 @@ export default function Product() {
   const addRef = useRef<HTMLDivElement>(null);
   const store = useBoot((b) => b.boot?.store);
   const add = useBag((s) => s.add);
+  const openBag = useBag((s) => s.setOpen);
   const toast = useUI((s) => s.toast);
   const pushRecent = useRecent((s) => s.push);
   const nav = useNavigate();
@@ -248,6 +253,7 @@ export default function Product() {
       nav('/checkout');
       return;
     }
+    openBag(true);
     toast(`${p.name} added to your bag`);
   };
 

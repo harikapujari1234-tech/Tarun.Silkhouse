@@ -1,13 +1,14 @@
 import { CardBuy } from '@/components/CardBuy';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { inr, pctOff } from '@/lib/format';
+import { Link } from 'react-router-dom';
+import { inr } from '@/lib/format';
 import type { Card } from '@/lib/types';
 import { buzz, pluck } from '@/lib/sound';
 import { useUI, useWish } from '@/store';
-import { Framed } from './ui';
+import { parseFrame, variant, frameStyle, srcSet } from '@/lib/image';
+import { designs, designSlug } from '@/lib/meenaDesigns';
 
 /** Fly a thumbnail from `from` into the bag icon in the header. */
 export function flyToBag(from: HTMLElement | null, imgUrl: string | null) {
@@ -92,88 +93,44 @@ export function WishHeart({ id, className = '' }: { id: string; className?: stri
   );
 }
 
-export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?: boolean; sizes?: string }) {
+export function ProductCard({ p, priority = false, sizes, preview = false }: {
+  p: Card; priority?: boolean; sizes?: string; preview?: boolean;
+}) {
   const [idx, setIdx] = useState(0);
   const [colour, setColour] = useState<string | null>(null);
-  const photoRef = useRef<HTMLDivElement>(null);
-  const nav = useNavigate();
-  const imgs = colour ? p.images.filter((i) => i.colourId === colour).concat(p.images.filter((i) => i.colourId !== colour)) : p.images;
+  const start = useRef<[number, number] | null>(null);
+  const imgs = colour ? [...p.images.filter(i=>i.colourId===colour), ...p.images.filter(i=>!i.colourId)] : p.images;
   const shown = imgs[idx] ?? imgs[0];
-  const off = pctOff(p.price, p.mrp);
-
-  // Shared-element feel: view transition from card image to product hero where supported.
-  const open = (e: React.MouseEvent) => {
-    const d = document as Document & { startViewTransition?: (cb: () => void) => void };
-    if (!d.startViewTransition || e.metaKey || e.ctrlKey) return;
-    e.preventDefault();
-    const img = photoRef.current?.querySelector('img');
-    if (img) (img.style as CSSStyleDeclaration & { viewTransitionName: string }).viewTransitionName = 'product-hero';
-    d.startViewTransition(() => nav(`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`));
-  };
-
+  const photo = shown && parseFrame(shown.url);
+  const params = new URLSearchParams();
+  if (designs.some(d=>designSlug(d)===p.slug)) params.set('catalogue','1');
+  if (colour) params.set('colour',colour);
+  const path = '/products/'+p.slug+(params.size?'?'+params.toString():'');
+  const move = (by:number) => setIdx(i=>(i+by+imgs.length)%imgs.length);
+  const name = p.name.replace(' Meenakari Saree with ', ' Meenakari Saree – ');
   return (
-    <article className="group relative silk-rim">
-      <Link to={`/products/${p.slug}${colour ? `?colour=${colour}` : ''}`} onClick={open} className="block">
-        <div
-          ref={photoRef}
-          onPointerEnter={(e) => {
-            if (e.pointerType === 'mouse' && imgs.length > 1) setIdx(1);
-          }}
-          onPointerLeave={(e) => {
-            if (e.pointerType === 'mouse') setIdx(0);
-          }}
-          className="arch arch-line"
-        >
-          {/* swipeable photos on touch */}
-          <div
-            className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto md:overflow-hidden"
-            onScroll={(e) => {
-              const t = e.currentTarget;
-              setIdx(Math.round(t.scrollLeft / t.clientWidth));
-            }}
-          >
-            {(matchMedia('(hover: none)').matches ? imgs.slice(0, 4) : [shown]).map((im, i) => (
-              <div key={`${im?.url}-${i}`} className="w-full shrink-0 snap-center">
-                <Framed url={im?.url} alt={im?.alt ?? p.name} priority={priority && i === 0} sizes={sizes} imgClassName="group-hover:scale-[1.03]" />
-              </div>
-            ))}
-          </div>
-          <div className="absolute left-1/2 top-[16%] z-[4] flex -translate-x-1/2 flex-col items-center gap-1.5">
-            {p.soldOut ? (
-              <span className="rounded-full bg-ink px-3 py-1 text-[12px] text-ivory">Sold out</span>
-            ) : p.lowStock ? (
-              <span className="rounded-full bg-ivory/90 px-3 py-1 text-[12px] text-maroon">Only {p.lowStock} left</span>
-            ) : p.isNew ? (
-              <span className="rounded-full bg-ivory/90 px-3 py-1 text-[12px]">New</span>
-            ) : null}
-            {p.handloomMark && <span className="rounded-full bg-gold/95 px-3 py-1 text-[12px] text-[#1B1612]">Handloom</span>}
-          </div>
-          {imgs.length > 1 && (
-            <div className="absolute bottom-4 left-0 z-[4] flex w-full justify-center gap-1 md:hidden">
-              {imgs.slice(0, 4).map((_, i) => (
-                <span key={i} className={`h-1 rounded-full bg-ivory transition-all ${i === idx ? 'w-4' : 'w-1 opacity-60'}`} />
-              ))}
-            </div>
-          )}
-        </div>
-      </Link>
-      <WishHeart id={p.id} className="absolute right-2.5 top-2.5" />
-      <div className="mt-3 flex flex-col gap-1 md:flex-row md:items-start md:justify-between md:gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] text-muted">{p.fabric}</p>
-          <h3 className="line-clamp-2 font-serif text-[1.25rem] leading-snug md:truncate md:text-[1.3rem]">
-            <Link to={`/products/${p.slug}`}>{p.name}</Link>
-          </h3>
-        </div>
-        <div className="flex shrink-0 items-baseline gap-2 md:block md:text-right">
-          <p className="text-[15px] font-medium">{inr(p.price)}</p>
-          {off > 0 && (
-            <p className="text-[12px] text-muted">
-              <s>{inr(p.mrp)}</s> <span className="text-sage">{off}% off</span>
-            </p>
-          )}
-        </div>
+    <article className="fabric-card silk-rim">
+      <div onTouchStart={e=>{start.current=[e.touches[0].clientX,e.touches[0].clientY]}}
+        onTouchEnd={e=>{
+          if(!start.current || imgs.length<2) return;
+          const dx=e.changedTouches[0].clientX-start.current[0];
+          const dy=e.changedTouches[0].clientY-start.current[1];
+          if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)) move(dx<0?1:-1);
+          start.current=null;
+        }}>
+        <Link to={path} aria-label={'View '+name}>
+          {photo ? <img src={variant(photo.src,'main')} style={frameStyle(photo.frame)}
+            width="1080" height="1440" srcSet={srcSet(photo.src)} sizes={sizes ?? '(max-width: 760px) 50vw, 25vw'} loading={priority?'eager':'lazy'} alt={shown.alt || name}/>
+            : <span className="grid aspect-[3/4] place-items-center">View details</span>}
+        </Link>
+        {imgs.length>1 && <>
+          <button type="button" aria-label={'Previous photo of '+name} onClick={()=>move(-1)}><ChevronLeft/></button>
+          <button type="button" aria-label={'Next photo of '+name} onClick={()=>move(1)}><ChevronRight/></button>
+        </>}
       </div>
+      {!preview && <WishHeart id={p.id} className="absolute right-3 top-4"/>}
+      <Link to={path}>{name}<strong>{p.mrp>p.price && <del className="text-sm font-normal text-muted">{inr(p.mrp)}</del>} {inr(p.price)}</strong></Link>
+      {(p.lowStock || p.handloomMark) && <small>{[p.lowStock && 'Only '+p.lowStock+' left',p.handloomMark && 'Handloom'].filter(Boolean).join(' · ')}</small>}
       {p.colours.length > 1 && (
         <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Colours">
           {p.colours.slice(0, 6).map((c) => (
@@ -194,7 +151,7 @@ export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?
           ))}
         </div>
       )}
-      <CardBuy slug={p.slug} price={p.price} colourId={colour} soldOut={p.soldOut}/>
+      <CardBuy detailPath={path} slug={p.slug} price={p.price} colourId={colour} soldOut={p.soldOut}/>
     </article>
   );
 }
@@ -202,7 +159,7 @@ export function ProductCard({ p, priority = false, sizes }: { p: Card; priority?
 export function CardSkeleton() {
   return (
     <div>
-      <div className="arch frame skeleton" />
+      <div className="aspect-[3/4] rounded skeleton" />
       <div className="skeleton mt-3 h-4 w-1/3 rounded" />
       <div className="skeleton mt-2 h-5 w-2/3 rounded" />
     </div>

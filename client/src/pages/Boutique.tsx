@@ -1,4 +1,4 @@
-import { CardBuy } from '@/components/CardBuy';
+import { ProductCard } from '@/components/ProductCard';
 import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
 import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
 import CampaignSlider from '@/components/CampaignSlider';
@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useBag, useBoot, useAuth, useUI, useWish } from '@/store';
 import { cached, post } from '@/lib/api';
-import { inr, pctOff } from '@/lib/format';
+
 import { useSeo } from '@/lib/hooks';
 import type { Card } from '@/lib/types';
 import { Framed } from '@/components/ui';
@@ -198,21 +198,8 @@ function Arrivals() {
       {!items ? (
         <p>Loading sarees…</p>
       ) : (
-        <div className="merch">
-          {items.map((p) => {
-            const off = pctOff(p.price, p.mrp);
-            return (
-              <article key={p.id} className="silk-rim"><Link to={'/products/' + p.slug}>
-                <Framed url={p.images[0]?.url} alt={p.name} ratio={150} />
-                {(p.soldOut || off > 0) && <b>{p.soldOut ? 'Sold out' : '−' + off + '%'}</b>}
-                <strong>{p.name}</strong>
-                <small>{p.fabric}</small>
-                <span>
-                  {off > 0 && <del>{inr(p.mrp)}</del>} {inr(p.price)}
-                </span>
-              </Link><CardBuy slug={p.slug} price={p.price} soldOut={p.soldOut}/></article>
-            );
-          })}
+        <div className="fabric-grid">
+          {items.map(p=><ProductCard key={p.id} p={p}/>)}
         </div>
       )}
       <Link className="more" to="/shop?sort=new">

@@ -35,3 +35,17 @@ article.silk-rim {
 .stock-check a{text-decoration:underline}
 .ts .merch:has(.silk-rim){row-gap:24px}
 .silk-gallery .silk-rim a img{outline:0}
+.fabric-card>div:first-child{position:relative;overflow:hidden;border-radius:5px;background:#f3ece3}
+.fabric-card>div:first-child button{position:absolute;top:48%;left:8px;background:#fffc;border-radius:50%;padding:7px;color:#40120d}
+.fabric-card>div:first-child button:last-child{left:auto;right:8px}
+.fabric-card>div:first-child button svg{width:18px;height:18px}
+.fabric-card img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
+.fabric-card>a{display:block;padding-top:12px;font:400 clamp(15px,1.2vw,20px)/1.4 'DM Sans',sans-serif;color:#211a19}
+.fabric-card strong{display:block;font-weight:600;margin-top:6px;color:#68091b}
+
+.fabric-card.silk-rim{text-align:left}
+.fabric-card>div:first-child{flex:none}
+.fabric-card>div:first-child>a{display:block}
+.fabric-card>div:first-child button{transform:translateY(-50%);top:50%}
+.fabric-card>a{padding-top:4px;overflow-wrap:anywhere}
+.fabric-card.silk-rim>button{z-index:2;width:34px;height:34px}
