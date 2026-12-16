@@ -9,7 +9,7 @@ import helmet from 'helmet';
 import { prisma } from './db.ts';
 import { env, isProd } from './env.ts';
 import { startJobs } from './jobs.ts';
-import { attachUser, requireAdmin } from './lib/auth.ts';
+import { attachUser, requireAdmin, firebaseStatus } from './lib/auth.ts';
 import { contentVersion } from './lib/cache.ts';
 import { errorHandler } from './lib/errors.ts';
 import { log } from './lib/log.ts';
@@ -83,9 +83,9 @@ app.use('/api', limit(1, 300));
 app.get('/api/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.set('Cache-Control','no-store').json({ release:'inventory-v5', setupError:setupIssue(), ok: setupState()==='ready', db: 'up', setup: setupState(), meenakari: catalogueState(), importError: catalogueError(), version: contentVersion() });
+    res.set('Cache-Control','no-store').json({ firebaseAdmin:firebaseStatus, release:'inventory-v5', setupError:setupIssue(), ok: setupState()==='ready', db: 'up', setup: setupState(), meenakari: catalogueState(), importError: catalogueError(), version: contentVersion() });
   } catch {
-    res.status(503).json({ ok: false, db: 'down' });
+    res.status(503).json({ ok: false, db: 'down', firebaseAdmin:firebaseStatus });
   }
 });
 

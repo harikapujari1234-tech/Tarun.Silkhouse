@@ -16,20 +16,30 @@ declare module 'express-serve-static-core' {
 
 let firebaseReady = false;
 if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId: env.FIREBASE_PROJECT_ID,
-        clientEmail: env.FIREBASE_CLIENT_EMAIL,
-        // Works however it was pasted: with or without surrounding quotes, with "\n" or real line breaks.
-        privateKey: env.FIREBASE_PRIVATE_KEY.trim().replace(/^["']|["']$/g, '').replace(/\\n/g, '\n'),
-      }),
-    });
+  try {
+    if (!getApps().length) {
+      const privateKey = env.FIREBASE_PRIVATE_KEY.trim()
+        .replace(/^["']|["']$/g, '')
+        .replace(/\\+r\\+n|\\+n|\r\n?/g, '\n').trim();
+      initializeApp({
+        credential: cert({
+          projectId: env.FIREBASE_PROJECT_ID.trim(),
+          clientEmail: env.FIREBASE_CLIENT_EMAIL.trim(),
+          privateKey,
+        }),
+      });
+    }
+    firebaseReady = true;
+  } catch {
+    // Never log credential contents or permit unverified sign-ins.
+    log.error('firebase_admin_invalid', { hint: 'Check FIREBASE_PRIVATE_KEY and service account settings' });
   }
-  firebaseReady = true;
 } else {
   log.warn('firebase_admin_not_configured', { hint: 'Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY' });
 }
+
+export const firebaseStatus = firebaseReady ? 'initialized'
+  : env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY ? 'invalid' : 'missing';
 
 type Claims = { uid: string; email?: string; phone?: string; name?: string };
 

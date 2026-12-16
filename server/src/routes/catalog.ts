@@ -5,6 +5,7 @@ import { Prisma, prisma } from '../db.ts';
 import { ah, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, productInclude, toCard, toProduct } from '../lib/serialize.ts';
 import { getSettings } from '../lib/settings.ts';
+import { firebaseStatus } from '../lib/auth.ts';
 import { devAuthBypass, env } from '../env.ts';
 
 export const catalog = Router();
@@ -253,7 +254,7 @@ catalog.get(
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
       home: sections.map((s) => ({ id: s.id, type: s.type, title: s.title, data: s.data })),
       // Public web config (safe to expose). Lets you change Firebase/Razorpay keys without rebuilding.
-      firebase: env.FIREBASE_WEB_API_KEY
+      firebase: firebaseStatus === 'initialized' && env.FIREBASE_WEB_API_KEY
         ? { apiKey: env.FIREBASE_WEB_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, appId: env.FIREBASE_APP_ID }
         : null,
       razorpayKeyId: env.RAZORPAY_KEY_SECRET ? env.RAZORPAY_KEY_ID ?? null : null,
