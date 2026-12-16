@@ -2,13 +2,7 @@ import { installTerms } from './terms.ts';
 import { recordFailure, installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
-/**
- * First-start setup, so a fresh Hostinger database needs no phpMyAdmin work:
- *  1. If the tables don't exist yet, run prisma/init.sql (shipped next to the server bundle).
- *  2. If the store is brand new (no products AND no homepage blocks), load the starter catalogue.
- * Safe on every restart: once tables and content exist, it does nothing.
- * Set AUTO_SETUP=false to switch it off.
- */
+// Startup only installs store data. Demo content is an explicit CLI operation.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +18,7 @@ let catalogue: 'pending' | 'ready' | 'failed' = 'pending';
 export const catalogueState = () => catalogue;
 
 async function prepareCatalogue() {
-  if (catalogue === 'ready') return;
+  if (catalogue === 'ready' && await verifyMeena(prisma)) return;
   try {
     await installMeena(prisma);
     if (!await verifyMeena(prisma)) throw new Error('No visible Meenakari products after import');
@@ -87,28 +81,18 @@ async function createTables() {
 export async function setupDatabase() {
   try {
     step = 'schema';
-    if (process.env.AUTO_SETUP === 'false') {
-      step = 'inventory'; await prepareCatalogue();
-      step = 'collections'; await installCollections();
-      step = 'policies'; await installTerms();
-      step = 'stock'; await initializeStock();
-      setupError = undefined; state = 'ready';
-      return;
+    if (process.env.AUTO_SETUP !== 'false') {
+      if (!(await tablesExist())) {
+        step = 'create_tables';
+        await createTables();
+      }
+      // Protect the store on rollback to versions that seed when this flag is absent.
+      step = 'setup_marker';
+      await prisma.setting.upsert({
+        where: { key: 'setup_done' },
+        create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {},
+      });
     }
-    if (!(await tablesExist())) {
-      log.info('db_setup_creating_tables');
-      await createTables();
-    }
-    // No homepage blocks = the starter store was never finished (fresh DB, or an earlier run was interrupted).
-    const [sections, done] = await Promise.all([prisma.homeSection.count(), prisma.setting.findUnique({ where: { key: 'setup_done' } })]);
-    if (sections === 0 && !done) {
-      const products = await prisma.product.count();
-      log.info('db_setup_loading_starter_store', { resume: products > 0 });
-      const { seedDemo } = await import('./demo-seed.ts');
-      await seedDemo(false, true);
-      log.info('db_setup_starter_store_loaded');
-    }
-    if (!done) await prisma.setting.upsert({ where: { key: 'setup_done' }, create: { key: 'setup_done', value: { at: new Date().toISOString() } }, update: {} });
     step = 'inventory'; await prepareCatalogue();
     step = 'collections'; await installCollections();
     step = 'policies'; await installTerms();
@@ -118,7 +102,7 @@ export async function setupDatabase() {
     const code = String((e as {code?:string})?.code);
     setupError = {step,code:/^(P[0-9]{4}|ER_[A-Z_]+)$/.test(code) ? code : 'failed'};
     // An existing store may still accept products when legacy setup or schema discovery fails.
-    if (catalogue === 'pending') await prepareCatalogue().catch(() => {});
+    if (step !== 'inventory' && catalogue !== 'ready') await prepareCatalogue().catch(() => {});
     state = 'failed';
     attempts++;
     log.error('db_setup_failed', { attempt: attempts, err: String((e as Error)?.stack ?? e) });

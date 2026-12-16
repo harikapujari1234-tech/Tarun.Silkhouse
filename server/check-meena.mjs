@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 let fail = true;
 const products = new Map();
-const settings = new Set(['meena_6717_6785_v1']);
+const settings = new Set(['meena_6717_6785_v1','meena_inventory_v4']);
 const collection = { id: 'meenakari' };
 const db = {
   setting: {findUnique: ({where}) => settings.has(where.key), create: ({data}) => settings.add(data.key)},

@@ -16,7 +16,8 @@ export async function verifyMeena(db: typeof prisma) {
   const collection = await db.collection.findUnique({ where: { handle: 'meenakari' }, select: { id: true } });
   if (!collection) return false;
   const count = await db.product.count({ where: {
-    slug: { in: designs.map(designSlug) }, isActive: true, colours: { some: {} }, collections: { some: { collectionId: collection.id } }, images: { some: {} },
+    OR: [{slug: { in: designs.map(designSlug) }}, {id: {in: designs.map(d => 'tsmeena' + d[0])}}],
+    isActive: true, colours: { some: {} }, collections: { some: { collectionId: collection.id } }, images: { some: {} },
   } });
   return count === designs.length;
 }
@@ -24,7 +25,8 @@ export async function verifyMeena(db: typeof prisma) {
 export async function installMeena(db: typeof prisma) {
   failure = undefined;
   stage = 'settings';
-  const key = 'meena_inventory_v4';
+  // Older demo retries could remove products while leaving the v4 marker behind.
+  const key = 'meena_inventory_v5';
   if (await db.setting.findUnique({ where: { key } })) return;
   stage = 'lookup';
   const existing = await db.product.findMany({

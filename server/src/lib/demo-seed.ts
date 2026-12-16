@@ -4,7 +4,7 @@ import {returns as returnsPolicy, shipping as shippingPolicy} from './terms.ts';
  * Placeholder images are drawn as SVG "fabric" artwork and stored through the normal image pipeline,
  * so they behave exactly like real uploads — replace them from Admin → Products → Photos.
  *
- * Used by `npm run seed` and automatically on the first start of an empty database.
+ * For explicit development seeding only.
  */
 import sharp from 'sharp';
 import { prisma } from '../db.ts';
@@ -327,10 +327,10 @@ export const SAMPLE_SLUGS = SAREES.map((s) => s.name.toLowerCase().replace(/[^a-
 const CATEGORIES = ['Kanjivaram', 'Banarasi', 'Paithani', 'Chanderi', 'Linen', 'Cotton', 'Gadwal', 'Pochampally', 'Soft Silk', 'Tussar', 'Organza'];
 
 /** Loads the starter store. Skips if products exist (unless force). Returns true if it seeded. */
-export async function seedDemo(force = !!process.env.SEED_FORCE, resume = false): Promise<boolean> {
-  // resume = first-start setup that was interrupted: finish it, replacing any half-made starter sarees.
+export async function seedDemo(force = process.env.SEED_FORCE === '1'): Promise<boolean> {
+  if (process.env.NODE_ENV === 'production') throw new Error('Demo seeding is disabled in production');
   const existing = await prisma.product.count();
-  if (existing && !force && !resume) {
+  if (existing && !force) {
     console.log(`Database already has ${existing} products — skipping (set SEED_FORCE=1 to wipe and reseed).`);
     return false;
   }
