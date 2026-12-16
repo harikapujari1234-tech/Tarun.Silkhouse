@@ -63,7 +63,7 @@ const empty: Form = {
   categoryId: null,
   seoTitle: '',
   seoDescription: '',
-  colours: [{ colourName: '', hex: '#6B1F2A', family: 'red', stock: 1, priceDelta: 0 }],
+  colours: [{ colourName: '', hex: '#6B1F2A', family: 'red', stock: 5, priceDelta: 0 }],
   images: [],
   collectionIds: [],
 };
@@ -253,7 +253,7 @@ export default function ProductEdit() {
                 </div>
               ))}
             </div>
-            <button type="button" className="chip mt-3" onClick={() => set('colours', [...f.colours, { colourName: '', hex: '#B8893B', family: null, stock: 1, priceDelta: 0 }])}>
+            <button type="button" className="chip mt-3" onClick={() => set('colours', [...f.colours, { colourName: '', hex: '#B8893B', family: null, stock: 5, priceDelta: 0 }])}>
               <Plus size={16} /> Add colour
             </button>
           </Box>

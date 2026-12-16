@@ -105,10 +105,10 @@ const SAREES: {
     description:
       'Woven over 18 days on a three-shuttle loom, the **Rani Kalka** pairs a jewel-toned body with a contrast korvai border.\n- Pure mulberry silk, 3-ply\n- Tested zari with silver core\n- Silk Mark certified',
     colours: [
-      { name: 'Sindoor Red', hex: '#B3282D', accent: '#5B1220', family: 'red', stock: 3 },
-      { name: 'Peacock Teal', hex: '#0F6B6B', accent: '#5B1220', family: 'green', stock: 2 },
-      { name: 'Turmeric', hex: '#D9A21B', accent: '#6B1F2A', family: 'gold', stock: 1 },
-      { name: 'Jamun', hex: '#5A2160', accent: '#B8893B', family: 'purple', stock: 4 },
+      { name: 'Sindoor Red', hex: '#B3282D', accent: '#5B1220', family: 'red', stock: 5 },
+      { name: 'Peacock Teal', hex: '#0F6B6B', accent: '#5B1220', family: 'green', stock: 5 },
+      { name: 'Turmeric', hex: '#D9A21B', accent: '#6B1F2A', family: 'gold', stock: 5 },
+      { name: 'Jamun', hex: '#5A2160', accent: '#B8893B', family: 'purple', stock: 5 },
     ],
   },
   {
@@ -126,8 +126,8 @@ const SAREES: {
     handloom: true,
     description: 'A pure katan silk Banarasi with **meenakari** colour work hand-picked into every motif. Light enough to drape all evening.',
     colours: [
-      { name: 'Rani Pink', hex: '#C2185B', accent: '#4A0E2A', family: 'pink', stock: 4 },
-      { name: 'Royal Blue', hex: '#283593', accent: '#B8893B', family: 'blue', stock: 2 },
+      { name: 'Rani Pink', hex: '#C2185B', accent: '#4A0E2A', family: 'pink', stock: 5 },
+      { name: 'Royal Blue', hex: '#283593', accent: '#B8893B', family: 'blue', stock: 5 },
     ],
   },
   {
@@ -145,8 +145,8 @@ const SAREES: {
     handloom: true,
     description: 'True tapestry weave — the **pallu looks identical on both sides**. Parrots and lotuses bloom across a kaleidoscopic shot-silk body.',
     colours: [
-      { name: 'Kaleidoscope Green', hex: '#2E7D32', accent: '#880E4F', family: 'green', stock: 2 },
-      { name: 'Mor Pankhi', hex: '#1565C0', accent: '#AD1457', family: 'blue', stock: 1 },
+      { name: 'Kaleidoscope Green', hex: '#2E7D32', accent: '#880E4F', family: 'green', stock: 5 },
+      { name: 'Mor Pankhi', hex: '#1565C0', accent: '#AD1457', family: 'blue', stock: 5 },
     ],
   },
   {
@@ -164,9 +164,9 @@ const SAREES: {
     handloom: true,
     description: 'Sheer, featherlight silk-cotton with tiny gold coin buttas. The saree you will reach for every week.',
     colours: [
-      { name: 'Ivory Gold', hex: '#EFE3C8', accent: '#B8893B', family: 'white', stock: 6 },
+      { name: 'Ivory Gold', hex: '#EFE3C8', accent: '#B8893B', family: 'white', stock: 5 },
       { name: 'Mint', hex: '#A8D5BA', accent: '#B8893B', family: 'green', stock: 5 },
-      { name: 'Blush', hex: '#F2C4C4', accent: '#B8893B', family: 'pink', stock: 4 },
+      { name: 'Blush', hex: '#F2C4C4', accent: '#B8893B', family: 'pink', stock: 5 },
     ],
   },
   {
@@ -184,9 +184,9 @@ const SAREES: {
     handloom: false,
     description: 'Breathable pure linen with a soft silver selvedge — crisp in the morning, relaxed by evening.',
     colours: [
-      { name: 'Sage', hex: '#8A9A7B', accent: '#5E6B52', family: 'green', stock: 8 },
-      { name: 'Sky', hex: '#8CB4D8', accent: '#46698C', family: 'blue', stock: 7 },
-      { name: 'Charcoal', hex: '#3B3B3B', accent: '#1E1E1E', family: 'black', stock: 0 },
+      { name: 'Sage', hex: '#8A9A7B', accent: '#5E6B52', family: 'green', stock: 5 },
+      { name: 'Sky', hex: '#8CB4D8', accent: '#46698C', family: 'blue', stock: 5 },
+      { name: 'Charcoal', hex: '#3B3B3B', accent: '#1E1E1E', family: 'black', stock: 5 },
     ],
   },
   {
@@ -204,8 +204,8 @@ const SAREES: {
     handloom: true,
     description: 'The Telangana classic: cotton body interlocked with a **pure silk border** — so light it folds into a matchbox.',
     colours: [
-      { name: 'Mango Yellow', hex: '#E5B228', accent: '#7A1F2B', family: 'gold', stock: 3 },
-      { name: 'Parrot Green', hex: '#4CAF50', accent: '#7A1F2B', family: 'green', stock: 2 },
+      { name: 'Mango Yellow', hex: '#E5B228', accent: '#7A1F2B', family: 'gold', stock: 5 },
+      { name: 'Parrot Green', hex: '#4CAF50', accent: '#7A1F2B', family: 'green', stock: 5 },
     ],
   },
   {
@@ -224,7 +224,7 @@ const SAREES: {
     description: 'Each thread is tie-dyed **before** weaving so the pattern emerges on the loom — a GI-tagged Telangana craft.',
     colours: [
       { name: 'Indigo', hex: '#283E77', accent: '#B3282D', family: 'blue', stock: 5 },
-      { name: 'Maroon', hex: '#6B1F2A', accent: '#1B1612', family: 'red', stock: 3 },
+      { name: 'Maroon', hex: '#6B1F2A', accent: '#1B1612', family: 'red', stock: 5 },
     ],
   },
   {
@@ -242,8 +242,8 @@ const SAREES: {
     handloom: true,
     description: 'Crisp, airy tant cotton for Indian summers. Starch lightly for the classic structured drape.',
     colours: [
-      { name: 'White Red', hex: '#F6F1E7', accent: '#B3282D', family: 'white', stock: 12 },
-      { name: 'Lemon', hex: '#F3E27A', accent: '#2E7D32', family: 'gold', stock: 9 },
+      { name: 'White Red', hex: '#F6F1E7', accent: '#B3282D', family: 'white', stock: 5 },
+      { name: 'Lemon', hex: '#F3E27A', accent: '#2E7D32', family: 'gold', stock: 5 },
     ],
   },
   {
@@ -261,8 +261,8 @@ const SAREES: {
     handloom: false,
     description: 'Lightweight soft silk with a peacock border — the gift that always lands.',
     colours: [
-      { name: 'Coral', hex: '#E5674F', accent: '#2C3E8C', family: 'orange', stock: 6 },
-      { name: 'Lavender', hex: '#9D8AC7', accent: '#5A2160', family: 'purple', stock: 4 },
+      { name: 'Coral', hex: '#E5674F', accent: '#2C3E8C', family: 'orange', stock: 5 },
+      { name: 'Lavender', hex: '#9D8AC7', accent: '#5A2160', family: 'purple', stock: 5 },
     ],
   },
   {
@@ -279,7 +279,7 @@ const SAREES: {
     pattern: 'buttis',
     handloom: true,
     description: 'Raw-textured ghicha tussar, hand-embroidered in **running kantha stitch** by women artisans in Bengal.',
-    colours: [{ name: 'Natural Beige', hex: '#C9B28A', accent: '#6B1F2A', family: 'white', stock: 3 }],
+    colours: [{ name: 'Natural Beige', hex: '#C9B28A', accent: '#6B1F2A', family: 'white', stock: 5 }],
   },
   {
     name: 'Bridal Vasundhara Kanjivaram',
@@ -296,8 +296,8 @@ const SAREES: {
     handloom: true,
     description: 'Our bridal flagship. Heavy brocade body with **muthu kattam** checks and a pallu of mythical yali and annam birds.',
     colours: [
-      { name: 'Arakku Red', hex: '#8E1B22', accent: '#1F5C3A', family: 'red', stock: 2 },
-      { name: 'Bottle Green', hex: '#1F5C3A', accent: '#8E1B22', family: 'green', stock: 1 },
+      { name: 'Arakku Red', hex: '#8E1B22', accent: '#1F5C3A', family: 'red', stock: 5 },
+      { name: 'Bottle Green', hex: '#1F5C3A', accent: '#8E1B22', family: 'green', stock: 5 },
     ],
   },
   {
@@ -316,7 +316,7 @@ const SAREES: {
     description: 'Sheer silk organza scattered with hand-embroidered gulnaar (pomegranate) blossoms.',
     colours: [
       { name: 'Powder Pink', hex: '#F4B6C2', accent: '#B8893B', family: 'pink', stock: 5 },
-      { name: 'Champagne', hex: '#E8D5B0', accent: '#B8893B', family: 'gold', stock: 0 },
+      { name: 'Champagne', hex: '#E8D5B0', accent: '#B8893B', family: 'gold', stock: 5 },
     ],
   },
 ];

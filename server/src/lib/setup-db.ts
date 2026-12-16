@@ -84,7 +84,8 @@ export async function setupDatabase() {
     if (process.env.AUTO_SETUP === 'false') {
       await prepareCatalogue();
       await installCollections();
-    await installTerms();
+      await installTerms();
+      await initializeStock();
       state = 'ready';
       return;
     }
@@ -105,6 +106,7 @@ export async function setupDatabase() {
     await prepareCatalogue();
     await installCollections();
     await installTerms();
+    await initializeStock();
     state = 'ready';
   } catch (e) {
     // An existing store may still accept products when legacy setup or schema discovery fails.
@@ -115,4 +117,15 @@ export async function setupDatabase() {
     // Database briefly unreachable or the server was busy: try again (every 20 s, up to ~10 minutes).
     if (attempts < 30) setTimeout(() => void setupDatabase(), 20_000).unref();
   }
+}
+
+// One stock count per colour. Subsequent sales and manual adjustments must survive restarts.
+async function initializeStock() {
+  const key = 'stock_five_20261216';
+  await prisma.$transaction(async tx => {
+    if (await tx.setting.findUnique({ where: { key } })) return;
+    await tx.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+    await tx.productColour.updateMany({ where: { stock: { not: 5 } }, data: { stock: 5 } });
+  });
+  bump();
 }
