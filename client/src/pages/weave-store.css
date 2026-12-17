@@ -116,8 +116,6 @@
   #collection-guide .guide-grid .guide-tile:nth-child(n){flex-basis:125px}
   #collection-guide .guide-tabs button{padding:6px;font-size:13px}
   .fabric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px}
-  .fabric-card>div:first-child button{padding:4px;left:3px}
-  .fabric-card>div:first-child button:last-child{right:3px}
   .weave-community>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .ts-home .perks{margin:0}
   .ts-home .perks a{padding-left:28px}

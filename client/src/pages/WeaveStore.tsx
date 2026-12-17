@@ -42,7 +42,7 @@ export function StoreSearch(){
 }
 
 export function FabricCard({d}:{d:Design}){
-  return <ProductCard preview p={{
+  return <ProductCard p={{
     id:'tsmeena'+d[0], slug:designSlug(d), name:d[1]+' Meenakari Saree – '+d[2]+' Border',
     price:400000, mrp:600000, colours:[], soldOut:false, lowStock:null,
     fabric:'Meenakari', work:null, handloomMark:false, isNew:false,

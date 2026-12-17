@@ -1,3 +1,4 @@
+import { FabricCard } from './WeaveStore';
 import { CardBuy, PaymentTerms } from '@/components/CardBuy';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -108,7 +109,7 @@ export function CatalogueSaree({design}:{design:Design}){
         </div>
       </div>
       <section className="textile-more"><small>From the same collection</small><h2>More in <em>Meenakari</em></h2>
-        <div>{related.map(d=><Link key={d[0]} to={designPath(d)}><img loading="lazy" src={'/meena/'+d[0]+'.webp'} alt={d[1]+' saree'} width="1080" height="1440"/>{d[1]}<span>{d[2]} border</span></Link>)}</div>
+        <div>{related.map(d=><FabricCard key={d[0]} d={d}/>)}</div>
       </section>
     </div>
   </article>;
