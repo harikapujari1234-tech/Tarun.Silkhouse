@@ -1,4 +1,4 @@
-import { ShoppingCart } from 'lucide-react';
+import { Check, LoaderCircle, ShoppingCart } from 'lucide-react';
 import { inr } from '@/lib/format';
 import { ShoppingBag } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -15,6 +15,7 @@ export function CardBuy({slug,price,colourId,soldOut,detailPath}:{
   const [busy,setBusy]=useState(false);
   const button=useRef<HTMLButtonElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
+  const inBag=useBag(s=>s.items.some(i=>i.slug===slug && (!colourId || i.colourId===colourId)));
   const add=useBag(s=>s.add);
   const nav=useNavigate();
   const phone=useBoot(s=>s.boot?.store.whatsapp?.replace(/\D/g,''));
@@ -45,14 +46,21 @@ export function CardBuy({slug,price,colourId,soldOut,detailPath}:{
     }finally{setBusy(false)}
   }
   return <>
-    <section className="purchase-actions" aria-label="Purchase options">
+    {detailPath ? (
+      <button type="button" ref={button} className="summary-bag" data-added={inBag}
+        aria-label={inBag?'View in bag':soldOut?'Sold out':'Add to Cart'}
+        disabled={busy || (soldOut && !inBag)} aria-busy={busy}
+        onClick={()=>inBag ? openCart(true) : buy(false)}>
+        {busy ? <LoaderCircle className="animate-spin"/> : inBag ? <Check/> : <ShoppingBag/>}
+      </button>
+    ) : <section className="purchase-actions" aria-label="Purchase options">
     <button className="silk-cart" type="button" disabled={busy || soldOut} onClick={()=>buy(false)}>
       <ShoppingCart size={17} aria-hidden="true"/>Add to Cart
     </button>
     <button ref={button} className="silk-buy" type="button" disabled={busy || soldOut} onClick={()=>buy(true)}>
       <ShoppingBag size={17} aria-hidden="true"/>{soldOut?'Sold out':busy?'Checking…':'Buy Now'}
     </button>
-    </section>
+    </section>}
     <dialog ref={dialog} className="stock-check">
       <h2>Confirm availability</h2>
       <p>We couldn’t check live stock for this saree. Please try again or contact Tarun Silks.</p>

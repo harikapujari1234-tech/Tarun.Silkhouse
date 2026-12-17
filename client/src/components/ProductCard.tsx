@@ -93,24 +93,6 @@ export function WishHeart({ id, className = '' }: { id: string; className?: stri
   );
 }
 
-const borderTones: Record<string,string> = {
-  'Rose Pink':'#c05a76','Coral Red':'#c7483b','Peacock Blue':'#14658a','Indigo':'#393a89',
-  'Aubergine':'#532943','Burnt Orange':'#da6207','Lilac':'#bd90ce','Antique Gold':'#b58b42',
-  'Blush Pink':'#e7a4ad','Peach Pink':'#f8ac92','Deep Violet':'#67228c','Magenta':'#b11464',
-  'Rust Red':'#a13c25','Copper':'#b5673d','Champagne':'#e2c592','Pale Gold':'#d7bc73',
-  'Crimson':'#ae1630','Mauve':'#a67993','Pastel Pink':'#f1b5be','Bronze':'#aa7043',
-  'Copper Gold':'#bc8048','Soft Gold':'#cba659'
-};
-
-function Lotus({edge=''}:{edge?:string}) {
-  return <svg aria-hidden="true" className={'silk-lotus '+edge} viewBox="0 0 112 24" fill="none" stroke="currentColor" strokeWidth="1.15">
-    {[false,true].map(flip=><g key={String(flip)} transform={flip?'translate(112 0) scale(-1 1)':undefined}>
-      <path d="M0 12h12C22 12 23 3 30 10c2 5-6 8-6 1C24 0 43 19 56 16M56 16Q45 16 40 6Q51 5 56 16M56 16Q47 10 49 3Q57 7 56 16M56 21l-4-5"/>
-    </g>)}
-    <path d="M56 16Q48 9 56 1Q64 9 56 16Z"/>
-  </svg>;
-}
-
 export function ProductCard({ p, priority = false, sizes }: {
   p: Card; priority?: boolean; sizes?: string;
 }) {
@@ -126,18 +108,14 @@ export function ProductCard({ p, priority = false, sizes }: {
   const path = '/products/'+p.slug+(params.size?'?'+params.toString():'');
   const move = (by:number) => setIdx(i=>(i+by+imgs.length)%imgs.length);
   const dialog = useRef<HTMLDialogElement>(null);
-  const selected = p.colours.find(c=>c.id===colour) ?? p.colours[0];
   const saving = p.mrp-p.price;
   const off = pctOff(p.price,p.mrp);
   const name = p.name.replace(' Meenakari Saree with ', ' Meenakari Saree – ');
-  const split = name.match(/^(.+?)(?: – | with )(.+) Border$/i);
-  const tone = split ? borderTones[split[2]] : selected?.hex;
-  const price = <div className="silk-price"><strong>{inr(p.price)}</strong>
-    {saving>0 && <><del>{inr(p.mrp)}</del><span>Save {inr(saving)}</span></>}
+  const price = <div className="silk-price">
+    {saving>0 && <del>{inr(p.mrp)}</del>}<strong>{inr(p.price)}</strong>
   </div>;
   return (
     <article className="fabric-card silk-rim">
-      <Lotus edge="top-flourish"/><Lotus edge="bottom-flourish"/>
       <div className="silk-photo" onTouchStart={e=>{start.current=[e.touches[0].clientX,e.touches[0].clientY]}}
         onTouchEnd={e=>{
           if(!start.current || imgs.length<2) return;
@@ -161,13 +139,12 @@ export function ProductCard({ p, priority = false, sizes }: {
           <Eye size={17}/><span>Quick view</span>
         </button>
       </div>
-      <Link className="silk-copy" to={path}>
-        <span className="silk-brand">Tarun Silks <Lotus/></span>
-        <h3>{split?.[1] ?? name}</h3>
-        <span className="silk-tone">{tone && <i style={{backgroundColor:tone}}/>}{split ? split[2]+' Border' : selected?.name || p.fabric}</span>
-      </Link>
-      {price}
-      {(p.lowStock || p.handloomMark) && <small>{[p.lowStock && 'Only '+p.lowStock+' left',p.handloomMark && 'Handloom'].filter(Boolean).join(' · ')}</small>}
+      <div className="silk-body">
+        <div className="silk-heading">
+          <Link className="silk-copy" to={path}><h3>{name}</h3></Link>
+        <CardBuy detailPath={path} slug={p.slug} price={p.price} colourId={colour} soldOut={p.soldOut}/>
+        </div>
+        {price}
       {p.colours.length > 1 && (
         <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Colours">
           {p.colours.slice(0, 6).map((c) => (
@@ -188,7 +165,9 @@ export function ProductCard({ p, priority = false, sizes }: {
           ))}
         </div>
       )}
-      <div className="silk-delivery"><Truck size={19}/> Free prepaid shipping</div>
+        <div className="silk-delivery"><Truck size={18}/> Express Delivery</div>
+        <div className="silk-stock">{p.soldOut?'Sold out':p.lowStock?'Only '+p.lowStock+' left':p.handloomMark?'Handloom':''}</div>
+      </div>
       <dialog ref={dialog} className="silk-preview" aria-label={'Quick view of '+name}
         onClick={e=>{if(e.target===e.currentTarget) dialog.current?.close()}}
         onKeyDown={e=>{if(imgs.length>1 && ['ArrowLeft','ArrowRight'].includes(e.key)) move(e.key==='ArrowLeft'?-1:1)}}>
@@ -204,7 +183,7 @@ export function ProductCard({ p, priority = false, sizes }: {
           <Link to={path} onClick={()=>dialog.current?.close()}>View full details</Link>
         </div>
       </dialog>
-      <CardBuy detailPath={path} slug={p.slug} price={p.price} colourId={colour} soldOut={p.soldOut}/>
+
     </article>
   );
 }
