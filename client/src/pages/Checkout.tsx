@@ -1,4 +1,4 @@
-import { Gift, LocateFixed, Lock, Tag } from 'lucide-react';
+import { Gift, LocateFixed, Lock, Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FreeShipBar, useQuote } from '@/components/Overlays';
@@ -56,6 +56,8 @@ export default function Checkout() {
   useSeo('Checkout');
   const nav = useNavigate();
   const items = useBag((s) => s.items);
+  const remove = useBag((s) => s.remove);
+  const setQty = useBag((s) => s.setQty);
   const clear = useBag((s) => s.clear);
   const setBagEmail = useBag((s) => s.setEmail);
   const user = useAuth((s) => s.user);
@@ -371,22 +373,50 @@ export default function Checkout() {
           <div className="card sticky top-[calc(var(--header-h)+16px)] p-5 md:p-6">
             <h2 className="mb-4 font-serif text-2xl">Order summary</h2>
             <ul className="divide-y divide-line">
-              {(quote?.lines ?? []).map((l) => (
-                <li key={`${l.colourId}${JSON.stringify(l.options)}`} className="flex gap-3 py-3">
-                  <div className="w-14 shrink-0">
-                    <Framed url={l.image} alt={l.name} sizes="56px" className="rounded-lg" />
-                  </div>
-                  <div className="min-w-0 flex-1 text-[14px]">
-                    <p className="truncate font-medium">{l.name}</p>
-                    <p className="text-muted">
-                      {l.colourName} × {l.qty}
-                      {l.options?.fallPico ? ' · fall & pico' : ''}
-                      {l.options?.stitching ? ' · stitched blouse' : ''}
-                    </p>
-                  </div>
-                  <p className="text-[14px]">{inr(l.lineTotal)}</p>
-                </li>
-              ))}
+              {items.map((item) => {
+                // Keep unavailable items removable even when the server omits them from its quote.
+                const line = quote?.lines.find((l) =>
+                  l.productId === item.productId && l.colourId === item.colourId &&
+                  !!l.options?.fallPico === !!item.options?.fallPico &&
+                  !!l.options?.stitching === !!item.options?.stitching && l.qty === item.qty
+                );
+                const name = line?.name ?? item.name;
+                return (
+                  <li key={item.key} className="flex gap-3 py-3">
+                    <div className="w-14 shrink-0">
+                      <Framed url={line?.image ?? item.image} alt={name} sizes="56px" className="rounded-lg" />
+                    </div>
+                    <div className="min-w-0 flex-1 text-[14px]">
+                      <div className="flex justify-between gap-2 font-medium">
+                        <p className="line-clamp-2">{name}</p>
+                        <span className="shrink-0">{line ? inr(line.lineTotal) : '—'}</span>
+                      </div>
+                      <p className="text-muted">
+                        {line?.colourName ?? item.colourName}
+                        {item.options?.fallPico ? ' · fall & pico' : ''}
+                        {item.options?.stitching ? ' · stitched blouse' : ''}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
+                        <div role="group" aria-label={'Quantity for ' + name} className="flex items-center rounded-full border border-line">
+                          <button type="button" aria-label={'Decrease quantity of ' + name} disabled={placing || item.qty <= 1}
+                            className="grid h-9 w-9 place-items-center disabled:opacity-30" onClick={() => setQty(item.key, item.qty - 1)}>
+                            <Minus size={15} />
+                          </button>
+                          <span aria-live="polite" className="min-w-6 text-center tabular-nums">{item.qty}</span>
+                          <button type="button" aria-label={'Increase quantity of ' + name} disabled={placing || !line || item.qty >= Math.min(10, line.stock)}
+                            className="grid h-9 w-9 place-items-center disabled:opacity-30" onClick={() => setQty(item.key, item.qty + 1)}>
+                            <Plus size={15} />
+                          </button>
+                        </div>
+                        <button type="button" aria-label={'Remove ' + name} disabled={placing} onClick={() => remove(item.key)}
+                          className="flex min-h-10 items-center gap-1.5 text-maroon hover:underline disabled:opacity-50">
+                          <Trash2 size={15} /> Remove
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             {quote?.problems.map((p) => (
               <p key={p.colourId} className="mt-2 text-[14px] text-danger">
