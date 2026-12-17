@@ -37,7 +37,7 @@ for(let i=0;i<2;i++){
   await setupDatabase();
   assert.equal(setupState(),'ready');
   assert.equal(catalogueState(),'ready');
-  assert.equal(rows.size,23);
+  assert.equal(rows.size,92);
   assert.equal(rows.get('tsmeena6720').colours.create.stock,5);
   assert.equal(deletes,0);
   assert(keys.has('setup_done'));

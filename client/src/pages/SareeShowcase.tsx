@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { parseFrame, variant, frameStyle } from '@/lib/image';
-import { designs, designPath, designSlug, type Design } from '@/lib/meenaDesigns';
+import { designs, views, designPath, designSlug, type Design } from '@/lib/meenaDesigns';
 import { inr, waLink } from '@/lib/format';
 import { useBoot } from '@/store';
 import { Rosette } from './SilkEditorial';
@@ -13,7 +13,7 @@ import './showcase.css';
 type Photo = {url:string; alt:string; tag?:string};
 function caption(im:Photo,i:number) {
   const match = im.url.match(/^\/meena\/(\d+)\.webp/);
-  if(match) return ['Full saree','Pallu','Unfolded detail'][(Number(match[1])-6717)%3];
+  if(match && Number(match[1]) < 81000) return ['Full saree','Pallu','Unfolded detail'][(Number(match[1])-6717)%3];
   return im.tag==='MODEL'?'Draped view':im.tag==='DETAIL'?'Weave detail':im.tag==='FLATLAY'?'Flat lay':'View '+(i+1);
 }
 
@@ -78,7 +78,7 @@ export function CatalogueSaree({design}:{design:Design}){
   const related=designs.filter(d=>d!==design).sort((a,b)=>Number(b[3]===family)-Number(a[3]===family)).slice(0,4);
   const whatsapp=useBoot(s=>s.boot!.store.whatsapp).replace(/\D/g,'');
   const enquiry='Hello Tarun Silks, please confirm availability, length and blouse details for the '+colour+' Meenakari saree with '+border+' border (TS-'+first+').';
-  const photos=['Full saree','Pallu','Unfolded detail'].map((label,i)=>({url:'/meena/'+(first+i)+'.webp',alt:colour+' Meenakari — '+label}));
+  const photos=views(design).map((label,i)=>({url:'/meena/'+(first+i)+'.webp',alt:colour+' Meenakari — '+label}));
   const next=designs[number%designs.length];
   return <article className="textile-page">
     <div className="page-x">
@@ -97,7 +97,7 @@ export function CatalogueSaree({design}:{design:Design}){
           <Rosette/>
           <small>Colour &amp; contrast</small>
           <h2><i style={{background:hex}}/>{colour} <em>&amp; {border}</em></h2>
-          <p>The {border.toLowerCase()} border frames a {colour.toLowerCase()} body. Open the pallu and unfolded views above to compare the motifs and the finish.</p>
+          <p>The {border.toLowerCase()} border frames a {colour.toLowerCase()} body. Select a photo above to zoom in on the motifs and finish.</p>
           <CardBuy slug={designSlug(design)} price={400000}/>
           <PaymentTerms/>
           {whatsapp && whatsapp!=='919999999999' ? <a href={waLink(whatsapp,enquiry)}>Enquire on WhatsApp <ArrowUpRight/></a> : <Link to="/pages/contact">Contact Tarun Silks <ArrowUpRight/></Link>}

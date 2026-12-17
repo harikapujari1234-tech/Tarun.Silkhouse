@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 let fail = true;
 const products = new Map();
-const settings = new Set(['meena_6717_6785_v1','meena_inventory_v4']);
+const settings = new Set(['meena_6717_6785_v1','meena_inventory_v4','meena_inventory_v5']);
 const collection = { id: 'meenakari' };
 const db = {
   setting: {findUnique: ({where}) => settings.has(where.key), create: ({data}) => settings.add(data.key)},
@@ -21,13 +21,13 @@ const db = {
       assert.equal(data.mrp,600000);
       assert.equal(data.colours.create.stock,5);
       assert.equal(data.collections.create.collectionId,collection.id);
-      assert.equal(data.images.create.length,3);
+      assert(data.images.create.length >= 1 && data.images.create.length <= 4);
       products.set(data.id,data);
     }
   }
 };
 await assert.rejects(installMeena(db), /test/);
-assert.equal(products.size,22);
+assert.equal(products.size,91);
 assert.deepEqual(catalogueError(),{stage:'meenakari-seafoam-6720',code:'P2002'});
 const first = products.get('tsmeena6717');
 first.price = 375000;
@@ -36,10 +36,10 @@ fail = false;
 await installMeena(db);
 await installMeena(db);
 assert.equal(catalogueError(),undefined);
-assert.equal(products.size,23);
+assert.equal(products.size,92);
 assert.equal(products.get(first.id).price,375000);
 assert.equal(products.get(first.id).colours.create.stock,0);
 const urls = new Set([...products.values()].flatMap(p=>p.images.create.map(i=>i.url)));
-assert.equal(urls.size,69);
+assert.equal(urls.size,200);
 for (const url of urls) assert(fs.existsSync('../dist/public'+url));
 console.log('Partial failure, recovery, photos and repeat import passed');

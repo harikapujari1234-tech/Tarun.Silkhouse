@@ -2,7 +2,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { designs, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
+import { designs, views, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { cached } from '@/lib/api';
 import { useBoot } from '@/store';
@@ -46,7 +46,7 @@ export function FabricCard({d}:{d:Design}){
     id:'tsmeena'+d[0], slug:designSlug(d), name:d[1]+' Meenakari Saree – '+d[2]+' Border',
     price:400000, mrp:600000, colours:[], soldOut:false, lowStock:null,
     fabric:'Meenakari', work:null, handloomMark:false, isNew:false,
-    images:['Full saree','Pallu','Unfolded detail'].map((label,i)=>({
+    images:views(d).map((label,i)=>({
       url:'/meena/'+(d[0]+i)+'.webp', alt:d[1]+' Meenakari — '+label, tag:'', colourId:null,
     })),
   }}/>

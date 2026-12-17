@@ -1,7 +1,7 @@
 import type { prisma } from '../db.ts';
 
-// First frame of each verified three-photo sequence, body, border, colour family and swatch.
-import { designs, designSlug } from '../../../client/src/lib/meenaDesigns.ts';
+// First frame of each photo sequence, body, border, colour family and swatch.
+import { designs, designSlug, views } from '../../../client/src/lib/meenaDesigns.ts';
 
 let stage = 'start';
 let failure: {stage:string, code:string} | undefined;
@@ -26,7 +26,7 @@ export async function installMeena(db: typeof prisma) {
   failure = undefined;
   stage = 'settings';
   // Older demo retries could remove products while leaving the v4 marker behind.
-  const key = 'meena_inventory_v5';
+  const key = 'meena_inventory_v6';
   if (await db.setting.findUnique({ where: { key } })) return;
   stage = 'lookup';
   const existing = await db.product.findMany({
@@ -63,13 +63,13 @@ export async function installMeena(db: typeof prisma) {
       await db.product.create({ data: {
         id, name, slug,
         description: '<p>A ' + colourName.toLowerCase() + ' body framed by a ' + border.toLowerCase() +
-          ' border. View the gallery for the pallu and a closer look at the pattern.</p>',
+          ' border. Select a photo to zoom in on the weave.</p>',
         fabric: 'Meenakari', work: 'Meenakari', border, occasions: [],
         lengthInfo: 'Please confirm length and blouse details with the store.', blouseIncluded: false,
         price: 400000, mrp: 600000, categoryId: category.id, isActive: true,
         colours: {create: {colourName, family, hex, stock: 5}},
         collections: {create: {collectionId: collection.id, sortOrder: index}},
-        images: {create: ['Full saree', 'Pallu', 'Unfolded detail'].map((view, sortOrder) => ({
+        images: {create: views(design).map((view, sortOrder) => ({
           url: '/meena/' + (first + sortOrder) + '.webp', alt: name + ' — ' + view,
           tag: sortOrder ? 'DETAIL' as const : 'FLATLAY' as const, sortOrder,
         }))},
