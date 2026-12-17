@@ -1,11 +1,11 @@
-import { LogOut, Mail, Phone, Star, Trash2 } from 'lucide-react';
+import { LogOut, Mail, Star, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { Wordmark } from '@/components/Ornaments';
 import { ProductCard } from '@/components/ProductCard';
 import { Empty, Sheet, Spinner } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
-import { devSignIn, resetPassword, sendOtp, signInEmail, signInGoogle, signOut, verifyOtp } from '@/lib/auth';
+import { devSignIn, resetPassword, signInEmail, signInGoogle, signOut } from '@/lib/auth';
 import { isIOS } from '@/lib/device';
 import { dateIN, inr, statusLabel } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
@@ -21,13 +21,10 @@ export function SignIn() {
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const boot = useBoot((b) => b.boot);
-  const [mode, setMode] = useState<'choose' | 'email' | 'phone'>('choose');
+  const [mode, setMode] = useState<'choose' | 'email'>('choose');
   const [create, setCreate] = useState(false);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
-  const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -84,13 +81,10 @@ export function SignIn() {
             </svg>
             Continue with Google
           </button>
-          <button className="btn-ghost w-full" onClick={() => setMode('phone')}>
-            <Phone size={18} /> Continue with mobile OTP
-          </button>
           <button className="btn-ghost w-full" onClick={() => setMode('email')}>
             <Mail size={18} /> Continue with email
           </button>
-          {isIOS() && <p className="pt-2 text-center text-[13px] text-muted">On iPhone, if Google sign-in does not open, use mobile OTP or email — they work the same.</p>}
+          {isIOS() && <p className="pt-2 text-center text-[13px] text-muted">On iPhone, if Google sign-in does not open, use email instead.</p>}
         </div>
       )}
 
@@ -138,42 +132,6 @@ export function SignIn() {
         </form>
       )}
 
-      {mode === 'phone' && (
-        <form
-          className="mt-8 space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              if (!sent) {
-                await sendOtp(phone, 'otp-btn');
-                setSent(true);
-                setInfo(`Code sent to +91 ${phone}`);
-              } else await verifyOtp(code);
-            });
-          }}
-        >
-          {!sent ? (
-            <label className="block">
-              <span className="label">Mobile number</span>
-              <div className="flex items-center gap-2">
-                <span className="rounded-xl border border-line px-3 py-3 text-muted">+91</span>
-                <input className="field" inputMode="numeric" autoComplete="tel-national" maxLength={10} required pattern="[6-9][0-9]{9}" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
-              </div>
-            </label>
-          ) : (
-            <label className="block">
-              <span className="label">6-digit code</span>
-              <input className="field text-center text-2xl tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-            </label>
-          )}
-          <button id="otp-btn" className="btn-primary w-full" disabled={busy}>
-            {busy && <Spinner />} {sent ? 'Verify and sign in' : 'Send code'}
-          </button>
-          <button type="button" className="w-full text-[14px] text-muted" onClick={() => setMode('choose')}>
-            Other ways to sign in
-          </button>
-        </form>
-      )}
       {info && <p className="mt-4 text-center text-[14px] text-sage">{info}</p>}
       {err && (
         <p className="mt-4 text-center text-[14px] text-danger" role="alert">

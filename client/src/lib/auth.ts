@@ -1,9 +1,9 @@
 /**
  * Firebase Auth, loaded lazily (the SDK never ships on the home page unless a user is signed in).
  * Google sign-in uses a popup, with a redirect fallback for iPhone/installed-app cases where popups fail.
- * Email/password and phone OTP are always available as alternatives.
+ * Email/password is the alternative sign-in method.
  */
-import type { Auth, ConfirmationResult, User as FbUser } from 'firebase/auth';
+import type { Auth, User as FbUser } from 'firebase/auth';
 import { get, setTokenGetter } from './api';
 import { isIOS, isStandalone } from './device';
 import { useAuth, useBoot, useWish, type User } from '@/store';
@@ -125,27 +125,6 @@ export async function resetPassword(email: string) {
   });
 }
 
-let confirmation: ConfirmationResult | null = null;
-export async function sendOtp(phone10: string, buttonId: string) {
-  const { auth, mod } = await firebase();
-  const verifier = new mod.RecaptchaVerifier(auth, buttonId, { size: 'invisible' });
-  try {
-    confirmation = await mod.signInWithPhoneNumber(auth, `+91${phone10}`, verifier);
-  } catch (e) {
-    verifier.clear();
-    throw friendly(e);
-  }
-}
-export async function verifyOtp(code: string) {
-  if (!confirmation) throw new Error('Please request a new code');
-  try {
-    await confirmation.confirm(code);
-  } catch (e) {
-    throw friendly(e);
-  }
-  await afterSignIn();
-}
-
 async function afterSignIn() {
   try {
     localStorage.setItem('ts-signed-in', '1');
@@ -185,9 +164,6 @@ function friendly(e: unknown): Error {
     'auth/user-not-found': 'No account with this email — create one instead.',
     'auth/email-already-in-use': 'An account already exists with this email. Sign in instead.',
     'auth/weak-password': 'Use at least 6 characters for your password.',
-    'auth/invalid-phone-number': 'Enter a valid 10-digit mobile number.',
-    'auth/invalid-verification-code': 'That code is not right. Check the SMS and try again.',
-    'auth/code-expired': 'The code expired. Request a new one.',
     'auth/too-many-requests': 'Too many attempts. Please wait a few minutes.',
     'auth/popup-closed-by-user': 'The Google window was closed before signing in.',
     'auth/network-request-failed': 'Network problem — check your connection.',
