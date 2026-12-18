@@ -11,7 +11,7 @@ export const stories = [
   ['muhurtham-off-white-combinations','Muhurtham','in ivory','A sweep of crimson frames ivory and warm gold.','#794333','#331316','Wedding','Draw out the crimson border with a matching blouse. Add jasmine and a short gold necklace for the ceremony.'],
   ['soft-silks','Soft silks','in blue','Fine checks and a silver shimmer against sky blue.','#19425b','#071f31','Everyday','Try narrow shoulder pleats with a silver bangle and pearl studs. Let the contrasting border trace the shoulder.'],
   ['kanchipattu','Kanchipattu','in gold','Temple motifs and a broad gold border against deep magenta.','#891444','#300d21','Wedding','Keep the broad border visible with a single fold over the shoulder. A short temple necklace echoes the gold.'],
-  ['vintage','Vintage','in violet','Tiny gold motifs catch the light across a field of violet.','#532a6b','#1c102c','Festive','Frame the small gold motifs with antique gold earrings, a low bun and a simple blouse.'],
+  ['vintage','Vintage Kanchipattu','in violet','Tiny gold motifs catch the light across a field of violet.','#532a6b','#1c102c','Festive','Frame the small gold motifs with antique gold earrings, a low bun and a simple blouse.'],
   ['red-wedding-traditional','Wedding red','& gold','Vermilion silk, trailing vines and a procession of gold elephants.','#981825','#370710','Wedding','Drape the pallu wide to show the woven border. For a bridal look, layer a long chain over a close necklace.'],
   ['semi-silks','Semi silks','at dusk','Fine gold lines give midnight blue a quiet shimmer.','#283e70','#0c132d','Everyday','For day, try a tonal blouse and small gold studs. For evening, add a contrasting shawl or a single statement cuff.'],
 ] as const;

@@ -31,20 +31,21 @@ db.category.upsert=()=>({id:'meena'});
 db.product.findMany=({where})=>where.OR?[...rows.values()]:[];
 db.product.create=({data})=>{assert(!rows.has(data.id));rows.set(data.id,data)};
 db.product.count=()=>[...rows.keys()].filter(id=>id.startsWith('tsmeena')).length;
-const kanchi = new Set();
+const kanchi = new Set(), vintage = new Set();
 db.product.upsert=({create})=>{
-  assert.equal(create.collections.create.collectionId,'kanchipattu');
+  const target=create.collections.create.collectionId;
+  assert.equal(target,create.id.startsWith('tsvintage')?'vintage':'kanchipattu');
   assert.equal(create.price,400000);
   assert.equal(create.mrp,600000);
   assert.equal(create.colours.create.stock,5);
   if (!rows.has(create.id)) db.product.create({data:create});
-  kanchi.add(create.id);
+  (target==='vintage'?vintage:kanchi).add(create.id);
 };
 db.productImage.findMany=({where})=>rows.get(where.productId).images.create;
 db.collectionProduct.upsert=({create})=>{
-  assert.equal(create.collectionId,'kanchipattu');
+  assert.equal(create.collectionId,create.productId.startsWith('tskanchi')?'vintage':'kanchipattu');
   assert(rows.has(create.productId));
-  kanchi.add(create.productId);
+  (create.collectionId==='vintage'?vintage:kanchi).add(create.productId);
 };
 db.product.updateMany=db.productColour.updateMany=()=>({});
 db.page.findMany=()=>[];
@@ -53,7 +54,14 @@ for(let i=0;i<2;i++){
   await setupDatabase();
   assert.equal(setupState(),'ready');
   assert.equal(catalogueState(),'ready');
-  assert.equal(rows.size,151);
+  assert.equal(rows.size,205);
+  assert.equal(collections.get('vintage').title,'Vintage Kanchipattu');
+  assert.equal(vintage.size,64);
+  assert.equal([...vintage].filter(id=>kanchi.has(id)).length,10);
+  const vintageUrls=[...vintage].flatMap(id=>rows.get(id).images.create.map(image=>image.url));
+  assert.equal(vintageUrls.length,193);
+  assert.equal(new Set(vintageUrls).size,193);
+  for(const url of vintageUrls) assert(fs.existsSync('../dist/public'+url),url);
   assert.equal(kanchi.size,54);
   const photos = [...kanchi].flatMap(id=>rows.get(id).images.create.map(image=>image.url));
   assert.equal(photos.length,162);
@@ -84,6 +92,32 @@ for(let retry=0;retry<2;retry++){
   assert.equal(rose.colours.create.stock,2);
   assert.equal(rows.get(saved.id).price,390000);
   assert.equal(rows.get(saved.id).colours.create.stock,1);
-  assert.equal(rows.size,151);
+  assert.equal(rows.size,205);
 }
 console.log('Kanchipattu upgrade and retry passed');
+
+// Simulate the pre-rename collection, its original banner and a partially imported catalogue.
+const {installVintage}=await import('./src/lib/vintage.ts');
+const {portraits}=await import('./src/lib/store-collections.ts');
+const vintageRow=collections.get('vintage');
+vintageRow.title='Vintage';
+db.collection.upsert=({where,update})=>{
+  assert.equal(where.handle,'vintage');
+  return Object.assign(vintageRow,update);
+};
+let slides=portraits.map(x=>x.id==='silk-vintage'?{...x,headline:'Vintage',name:'Vintage'}:x);
+db.homeSection.findUnique=()=>({data:slides});
+db.homeSection.update=({data})=>{slides=data.data};
+const original=rows.get('tsvintage001');
+original.price=420000;
+original.colours.create.stock=2;
+keys.delete('vintage_kanchipattu_v1');
+await installVintage(db);
+await installVintage(db);
+assert.equal(slides.find(x=>x.id==='silk-vintage').headline,'Vintage Kanchipattu');
+assert.equal(vintageRow.title,'Vintage Kanchipattu');
+assert.equal(rows.get(original.id).price,420000);
+assert.equal(rows.get(original.id).colours.create.stock,2);
+assert.equal(vintage.size,64);
+assert.equal(rows.size,205);
+console.log('Vintage rename, banner, gallery and stock preservation passed');

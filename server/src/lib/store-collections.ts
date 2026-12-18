@@ -4,7 +4,7 @@ import { banners } from './banners.ts';
 export const range = [
   ['Meenakari', 'meenakari', '#136259'],
   ['Kanchipattu', 'kanchipattu', '#90244A'],
-  ['Vintage', 'vintage', '#85542E'],
+  ['Vintage Kanchipattu', 'vintage', '#85542E'],
   ['Soft Silks', 'soft-silks', '#634287'],
   ['Semi Silks', 'semi-silks', '#22447B'],
   ['Red Wedding Traditional', 'red-wedding-traditional', '#AE1326'],
@@ -52,7 +52,7 @@ async function installRange() {
 export const portraits = [
   ['muhurtham-off-white-combinations', 'Off-White Muhurtham', 'Ivory silk with a crimson wedding procession woven into the border.', '#fff4df', '#76162a'],
   ['soft-silks', 'Soft Silks', 'Sky blue checks, silver motifs and a royal blue border.', '#eaf5fb', '#133e76'],
-  ['vintage', 'Vintage', 'Fine gold motifs scattered across rich violet silk.', '#f8eef7', '#56204f'],
+  ['vintage', 'Vintage Kanchipattu', 'Fine gold motifs scattered across rich violet silk.', '#f8eef7', '#56204f'],
   ['red-wedding-traditional', 'Traditional Wedding Reds', 'Gold vines and elephant borders on vivid bridal red.', '#fff0e5', '#8b1721'],
 ].map(([handle, headline, body, bg, ink]) => ({
   id: 'silk-' + handle, name: headline, enabled: true, mode: 'custom',
