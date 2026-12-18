@@ -44,7 +44,7 @@ assert.equal(products.size,100);
 assert.equal(products.get(first.id).price,375000);
 assert.equal(products.get(first.id).colours.create.stock,0);
 const urls = new Set([...products.values()].flatMap(p=>p.images.create.map(i=>i.url)));
-assert.equal(urls.size,292);
+assert.equal(urls.size,294);
 for (const id of [81000,81065,81225]) assert(!products.has('tsmeena'+id));
 for (const id of [6783,81060,81075,81080,81215]) assert(products.has('tsmeena'+id));
 for (const url of urls) assert(fs.existsSync('../dist/public'+url));

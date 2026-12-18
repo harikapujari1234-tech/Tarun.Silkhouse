@@ -28,7 +28,7 @@ export const designs = [
   [81035, 'Coral Pink', 'Burnt Orange', 'pink', '#DA8A75', [81035, 82003, 82004]],
   [81045, 'Dusty Mauve', 'Coral', 'pink', '#AC8076', 3],
   [81060, 'Salmon Pink', 'Teal', 'pink', '#E28882', [81060, 82007, 82008]],
-  [81075, 'Rose Pink', 'Gold', 'pink', '#CF7585', 1],
+  [81075, 'Rose Pink', 'Gold', 'pink', '#CF7585', 3],
   [81080, 'Blush Pink', 'Plum', 'pink', '#D78E9A', [81080, 82010, 82011]],
   [81085, 'Mint Green', 'Rose Pink', 'green', '#86BDA9', [82012, 81085, 81086]],
   [81095, 'Marigold', 'Pink', 'yellow', '#E1B027', [81095, 81096, 82013]],

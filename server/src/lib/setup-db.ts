@@ -1,3 +1,4 @@
+import { installKanchipattu } from './kanchipattu.ts';
 import { installTerms } from './terms.ts';
 import { recordFailure, installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
@@ -95,6 +96,7 @@ export async function setupDatabase() {
     }
     step = 'inventory'; await prepareCatalogue();
     step = 'collections'; await installCollections();
+    step = 'kanchipattu'; await installKanchipattu(prisma); bump();
     step = 'policies'; await installTerms();
     step = 'stock'; await initializeStock();
     setupError = undefined; state = 'ready';
