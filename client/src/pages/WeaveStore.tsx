@@ -2,7 +2,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { designs, views, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
+import { designs, photosFor, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { cached } from '@/lib/api';
 import { useBoot } from '@/store';
@@ -35,7 +35,7 @@ export function StoreSearch(){
     <button aria-label="Search"><Search/></button>
     {active && term && <div className="store-hits" onClick={close}>
       {collections.slice(0,3).map(i=><Link to={i.to} key={i.to}>{i.title} collection ↗</Link>)}
-      {matches.slice(0,4).map(d=><Link to={designPath(d)} key={d[0]}><img alt="" src={'/meena/'+d[0]+'.webp'}/>{d[1]} Meenakari · {d[2]} border</Link>)}
+      {matches.slice(0,4).map(d=><Link to={designPath(d)} key={d[0]}><img alt="" src={photosFor(d)[0].url}/>{d[1]} Meenakari · {d[2]} border</Link>)}
       <Link to={'/shop?q='+encodeURIComponent(q.trim())}>Search for “{q.trim()}” →</Link>
     </div>}
   </form>;
@@ -46,8 +46,8 @@ export function FabricCard({d}:{d:Design}){
     id:'tsmeena'+d[0], slug:designSlug(d), name:d[1]+' Meenakari Saree – '+d[2]+' Border',
     price:400000, mrp:600000, colours:[], soldOut:false, lowStock:null,
     fabric:'Meenakari', work:null, handloomMark:false, isNew:false,
-    images:views(d).map((label,i)=>({
-      url:'/meena/'+(d[0]+i)+'.webp', alt:d[1]+' Meenakari — '+label, tag:'', colourId:null,
+    images:photosFor(d).map(({url,label})=>({
+      url, alt:d[1]+' Meenakari — '+label, tag:'', colourId:null,
     })),
   }}/>
 }

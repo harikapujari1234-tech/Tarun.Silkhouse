@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { parseFrame, variant, frameStyle } from '@/lib/image';
-import { designs, views, designPath, designSlug, type Design } from '@/lib/meenaDesigns';
+import { designs, photosFor, designPath, designSlug, type Design } from '@/lib/meenaDesigns';
 import { inr, waLink } from '@/lib/format';
 import { useBoot } from '@/store';
 import { Rosette } from './SilkEditorial';
@@ -78,7 +78,7 @@ export function CatalogueSaree({design}:{design:Design}){
   const related=designs.filter(d=>d!==design).sort((a,b)=>Number(b[3]===family)-Number(a[3]===family)).slice(0,4);
   const whatsapp=useBoot(s=>s.boot!.store.whatsapp).replace(/\D/g,'');
   const enquiry='Hello Tarun Silks, please confirm availability, length and blouse details for the '+colour+' Meenakari saree with '+border+' border (TS-'+first+').';
-  const photos=views(design).map((label,i)=>({url:'/meena/'+(first+i)+'.webp',alt:colour+' Meenakari — '+label}));
+  const photos=photosFor(design).map(({url,label})=>({url,alt:colour+' Meenakari — '+label}));
   const next=designs[number%designs.length];
   return <article className="textile-page">
     <div className="page-x">

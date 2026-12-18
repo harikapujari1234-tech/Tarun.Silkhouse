@@ -16,7 +16,7 @@ const db = {
       assert.deepEqual(where.id.in,['tsmeena81000','tsmeena81065','tsmeena81225']);
       assert.equal(data.isActive,false);
     },
-    findMany: () => [...products.values()],
+    findMany: () => [...products.values()].map(({id,slug})=>({id,slug})),
     count: () => products.size,
     create: ({data}) => {
       if (fail && data.id === 'tsmeena6720') throw Object.assign(new Error('test'), {code:'P2002'});
@@ -31,7 +31,7 @@ const db = {
   }
 };
 await assert.rejects(installMeena(db), /test/);
-assert.equal(products.size,88);
+assert.equal(products.size,99);
 assert.deepEqual(catalogueError(),{stage:'meenakari-seafoam-6720',code:'P2002'});
 const first = products.get('tsmeena6717');
 first.price = 375000;
@@ -40,12 +40,34 @@ fail = false;
 await installMeena(db);
 await installMeena(db);
 assert.equal(catalogueError(),undefined);
-assert.equal(products.size,89);
+assert.equal(products.size,100);
 assert.equal(products.get(first.id).price,375000);
 assert.equal(products.get(first.id).colours.create.stock,0);
 const urls = new Set([...products.values()].flatMap(p=>p.images.create.map(i=>i.url)));
-assert.equal(urls.size,196);
+assert.equal(urls.size,292);
 for (const id of [81000,81065,81225]) assert(!products.has('tsmeena'+id));
 for (const id of [6783,81060,81075,81080,81215]) assert(products.has('tsmeena'+id));
 for (const url of urls) assert(fs.existsSync('../dist/public'+url));
 console.log('Partial failure, recovery, photos and repeat import passed');
+
+// Upgrade a v6 gallery whose new body view comes before both existing images.
+settings.delete('meena_inventory_v7');
+settings.add('meena_inventory_v6');
+const cached = {id:'tsmeena81170',slug:'meenakari-sky-blue-81170',images:[
+  {id:'a',url:'/meena/81170.webp'}, {id:'b',url:'/meena/81171.webp'},
+  {id:'custom',url:'/uploads/custom.webp'}
+]};
+const originalFind = db.product.findMany;
+db.product.findMany = () => originalFind().map(row => row.id===cached.id ? cached : row);
+let upgrades=0;
+db.product.update = ({where,data}) => {
+  upgrades++;
+  assert.equal(where.id,cached.id);
+  assert(!('price' in data || 'mrp' in data || 'stock' in data.colours.updateMany.data));
+  assert.deepEqual(data.images.update.map(x=>x.where.id),['a','b']);
+  assert.deepEqual([...data.images.update.map(x=>x.data),...data.images.create].map(x=>x.url),
+    ['/meena/82028.webp','/meena/81170.webp','/meena/81171.webp']);
+};
+await installMeena(db);
+await installMeena(db);
+assert.equal(upgrades,1);
