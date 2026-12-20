@@ -31,18 +31,23 @@ db.category.upsert=()=>({id:'meena'});
 db.product.findMany=({where})=>where.OR?[...rows.values()]:[];
 db.product.create=({data})=>{assert(!rows.has(data.id));rows.set(data.id,data)};
 db.product.count=()=>[...rows.keys()].filter(id=>id.startsWith('tsmeena')).length;
-const soft = new Set(), kanchi = new Set(), vintage = new Set(), uppada = new Set();
+const muhurtham = new Set(), soft = new Set(), kanchi = new Set(), vintage = new Set(), uppada = new Set();
 db.product.upsert=({create})=>{
   const target=create.collections.create.collectionId;
-  assert.equal(target,create.id.startsWith('tssoft')?'soft-silks':create.id.startsWith('tsuppada')?'uppada-pattu':create.id.startsWith('tsvintage')?'vintage':'kanchipattu');
+  assert.equal(target,create.id.startsWith('tsmuhurtham')?'muhurtham-off-white-combinations':create.id.startsWith('tssoft')?'soft-silks':create.id.startsWith('tsuppada')?'uppada-pattu':create.id.startsWith('tsvintage')?'vintage':'kanchipattu');
   assert.equal(create.price,400000);
   assert.equal(create.mrp,600000);
   assert.equal(create.colours.create.stock,5);
   if (!rows.has(create.id)) db.product.create({data:create});
-  (target==='soft-silks'?soft:target==='uppada-pattu'?uppada:target==='vintage'?vintage:kanchi).add(create.id);
+  (target==='muhurtham-off-white-combinations'?muhurtham:target==='soft-silks'?soft:target==='uppada-pattu'?uppada:target==='vintage'?vintage:kanchi).add(create.id);
 };
 db.productImage.findMany=({where})=>rows.get(where.productId).images.create;
 db.collectionProduct.upsert=({create})=>{
+  if(create.collectionId==='muhurtham-off-white-combinations'){
+    assert(rows.has(create.productId));
+    muhurtham.add(create.productId);
+    return;
+  }
   assert.equal(create.collectionId,create.productId.startsWith('tskanchi')?'vintage':'kanchipattu');
   assert(rows.has(create.productId));
   (create.collectionId==='vintage'?vintage:kanchi).add(create.productId);
@@ -54,8 +59,16 @@ for(let i=0;i<2;i++){
   await setupDatabase();
   assert.equal(setupState(),'ready');
   assert.equal(catalogueState(),'ready');
-  assert.equal(rows.size,259);
+  assert.equal(rows.size,285);
   assert.equal(collections.get('vintage').title,'Vintage Kanchipattu');
+  assert.equal(muhurtham.size,39);
+  const galleries=[...muhurtham].map(id=>rows.get(id).images.create);
+  assert.equal(galleries.filter(g=>g.length===4).length,4);
+  assert.equal(galleries.filter(g=>g.length===3).length,35);
+  const urls=galleries.flat().map(i=>i.url);
+  assert.equal(new Set(urls).size,121);
+  for(const url of urls) assert(fs.existsSync('../dist/public'+url),url);
+  assert.deepEqual(urls.filter(u=>u.startsWith('/muhurtham/')).sort(),fs.readdirSync('../dist/public/muhurtham').map(f=>'/muhurtham/'+f).sort());
   assert.equal(soft.size,20);
   const softPhotos=[...soft].flatMap(id=>{
     const images=rows.get(id).images.create;
@@ -104,7 +117,7 @@ for(let retry=0;retry<2;retry++){
   assert.equal(rose.colours.create.stock,2);
   assert.equal(rows.get(saved.id).price,390000);
   assert.equal(rows.get(saved.id).colours.create.stock,1);
-  assert.equal(rows.size,259);
+  assert.equal(rows.size,285);
 }
 console.log('Kanchipattu upgrade and retry passed');
 
@@ -131,7 +144,7 @@ assert.equal(vintageRow.title,'Vintage Kanchipattu');
 assert.equal(rows.get(original.id).price,420000);
 assert.equal(rows.get(original.id).colours.create.stock,2);
 assert.equal(vintage.size,64);
-assert.equal(rows.size,259);
+assert.equal(rows.size,285);
 console.log('Vintage rename, banner, gallery and stock preservation passed');
 
 // An existing homepage may have a custom selection and order.
@@ -149,7 +162,7 @@ for (let retry=0;retry<2;retry++) {
   assert.deepEqual(custom.data,{circleKeys:['vintage','meenakari','uppada-pattu'],heading:'Handpicked'});
   assert.equal(rows.get(savedU.id).price,440000);
   assert.equal(rows.get(savedU.id).colours.create.stock,3);
-  assert.equal(rows.size,259);
+  assert.equal(rows.size,285);
 }
 console.log('Uppada selection and retry passed');
 
@@ -163,5 +176,5 @@ await installSoftSilks(db);
 await installSoftSilks(db);
 assert.equal(rows.get(savedSoft.id).price,465000);
 assert.equal(rows.get(savedSoft.id).colours.create.stock,2);
-assert.equal(rows.size,259);
+assert.equal(rows.size,285);
 console.log('Soft Silks photo coverage, stock and retry passed');
