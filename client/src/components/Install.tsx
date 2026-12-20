@@ -1,67 +1,120 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { Download, Share, X } from 'lucide-react';
+import { isIOS, isStandalone } from '@/lib/device';
+import { useBoot } from '@/store';
+import { Wordmark } from './Ornaments';
+import './install.css';
+
 type Prompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 let offer: Prompt | null = null;
+let installed = false;
+let shown = false;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   offer = e as Prompt;
+  installed = false;
 });
-const standalone = () =>
-  matchMedia('(display-mode: standalone)').matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone;
+window.addEventListener('appinstalled', () => {
+  installed = true;
+  offer = null;
+  try { localStorage.setItem('ts-installed', '1'); } catch {}
+});
+
 export function Install() {
-  const [hidden, hide] = useState(!!standalone());
+  const store = useBoot(b => b.boot?.store);
+  const { pathname } = useLocation();
+  const [app, setApp] = useState(() => installed || isStandalone());
+  const [help, setHelp] = useState(false);
+  const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const apple = isIOS();
+  const android = /Android/i.test(navigator.userAgent);
+  const message = store?.welcomeText?.trim();
+  const title = store?.welcomeTitle?.trim();
+  const enabled = store?.installPrompt !== false;
+  const welcome = !!store?.welcomeEnabled && !!(message || title);
+
   useEffect(() => {
     const done = () => {
-      offer = null;
-      hide(true);
+      dialog.current?.close();
+      setApp(true);
     };
     window.addEventListener('appinstalled', done);
     return () => window.removeEventListener('appinstalled', done);
   }, []);
-  if (hidden) return null;
-  const apple =
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  async function install() {
-    if (offer) {
-      const current = offer;
-      offer = null;
-      try {
-        await current.prompt();
-        if ((await current.userChoice).outcome === 'accepted') hide(true);
-        return;
-      } catch {}
-    }
+
+  useEffect(() => {
+    const box = dialog.current;
+    if (!box || !store || shown || !/^\/(?:$|shop\/?$|collections(?:\/|$)|products\/)/.test(pathname)) return;
+    const mobile = apple || android;
+    if (!welcome && (app || !enabled || !mobile)) return;
+    const key = 'ts-welcome-' + (app ? 'app' : 'web');
+    try {
+      if (sessionStorage.getItem(key)) return;
+      if (!app && !offer && !welcome && localStorage.getItem('ts-installed')) return;
+    } catch {}
+    const timer = window.setTimeout(() => {
+      if (shown || document.hidden || document.querySelector('dialog[open], [aria-modal="true"], input:focus, textarea:focus')) return;
+      if (!box.isConnected || !box.showModal) return;
+      box.showModal();
+      shown = true;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    }, app ? 350 : 1250);
+    return () => window.clearTimeout(timer);
+  }, [store, pathname, app, enabled, welcome, apple, android]);
+
+  function open() {
+    shown = true;
+    setHelp(false);
     dialog.current?.showModal();
   }
-  return (
-    <>
-      <button
-        type="button"
-        className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm"
-        onClick={install}
-      >
-        <Download size={16} />
-        Install Tarun Silks
-      </button>
-      <dialog
-        ref={dialog}
-        className="m-auto w-[min(90vw,390px)] rounded-2xl bg-white p-6 text-left text-[#30141a] backdrop:bg-black/45"
-        aria-label="Install Tarun Silks"
-      >
-        <img src="/icons/icon-192.png" className="mb-3 h-14 w-14 rounded-xl" alt="" />
-        <h2 className="font-serif text-3xl">Add to Home Screen</h2>
-        <div className="my-4 text-base leading-7">
-          {apple
-            ? 'Open this site in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.'
-            : 'Open this site in Chrome. From the browser menu choose Install app or Add to Home screen, then confirm. If unavailable, check whether the app is already installed.'}
-        </div>
-        <form method="dialog">
-          <button className="btn-primary w-full">Close</button>
-        </form>
-      </dialog>
-    </>
-  );
+  async function install() {
+    const current = offer;
+    if (!current) return setHelp(true);
+    offer = null;
+    setBusy(true);
+    try {
+      await current.prompt();
+      const { outcome } = await current.userChoice;
+      dialog.current?.close();
+      if (outcome === 'accepted') setApp(true);
+    } catch {
+      setHelp(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const canInstall = !app && enabled;
+  if (!canInstall && !welcome) return null;
+  return <>
+    {canInstall && <button type="button" className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm" onClick={open}>
+      <Download size={16} /> Install Tarun Silks
+    </button>}
+    {createPortal(<dialog ref={dialog} className="ts-invite" aria-labelledby="ts-invite-title"
+      onClose={() => setHelp(false)} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <div className="ts-invite-body">
+        <button className="ts-invite-close" aria-label="Close" onClick={() => dialog.current?.close()}><X size={19}/></button>
+        <div className="ts-seal"><Wordmark logoUrl={store?.logoUrl}/></div>
+        <h2 id="ts-invite-title">{welcome && title || (canInstall ? 'Install Tarun Silks' : 'Welcome to Tarun Silks')}</h2>
+        {welcome && message && <p>{message}</p>}
+        {canInstall && <>
+          {apple ? <ol>
+            <li>Open this page in Safari and tap <Share size={16} className="inline"/> <b>Share</b>.</li>
+            <li>Choose <b>Add to Home Screen</b>.</li>
+            <li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
+          </ol> : help ? <p role="status">{android
+            ? 'Open this page in Chrome. Tap ⋮, choose Add to Home screen, then Install. If Install is unavailable, you can create a shortcut or check your apps.'
+            : 'Open this page in Chrome or Edge and look for the install icon in the address bar or the browser menu.'}</p> : <>
+            {!(welcome && message) && <p>Keep your favourite sarees and orders just a tap away.</p>}
+            <button className="ts-install-action" disabled={busy} onClick={install}><Download size={18}/> {busy ? 'Installing…' : 'Install app'}</button>
+          </>}
+        </>}
+        <button className={canInstall && !apple && !help ? 'ts-later' : 'ts-install-action'} onClick={() => dialog.current?.close()}>
+          {canInstall && !apple && !help ? 'Not now' : 'Continue shopping'}
+        </button>
+      </div>
+    </dialog>, document.body)}
+  </>;
 }

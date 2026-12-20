@@ -99,6 +99,10 @@ export type Boot = {
     address: string;
     mapUrl: string;
     logoUrl: string;
+    installPrompt?: boolean;
+    welcomeEnabled?: boolean;
+    welcomeTitle?: string;
+    welcomeText?: string;
     announcement: string;
     announcementVisible: boolean;
     gaId: string;

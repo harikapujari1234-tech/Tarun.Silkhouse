@@ -1351,7 +1351,7 @@ function Announcement() {
   if (!s) return <Spinner />;
   return (
     <div className="max-w-2xl">
-      <PageHead title="Announcement bar" />
+      <PageHead title="Announcements & app welcome" />
       <Box>
         <Field label="Text">
           <input
@@ -1367,10 +1367,31 @@ function Announcement() {
             onChange={(v) => setS({ ...s, store: { ...s.store, announcementVisible: v } })}
           />
         </div>
+        <div className="mt-6 grid gap-4 border-t pt-5">
+          <h2 className="font-serif text-2xl">App welcome</h2>
+          <Toggle label="Offer app installation on mobile" checked={s.store.installPrompt !== false}
+            onChange={v => setS({ ...s, store: { ...s.store, installPrompt: v } })} />
+          <Toggle label="Show a welcome message on the website and installed app" checked={!!s.store.welcomeEnabled}
+            onChange={v => setS({ ...s, store: { ...s.store, welcomeEnabled: v } })} />
+          <p className="text-sm text-muted">Appears once per shopping session. The installed app skips installation instructions.</p>
+          <Field label="Welcome heading">
+            <input className="field" maxLength={70} placeholder="Welcome to Tarun Silks" value={String(s.store.welcomeTitle || '')}
+              onChange={e => setS({ ...s, store: { ...s.store, welcomeTitle: e.target.value } })} />
+          </Field>
+          <Field label="Message (up to 400 characters)">
+            <textarea className="field" rows={4} maxLength={400} placeholder="Tell shoppers about new arrivals or a special offer" value={String(s.store.welcomeText || '')}
+              onChange={e => setS({ ...s, store: { ...s.store, welcomeText: e.target.value } })} />
+          </Field>
+        </div>
         <button
           className="btn-primary mt-4 min-h-[42px] px-5"
           onClick={async () => {
-            await put('/admin/settings/store', s.store);
+            if (s.store.welcomeEnabled && !String(s.store.welcomeTitle || '').trim() && !String(s.store.welcomeText || '').trim()) {
+              toast('Enter a welcome heading or message');
+              return;
+            }
+            try { await put('/admin/settings/store', s.store); }
+            catch { toast('Could not save. Please retry.'); return; }
             toast('Announcement updated');
             void reloadBoot();
           }}

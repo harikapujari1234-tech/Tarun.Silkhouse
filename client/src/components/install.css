@@ -1,0 +1,19 @@
+dialog.ts-invite{margin:auto;width:min(92vw,398px);max-height:88dvh;padding:0;border:1px solid #d6b779;border-radius:24px;background:#fffaf1;color:#38161d;box-shadow:0 22px 80px #23000c42;overscroll-behavior:contain}
+.ts-invite::backdrop{background:#21091094}
+.ts-invite-body{position:relative;padding:26px 24px 20px;text-align:center;overflow-wrap:anywhere;background:radial-gradient(ellipse at top,#f4dfb883,transparent 50%)}
+.ts-invite-close{position:absolute;top:6px;right:7px;display:grid;place-items:center;width:44px;height:44px}
+.ts-invite h2{font:normal 30px/1.12 Georgia,serif;color:#6a1726;margin:18px 0 12px}
+.ts-invite p,.ts-invite ol{font-size:15px;line-height:1.55;white-space:pre-line;margin:12px 0}
+.ts-invite ol{list-style:decimal;text-align:left;padding-left:22px}
+.ts-invite li{padding:4px}
+.ts-invite li::marker{color:#8c5322;font-weight:600}
+.ts-seal{position:relative;display:grid;place-items:center;overflow:hidden;margin:auto;width:90px;height:90px;border-radius:50%;background:white;border:1px solid #c29042;outline:1px solid #dab873;outline-offset:4px}
+.ts-seal img{max-width:78%;object-fit:contain}
+.ts-install-action{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;border-radius:30px;background:#70192d;color:white;min-height:48px;margin-top:20px;font-weight:600}
+.ts-later{min-height:44px;padding:0 18px;color:#663d40}
+@media(prefers-reduced-motion:no-preference){
+ .ts-invite[open] .ts-seal{animation:ts-bloom 900ms ease-out both}
+ .ts-invite[open] .ts-seal:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffdf94a6 50%,transparent 70%);animation:ts-light 1.6s .45s ease-in-out both}
+}
+@keyframes ts-bloom{from{transform:translateY(8px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes ts-light{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
