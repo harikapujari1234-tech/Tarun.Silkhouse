@@ -1,6 +1,6 @@
 /**
  * Generates favicon, PWA icons, the hero poster (fallback for the WebGL silk) and the default
- * share image from the placeholder logo mark. Re-run after you change the logo:
+ * share image from the Tarun Silkhouse logo. Re-run after you change the logo:
  *   node scripts/make-assets.mjs
  */
 import fs from 'node:fs';
@@ -12,26 +12,20 @@ const sharp = require('sharp');
 const out = path.resolve('client/public');
 fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 
-const mark = (stroke, w = 1.6) =>
-  `<g fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">
-     <path d="M6 54V22C6 11 14 4 24 4C34 4 42 11 42 22V54"/><path d="M14 20H34M24 20V46"/><path d="M18 46C18 50 30 50 30 46"/></g>`;
-
-const icon = (size, pad, bg = '#6B1F2A', fg = '#E6C27A') => {
-  const inner = size - pad * 2;
-  const scale = inner / 56;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <rect width="${size}" height="${size}" fill="${bg}"/>
-    <g transform="translate(${(size - 48 * scale) / 2} ${pad}) scale(${scale})">${mark(fg, 2.2)}</g></svg>`;
-};
-
-fs.writeFileSync(
-  path.join(out, 'favicon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#6B1F2A"/><g transform="translate(14 6) scale(.75)">${mark('#E6C27A', 3)}</g></svg>`,
-);
-await sharp(Buffer.from(icon(192, 30))).png().toFile(path.join(out, 'icons/icon-192.png'));
-await sharp(Buffer.from(icon(512, 80))).png().toFile(path.join(out, 'icons/icon-512.png'));
-await sharp(Buffer.from(icon(512, 130))).png().toFile(path.join(out, 'icons/maskable-512.png'));
-await sharp(Buffer.from(icon(180, 28))).png().toFile(path.join(out, 'icons/apple-touch-icon.png'));
+// Use the monogram for small browser and install icons.
+const source = path.join(out, 'tarun-silkhouse.webp');
+const monogram = await sharp(source).extract({left:450,top:505,width:386,height:386}).png().toBuffer();
+const favicon = await sharp(monogram).resize(96).png().toBuffer();
+fs.writeFileSync(path.join(out,'favicon.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image width="96" height="96" href="data:image/png;base64,${favicon.toString('base64')}"/></svg>`);
+for (const [name,size,pad] of [['icon-192',192,6],['icon-512',512,16],['maskable-512',512,102],['apple-touch-icon',180,12]]) {
+  await sharp(monogram).resize(size-2*pad).extend({top:pad,bottom:pad,left:pad,right:pad,background:'white'})
+    .png().toFile(path.join(out,'icons',name+'.png'));
+}
+const lockup = await sharp(source).extract({left:398,top:499,width:490,height:560}).png().toBuffer();
+await sharp({create:{width:1200,height:630,channels:3,background:'white'}})
+  .composite([{input:lockup,gravity:'centre'}]).jpeg({quality:92}).toFile(path.join(out,'og-default.jpg'));
+if (process.argv.includes('--brand-only')) process.exit(0);
 
 // Hero poster: rippling maroon silk with a zari band — shown instantly and on devices that skip WebGL.
 const W = 1920, H = 1080;
@@ -58,12 +52,4 @@ const poster = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H
 </svg>`;
 await sharp(Buffer.from(poster)).jpeg({ quality: 78, mozjpeg: true }).toFile(path.join(out, 'hero-poster.jpg'));
 
-const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
-  <rect width="1200" height="630" fill="#FBF7F0"/>
-  <rect x="0" y="560" width="1200" height="70" fill="#6B1F2A"/>
-  <g transform="translate(560 120) scale(1.7)">${mark('#6B1F2A', 1.6)}</g>
-  <text x="600" y="330" font-family="Georgia, serif" font-size="64" letter-spacing="14" text-anchor="middle" fill="#1B1612">TARUN SILKS</text>
-  <text x="600" y="400" font-family="Georgia, serif" font-style="italic" font-size="40" text-anchor="middle" fill="#B8893B">Six yards of poetry</text>
-</svg>`;
-await sharp(Buffer.from(og)).jpeg({ quality: 85 }).toFile(path.join(out, 'og-default.jpg'));
 console.log('Assets written to client/public');

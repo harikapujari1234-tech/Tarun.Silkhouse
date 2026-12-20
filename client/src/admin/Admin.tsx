@@ -317,7 +317,7 @@ export default function Admin() {
       <aside className={`fixed left-0 top-0 z-50 h-full w-64 overflow-y-auto shrink-0 border-r border-line bg-paper transition-transform md:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-16 items-center px-5">
           <Link to="/admin">
-            <Wordmark className="scale-90" />
+            <Wordmark className="scale-90 rounded bg-white" />
           </Link>
         </div>
         <nav className="space-y-0.5 px-3 pb-6" onClick={() => setMenu(false)}>

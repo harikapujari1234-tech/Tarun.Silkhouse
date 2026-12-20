@@ -25,7 +25,8 @@ import type { Card } from '@/lib/types';
 import { Framed } from '@/components/ui';
 import './boutique.css';
 import { SilkEditorial } from './SilkEditorial';
-import { Crest, StoreSearch, ExploreSarees, Community } from './WeaveStore';
+import { Wordmark } from '@/components/Ornaments';
+import { StoreSearch, ExploreSarees, Community } from './WeaveStore';
 import './weave-store.css';
 
 const occasions = ['office', 'everyday', 'festive', 'party', 'wedding'];
@@ -38,15 +39,7 @@ function Logo() {
   const s = useStore();
   return (
     <Link className="signature" to="/" aria-label={s.storeName + ' home'}>
-      {s.logoUrl ? (
-        <img src={s.logoUrl} alt={s.storeName} />
-      ) : s.storeName === 'Tarun Silks' ? (
-        <>
-          <Crest/>Tarun<small>SILKS</small>
-        </>
-      ) : (
-        s.storeName
-      )}
+      <Wordmark logoUrl={s.logoUrl} className="house-logo" />
     </Link>
   );
 }

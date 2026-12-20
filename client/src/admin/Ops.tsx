@@ -896,7 +896,7 @@ function SettingsPage() {
             {field('whatsapp', 'WhatsApp number', 'With country code, digits only: 919876543210')}
             {field('instagram', 'Instagram handle')}
             {field('gstin', 'GSTIN')}
-            {field('logoUrl', 'Logo image URL', 'Upload below, then it replaces the text logo')}
+            {field('logoUrl', 'Logo image URL', 'Upload below, to override the default gold logo')}
           </div>
           <div className="mt-3">{field('address', 'Store address')}</div>
           <div className="mt-3">{field('mapUrl', 'Google Maps link for the store')}</div>

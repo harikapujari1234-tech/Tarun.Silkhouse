@@ -8,9 +8,9 @@
 .ts-head .mast .actions b{position:static;background:#121212;font:12px/23px Arial;min-width:23px}
 .ts-head .mast #bag-icon{gap:6px}
 .ts-head .mast .store-currency{margin-right:14px}
-.ts-head .signature,.ts-head .signature:hover,.ts-foot .brand .signature{font:600 39px/.89 'Cormorant Garamond',Georgia,serif;color:#af812e;letter-spacing:-.035em;text-transform:uppercase;text-align:center}
-.ts .signature svg.ts-crest{display:block;width:96px;height:46px;margin:auto;stroke-width:1}
-.ts-head .signature small,.ts-foot .brand .signature small{font:500 9px/1 'DM Sans',sans-serif;letter-spacing:.62em;margin:6px 0 0 5px}
+.ts .signature{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.ts-head .signature .house-logo{height:clamp(106px,10.6vw,148px);width:auto}
+.ts-foot .brand .signature .house-logo{height:142px;width:auto}
 .store-search{width:min(800px,76%);position:relative;margin:0 auto;background:#fffcf7;border-radius:40px;border:1px solid #c9a757;box-shadow:0 1px 8px #7650130a;display:flex;align-items:center;padding:0 10px 0 23px;height:52px}
 .store-search input{width:100%;border:0;outline:none;background:transparent;color:#29201a;font-size:15px;letter-spacing:.025em}
 .store-search:focus-within{outline:2px solid #d7be8588}
@@ -82,8 +82,7 @@
   .ts-head .mast.ts-width{height:96px}
   .ts-head .mast nav.expanded{top:96px;max-height:65dvh}
   .ts-head .mast .hamb{justify-self:start}
-  .ts-head .signature{font-size:29px}
-  .ts-head .signature svg.ts-crest{width:72px;height:34px}
+  .ts-head .signature .house-logo{height:84px}
   .ts-head .mast .actions{gap:9px}
   .ts-head .mast .actions svg{width:18px;height:18px}
   .store-search{width:94%;height:44px}

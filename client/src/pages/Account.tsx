@@ -48,7 +48,7 @@ export function SignIn() {
   const noFirebase = !boot?.firebase;
   return (
     <div className="page-x flex min-h-[70vh] max-w-md flex-col justify-center py-16">
-      <Wordmark className="mx-auto mb-10" />
+      <Wordmark className="mx-auto mb-7 h-32 w-28 rounded-lg bg-white" />
       <h1 className="text-center font-serif text-d-3">Welcome back</h1>
       <p className="mt-2 text-center text-muted">Sign in to track orders, save addresses and keep your wishlist on every device.</p>
 

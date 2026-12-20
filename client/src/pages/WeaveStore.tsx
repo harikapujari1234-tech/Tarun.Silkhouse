@@ -7,18 +7,6 @@ import { useCollectionLinks } from './CollectionGuide';
 import { cached } from '@/lib/api';
 import { useBoot } from '@/store';
 
-export function Crest(){
-  return <svg className="ts-crest" viewBox="0 0 124 56" fill="none" stroke="currentColor" aria-hidden="true">
-    {[1,-1].map(sign=><g key={sign} transform={sign===1?'':'translate(124) scale(-1 1)'}>
-      <path strokeWidth="2" d="M57 51C5 57 6 4 37 5C52 5 55 20 45 23C35 25 34 13 42 15M57 51C54 26 28 41 30 19"/>
-      {Array.from({length:10},(_,i)=><path key={i} transform={`rotate(${i*19-34} 39 26)`} d="M39 6Q29 0 39 -2Q48 0 39 6" fill="currentColor"/>)}
-      <path d="M53 49C29 47 27 33 37 33Q50 33 53 49M53 45Q50 21 55 22L60 25L55 26Q53 31 57 48" fill="currentColor"/>
-      <path stroke="#fff" d="M34 37q10 0 15 9M37 40l2-3m1 6 3-4m-1 6 4-3"/>
-    </g>)}
-    <path d="M62 4l4 10-4 7-4-7zM62 33l3 6-3 9-3-9z" fill="currentColor"/>
-  </svg>
-}
-
 export function StoreSearch(){
   const [q,setQ]=useState(''),[active,setActive]=useState(false);
   const nav=useNavigate();

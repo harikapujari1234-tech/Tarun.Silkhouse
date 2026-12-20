@@ -90,24 +90,14 @@ export function Peacock({ tone = 'currentColor', className = '', ...p }: P) {
 }
 
 /** Logo mark: a thread loop forming a stylised "T" inside a temple arch. */
-export function LogoMark({ className = '', tone = 'currentColor' }: { className?: string; tone?: string }) {
-  return (
-    <svg viewBox="0 0 48 56" className={className} fill="none" stroke={tone} strokeWidth="1.6" aria-hidden>
-      <path d="M6 54V22C6 11 14 4 24 4C34 4 42 11 42 22V54" />
-      <path d="M14 20H34M24 20V46" />
-      <path d="M18 46C18 50 30 50 30 46" />
-    </svg>
-  );
-}
-
-/** Text wordmark placeholder — swap for the real logo in Admin → Settings → Logo URL. */
+/** Frame the supplied artwork without its outer white margins. */
 export function Wordmark({ className = '', logoUrl }: { className?: string; logoUrl?: string }) {
-  if (logoUrl) return <img src={logoUrl} alt="Tarun Silks" className={className} style={{ height: 32, width: 'auto' }} />;
+  if (logoUrl) return <img src={logoUrl} alt="Tarun Silkhouse" className={className} style={{ height: 48, width: 'auto' }} />;
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <LogoMark className="h-6 w-5 text-maroon dark:text-gold md:h-7 md:w-6" />
-      <span className="whitespace-nowrap font-serif text-[17px] leading-none tracking-[0.12em] md:text-[22px] md:tracking-[0.18em]">TARUN&nbsp;SILKS</span>
-    </span>
+    <svg role="img" aria-label="Tarun Silkhouse" viewBox="398 499 490 560" width="56" height="64"
+      className={'block '+className} style={{overflow:'hidden'}}>
+      <image href="/tarun-silkhouse.webp" width="1284" height="1600" />
+    </svg>
   );
 }
 
