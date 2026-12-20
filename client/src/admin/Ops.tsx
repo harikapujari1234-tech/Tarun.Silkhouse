@@ -1373,7 +1373,7 @@ function Announcement() {
             onChange={v => setS({ ...s, store: { ...s.store, installPrompt: v } })} />
           <Toggle label="Show a welcome message on the website and installed app" checked={!!s.store.welcomeEnabled}
             onChange={v => setS({ ...s, store: { ...s.store, welcomeEnabled: v } })} />
-          <p className="text-sm text-muted">Appears once per shopping session. The installed app skips installation instructions.</p>
+          <p className="text-sm text-muted">Appears on the opening screen each time the store starts on mobile. Installed apps skip the install offer.</p>
           <Field label="Welcome heading">
             <input className="field" maxLength={70} placeholder="Welcome to Tarun Silks" value={String(s.store.welcomeTitle || '')}
               onChange={e => setS({ ...s, store: { ...s.store, welcomeTitle: e.target.value } })} />

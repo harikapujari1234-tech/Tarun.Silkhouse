@@ -6,3 +6,13 @@
     if (dark) document.documentElement.classList.add('dark');
   } catch (e) {}
 })();
+
+// Mark only fresh mobile storefront launches, before React or the catalogue loads.
+(function () {
+  if (!/^\/(?:$|shop\/?$|collections(?:\/|$)|products\/)/.test(location.pathname)) return;
+  var app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!app && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+      !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  document.documentElement.dataset.launch = app ? 'app' : 'mobile';
+  setTimeout(function () { document.getElementById('ts-start')?.remove(); }, 8000);
+})();

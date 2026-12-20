@@ -1,6 +1,6 @@
 import { useState as ReactUseState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { RouteScrollReset } from '@/components/Motion';
 import { BagDrawer, ConsentBanner, SearchOverlay, UpdatePrompt } from '@/components/Overlays';
@@ -103,6 +103,18 @@ function Storefront() {
 
 export default function App() {
   const { boot, error, load } = useBoot();
+  useLayoutEffect(() => {
+    const splash = document.getElementById('ts-start');
+    if (!splash || (!boot && !error)) return;
+    const wait = document.documentElement.dataset.launch && !error && !boot?.store.maintenance
+      ? Math.max(0, 1250 - performance.now()) : 0;
+    if (!wait || document.querySelector('dialog.ts-invite[open]')) {
+      splash.remove();
+      return;
+    }
+    const timer = window.setTimeout(() => splash.remove(), wait);
+    return () => window.clearTimeout(timer);
+  }, [boot, error]);
   const location = useLocation();
 
   useEffect(() => {

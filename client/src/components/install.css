@@ -17,3 +17,7 @@ dialog.ts-invite{margin:auto;width:min(92vw,398px);max-height:88dvh;padding:0;bo
 }
 @keyframes ts-bloom{from{transform:translateY(8px) scale(.85);opacity:0}to{transform:none;opacity:1}}
 @keyframes ts-light{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+dialog.ts-invite.ts-opening[open]{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;display:flex;background:radial-gradient(ellipse at center,#fffefa,#fbf1df);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.ts-opening .ts-invite-body{width:min(100%,420px);margin:auto;background:none;padding:60px 28px 36px}
+.ts-opening .ts-seal{width:100px;height:100px;margin-bottom:26px}
+.ts-opening .ts-invite-close{top:0;right:12px}

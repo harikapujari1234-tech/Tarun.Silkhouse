@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Download, Share, X } from 'lucide-react';
@@ -45,25 +45,19 @@ export function Install() {
     return () => window.removeEventListener('appinstalled', done);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = dialog.current;
-    if (!box || !store || shown || !/^\/(?:$|shop\/?$|collections(?:\/|$)|products\/)/.test(pathname)) return;
-    const mobile = apple || android;
-    if (!welcome && (app || !enabled || !mobile)) return;
-    const key = 'ts-welcome-' + (app ? 'app' : 'web');
+    if (!box || !store || shown || !document.documentElement.dataset.launch) return;
+    if (!/^\/(?:$|shop\/?$|collections(?:\/|$)|products\/)/.test(pathname)) return;
+    if (!welcome && (app || !enabled)) return;
     try {
-      if (sessionStorage.getItem(key)) return;
       if (!app && !offer && !welcome && localStorage.getItem('ts-installed')) return;
     } catch {}
-    const timer = window.setTimeout(() => {
-      if (shown || document.hidden || document.querySelector('dialog[open], [aria-modal="true"], input:focus, textarea:focus')) return;
-      if (!box.isConnected || !box.showModal) return;
-      box.showModal();
-      shown = true;
-      try { sessionStorage.setItem(key, '1'); } catch {}
-    }, app ? 350 : 1250);
-    return () => window.clearTimeout(timer);
-  }, [store, pathname, app, enabled, welcome, apple, android]);
+    if (!box.isConnected || !box.showModal || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    box.classList.add('ts-opening');
+    box.showModal();
+    shown = true;
+  }, [store, pathname, app, enabled, welcome]);
 
   function open() {
     shown = true;
@@ -93,7 +87,7 @@ export function Install() {
       <Download size={16} /> Install Tarun Silks
     </button>}
     {createPortal(<dialog ref={dialog} className="ts-invite" aria-labelledby="ts-invite-title"
-      onClose={() => setHelp(false)} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      onClose={() => { dialog.current?.classList.remove('ts-opening'); setHelp(false); }} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <div className="ts-invite-body">
         <button className="ts-invite-close" aria-label="Close" onClick={() => dialog.current?.close()}><X size={19}/></button>
         <div className="ts-seal"><Wordmark logoUrl={store?.logoUrl}/></div>

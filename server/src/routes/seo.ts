@@ -153,7 +153,10 @@ export function htmlHandler(publicDir: string) {
       noindex ? '<meta name="robots" content="noindex">' : '',
       ...meta.jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`),
     ].join('\n    ');
-    const html = template.replace(/<title>[\s\S]*?<\/title>/, '').replace('<!--app-head-->', head);
+    const greeting = await getSettings().then(s => s.store.welcomeEnabled ? s.store : null).catch(() => null);
+    const html = template.replace(/<title>[\s\S]*?<\/title>/, '').replace('<!--app-head-->', () => head)
+      .replace('<!--welcome-title-->Tarun Silk House', () => xml(greeting?.welcomeTitle || 'Tarun Silk House'))
+      .replace('<!--welcome-message-->', () => xml(greeting?.welcomeText || ''));
     res.set('Cache-Control', 'no-cache');
     res.type('html').send(html);
   });
