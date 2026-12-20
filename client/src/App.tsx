@@ -111,7 +111,6 @@ export default function App() {
       if (!active) return;
       active = false;
       splash?.remove();
-      window.dispatchEvent(new Event('ts-launch-ready'));
     }
     const motion = document.documentElement.dataset.launch && !error && !boot?.store.maintenance
       && !matchMedia('(prefers-reduced-motion: reduce)').matches;

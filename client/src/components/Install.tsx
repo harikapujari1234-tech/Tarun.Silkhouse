@@ -1,6 +1,5 @@
-import { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
 import { Download, Share, X } from 'lucide-react';
 import { isIOS, isStandalone } from '@/lib/device';
 import { useBoot } from '@/store';
@@ -10,7 +9,6 @@ import './install.css';
 type Prompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 let offer: Prompt | null = null;
 let installed = false;
-let shown = false;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   offer = e as Prompt;
@@ -19,12 +17,10 @@ window.addEventListener('beforeinstallprompt', (e) => {
 window.addEventListener('appinstalled', () => {
   installed = true;
   offer = null;
-  try { localStorage.setItem('ts-installed', '1'); } catch {}
 });
 
 export function Install() {
   const store = useBoot(b => b.boot?.store);
-  const { pathname } = useLocation();
   const [app, setApp] = useState(() => installed || isStandalone());
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,27 +41,8 @@ export function Install() {
     return () => window.removeEventListener('appinstalled', done);
   }, []);
 
-  useLayoutEffect(() => {
-    const box = dialog.current;
-    if (!box || !store || shown || !document.documentElement.dataset.launch) return;
-    if (!/^\/(?:$|shop\/?$|collections(?:\/|$)|products\/)/.test(pathname)) return;
-    if (!welcome && (app || !enabled)) return;
-    try {
-      if (!app && !offer && !welcome && localStorage.getItem('ts-installed')) return;
-    } catch {}
-    const present = () => {
-      if (shown || !box.isConnected || !box.showModal || document.querySelector('dialog[open], [aria-modal="true"]')) return;
-      box.classList.add('ts-opening');
-      box.showModal();
-      shown = true;
-    };
-    if (!document.getElementById('ts-start')) return present();
-    window.addEventListener('ts-launch-ready', present, { once: true });
-    return () => window.removeEventListener('ts-launch-ready', present);
-  }, [store, pathname, app, enabled, welcome]);
 
   function open() {
-    shown = true;
     setHelp(false);
     dialog.current?.showModal();
   }
@@ -86,13 +63,13 @@ export function Install() {
     }
   }
   const canInstall = !app && enabled;
-  if (!canInstall && !welcome) return null;
+  if (!canInstall) return null;
   return <>
     {canInstall && <button type="button" className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm" onClick={open}>
       <Download size={16} /> Install Tarun Silks
     </button>}
     {createPortal(<dialog ref={dialog} className="ts-invite" aria-labelledby="ts-invite-title"
-      onClose={() => { dialog.current?.classList.remove('ts-opening'); setHelp(false); }} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      onClose={() => { setHelp(false); }} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <div className="ts-invite-body">
         <button className="ts-invite-close" aria-label="Close" onClick={() => dialog.current?.close()}><X size={19}/></button>
         <div className="ts-seal"><Wordmark logoUrl={store?.logoUrl}/></div>
@@ -111,7 +88,7 @@ export function Install() {
           </>}
         </>}
         <button className={canInstall && !apple && !help ? 'ts-later' : 'ts-install-action'} onClick={() => dialog.current?.close()}>
-          {canInstall && !apple && !help ? 'Not now' : 'Continue shopping'}
+          {canInstall && !apple && !help ? 'Not now' : 'Close'}
         </button>
       </div>
     </dialog>, document.body)}
