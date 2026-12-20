@@ -1,3 +1,4 @@
+import { installSoftSilks } from './soft-silks.ts';
 import { installUppada } from './uppada.ts';
 import { installVintage } from './vintage.ts';
 import { installKanchipattu } from './kanchipattu.ts';
@@ -101,6 +102,7 @@ export async function setupDatabase() {
     step = 'kanchipattu'; await installKanchipattu(prisma); bump();
     step = 'vintage'; await installVintage(prisma); bump();
     step = 'uppada'; await installUppada(prisma); bump();
+    step = 'soft-silks'; await installSoftSilks(prisma); bump();
     step = 'policies'; await installTerms();
     step = 'stock'; await initializeStock();
     setupError = undefined; state = 'ready';
