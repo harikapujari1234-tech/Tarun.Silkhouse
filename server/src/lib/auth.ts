@@ -41,7 +41,7 @@ if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE
 export const firebaseStatus = firebaseReady ? 'initialized'
   : env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY ? 'invalid' : 'missing';
 
-type Claims = { uid: string; email?: string; phone?: string; name?: string };
+type Claims = { uid: string; verified: boolean; email?: string; phone?: string; name?: string };
 
 /** Team admins added from Admin → Team (stored in Setting "team"), cached for 30 s. */
 let teamCache: { at: number; emails: string[] } | null = null;
@@ -60,12 +60,12 @@ async function verify(token: string): Promise<Claims | null> {
   if (devAuthBypass && token.startsWith('dev:')) {
     // Local testing only: "dev:someone@example.com". Disabled in production.
     const email = token.slice(4).toLowerCase();
-    return { uid: `dev-${email}`, email, name: email.split('@')[0] };
+    return { uid: `dev-${email}`, verified: true, email, name: email.split('@')[0] };
   }
   if (!firebaseReady) return null;
   try {
     const d = await getAuth().verifyIdToken(token, true);
-    return { uid: d.uid, email: d.email?.toLowerCase(), phone: d.phone_number, name: d.name as string | undefined };
+    return { uid: d.uid, verified: d.email_verified === true, email: d.email?.toLowerCase(), phone: d.phone_number, name: d.name as string | undefined };
   } catch {
     return null;
   }
@@ -79,7 +79,7 @@ export async function attachUser(req: Request, _res: Response, next: NextFunctio
   try {
     const claims = await verify(h.slice(7));
     if (!claims) return next();
-    const isAdmin = !!claims.email && (adminEmails.includes(claims.email) || (await teamEmails()).includes(claims.email));
+    const isAdmin = claims.verified && !!claims.email && (adminEmails.includes(claims.email) || (await teamEmails()).includes(claims.email));
     const user = await prisma.user.upsert({
       where: { firebaseUid: claims.uid },
       create: {

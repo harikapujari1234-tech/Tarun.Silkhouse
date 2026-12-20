@@ -1,4 +1,4 @@
-import { LogOut, Mail, Star, Trash2 } from 'lucide-react';
+import { LogOut, Eye, EyeOff, Star, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { Wordmark } from '@/components/Ornaments';
@@ -6,7 +6,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { Empty, Sheet, Spinner } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { prepareSignIn, devSignIn, resetPassword, signInEmail, signInGoogle, signOut } from '@/lib/auth';
-import { isIOS } from '@/lib/device';
+
 import { dateIN, inr, statusLabel } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
 import type { Address, Card, PublicOrder } from '@/lib/types';
@@ -21,7 +21,7 @@ export function SignIn() {
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const boot = useBoot((b) => b.boot);
-  const [mode, setMode] = useState<'choose' | 'email'>('choose');
+  const [showPassword, setShowPassword] = useState(false);
   const [create, setCreate] = useState(false);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -36,6 +36,7 @@ export function SignIn() {
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setErr(null);
+    setInfo(null);
     try {
       await fn();
     } catch (e) {
@@ -52,9 +53,9 @@ export function SignIn() {
 
   const noFirebase = !boot?.firebase;
   return (
-    <div className="page-x flex min-h-[70vh] max-w-md flex-col justify-center py-16">
-      <Wordmark className="mx-auto mb-7 h-32 w-28 rounded-lg bg-white" />
-      <h1 className="text-center font-serif text-d-3">Welcome back</h1>
+    <div className="page-x flex min-h-[70vh] max-w-md flex-col justify-center py-8">
+      <Wordmark className="mx-auto mb-4 h-20 w-20 rounded-lg bg-white" />
+      <h1 className="text-center font-serif text-d-3">{create ? 'Create account' : 'Welcome back'}</h1>
       <p className="mt-2 text-center text-muted">Sign in to track orders, save addresses and keep your wishlist on every device.</p>
 
       {boot?.devAuth && (
@@ -75,7 +76,7 @@ export function SignIn() {
 
       {noFirebase && !boot?.devAuth && <p className="mt-8 rounded-xl bg-blush p-4 text-[14px]">Sign-in is not configured yet. You can still check out as a guest and track orders with your phone number.</p>}
 
-      {!noFirebase && mode === 'choose' && (
+      {!noFirebase && (
         <div className="mt-8 space-y-3">
           <button className="btn-ghost w-full" disabled={busy} aria-busy={googleBusy} onClick={() => {
             setGoogleBusy(true);
@@ -89,44 +90,52 @@ export function SignIn() {
             </svg>
             {googleBusy ? 'Signing in with Google…' : 'Continue with Google'}
           </button>
-          <button className="btn-ghost w-full" onClick={() => setMode('email')}>
-            <Mail size={18} /> Continue with email
-          </button>
-          {isIOS() && <p className="pt-2 text-center text-[13px] text-muted">On iPhone, if Google sign-in does not open, use email instead.</p>}
+          <div className="flex items-center gap-3 py-1 text-sm text-muted">
+            <span className="flex-1 border-t border-line" />or use email<span className="flex-1 border-t border-line" />
+          </div>
         </div>
       )}
 
-      {mode === 'email' && (
+      {!noFirebase && (
         <form
-          className="mt-8 space-y-4"
+          className="mt-2 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => signInEmail(email, pw, create));
+            void run(() => signInEmail(email.trim(), pw, create));
           }}
         >
           <label className="block">
             <span className="label">Email</span>
-            <input className="field" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="field" type="email" name="email" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="block">
-            <span className="label">Password</span>
-            <input className="field" type="password" autoComplete={create ? 'new-password' : 'current-password'} required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} />
-          </label>
+          <div>
+            <label className="label" htmlFor="account-password">Password</label>
+            <div className="relative">
+              <input id="account-password" name="password" className="field" style={{paddingRight: 50}}
+                type={showPassword ? 'text' : 'password'} autoComplete={create ? 'new-password' : 'current-password'}
+                required minLength={create ? 6 : undefined} value={pw} onChange={e => setPw(e.target.value)} />
+              <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center" onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}
+              </button>
+            </div>
+          </div>
           <button className="btn-primary w-full" disabled={busy}>
-            {busy && <Spinner />} {create ? 'Create account' : 'Sign in'}
+            {busy && !googleBusy && <Spinner />} {create ? 'Create account' : 'Sign in'}
           </button>
           <div className="flex justify-between text-[14px]">
-            <button type="button" className="underline underline-offset-4" onClick={() => setCreate(!create)}>
+            <button type="button" className="underline underline-offset-4" disabled={busy} onClick={() => { setCreate(!create); setPw(''); setShowPassword(false); setInfo(null); setErr(null); }}>
               {create ? 'I already have an account' : 'Create an account'}
             </button>
             {!create && (
               <button
                 type="button"
-                className="text-muted underline underline-offset-4"
+                disabled={busy} className="text-muted underline underline-offset-4"
                 onClick={() =>
                   run(async () => {
-                    await resetPassword(email);
-                    setInfo('Password reset link sent — check your inbox.');
+                    if (!email.trim()) throw new Error('Enter your email address above first.');
+                    await resetPassword(email.trim());
+                    setInfo('If this email has an account, check your inbox for a password reset link.');
                   })
                 }
               >
@@ -134,13 +143,11 @@ export function SignIn() {
               </button>
             )}
           </div>
-          <button type="button" className="w-full text-[14px] text-muted" onClick={() => setMode('choose')}>
-            Other ways to sign in
-          </button>
+          {!create && <p className="text-sm text-muted">Used Google before? Enter the same email and choose Forgot password to set a store password.</p>}
         </form>
       )}
 
-      {info && <p className="mt-4 text-center text-[14px] text-sage">{info}</p>}
+      {info && <p role="status" className="mt-4 text-center text-[14px] text-sage">{info}</p>}
       {err && (
         <p className="mt-4 text-center text-[14px] text-danger" role="alert">
           {err}

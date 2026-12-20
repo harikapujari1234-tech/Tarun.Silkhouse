@@ -206,6 +206,8 @@ export async function signOut() {
 function friendly(e: unknown): Error {
   const code = (e as { code?: string }).code ?? '';
   const map: Record<string, string> = {
+    'auth/operation-not-allowed': 'This sign-in method is disabled. Please contact the store.',
+    'auth/invalid-email': 'Enter a valid email address.',
     'auth/invalid-credential': 'Email or password is incorrect.',
     'auth/wrong-password': 'Email or password is incorrect.',
     'auth/user-not-found': 'No account with this email — create one instead.',
