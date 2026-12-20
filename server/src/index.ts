@@ -1,3 +1,4 @@
+import { devices, broadcasts } from "./routes/push.ts";
 import {workspace} from './routes/admin/workspace.ts';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -99,6 +100,7 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api', attachUser);
+app.use('/api/push', limit(5, 30), devices);
 
 // Public GETs revalidate on every request and change ETag whenever admin saves (cache-busting on write).
 app.use('/api', (req, res, next) => {
@@ -115,7 +117,7 @@ app.use('/api', catalog);
 app.use('/api', checkout);
 app.use('/api', misc);
 app.use('/api/account', account);
-app.use('/api/admin', requireAdmin, workspace, adminOrders, adminCatalog, adminStore, adminSetup);
+app.use('/api/admin', requireAdmin, workspace, broadcasts, adminOrders, adminCatalog, adminStore, adminSetup);
 app.use('/api', (_req, res) => res.status(404).json({ error: { message: 'Not found', code: 'not_found' } }));
 
 // Uploaded images: immutable (every upload gets a new random folder), cache for a year.

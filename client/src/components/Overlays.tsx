@@ -286,7 +286,7 @@ export function ConsentBanner() {
   }, [s]);
   if (!show || !s) return null;
   return (
-    <div className="fixed bottom-[calc(var(--tabbar-h)+12px)] left-3 right-3 z-[70] mx-auto max-w-lg rounded-card border border-line bg-paper p-4 shadow-xl md:bottom-6">
+    <div data-cookie-choice className="fixed bottom-[calc(var(--tabbar-h)+12px)] left-3 right-3 z-[70] mx-auto max-w-lg rounded-card border border-line bg-paper p-4 shadow-xl md:bottom-6">
       <p className="text-[14px]">We use cookies to understand what you love and improve the store. You can say no — the shop works the same.</p>
       <div className="mt-3 flex gap-2">
         <button

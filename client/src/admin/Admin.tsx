@@ -34,6 +34,7 @@ import { Box, PageHead } from './kit';
 import { SetupChecklist } from './Setup';
 
 const ProductEdit = lazy(() => import('./ProductEdit'));
+const Notifications = lazy(() => import('./Notifications'));
 const Ops = lazy(() => import('./Ops'));
 
 const NAV: [string, string, typeof Home][] = [
@@ -50,6 +51,7 @@ const NAV: [string, string, typeof Home][] = [
   ['/admin/homepage', 'Homepage', Home],
   ['/admin/banners', 'Banner Management', ImageIcon],
   ['/admin/announcement', 'Announcement', Megaphone],
+  ['/admin/notifications', 'App notifications', Megaphone],
   ['/admin/pages', 'Pages', FileText],
   ['/admin/media', 'Media library', ImageIcon],
   ['/admin/team', 'Team', ShieldCheck],
@@ -258,6 +260,7 @@ export default function Admin() {
               <Route path="products" element={<Products />} />
               <Route path="products/new" element={<ProductEdit />} />
               <Route path="products/:id" element={<ProductEdit />} />
+              <Route path="notifications" element={<Notifications />} />
               <Route path="*" element={<Ops />} />
             </Routes>
           </Suspense>

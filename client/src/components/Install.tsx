@@ -1,3 +1,4 @@
+import { AppUpdates } from './AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Share, X } from 'lucide-react';
@@ -13,9 +14,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   offer = e as Prompt;
   installed = false;
+  try { localStorage.removeItem('ts-installed'); } catch {}
 });
 window.addEventListener('appinstalled', () => {
   installed = true;
+  try { localStorage.setItem('ts-installed', '1'); } catch {}
   offer = null;
 });
 
@@ -57,14 +60,21 @@ export function Install() {
       dialog.current?.close();
       if (outcome === 'accepted') setApp(true);
     } catch {
+      dialog.current?.showModal();
       setHelp(true);
     } finally {
       setBusy(false);
     }
   }
   const canInstall = !app && enabled;
-  if (!canInstall) return null;
+  const updates = <AppUpdates app={app} enabled={enabled} install={() => {
+    if (offer && !apple) void install();
+    else if (!apple) { setHelp(true); dialog.current?.showModal(); }
+    else open();
+  }} />;
+  if (!canInstall) return updates;
   return <>
+    {updates}
     {canInstall && <button type="button" className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm" onClick={open}>
       <Download size={16} /> Install Tarun Silks
     </button>}

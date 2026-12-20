@@ -113,7 +113,8 @@ export type Boot = {
   collections: { id?: string; handle: string; title: string; image: string | null; accent: string | null; isEditorial: boolean }[];
   categories: { slug: string; name: string; kind: string; image: string | null }[];
   home: HomeSection[];
-  firebase: { apiKey: string; authDomain?: string; projectId?: string; appId?: string } | null;
+  pushKey?: string;
+  firebase: { apiKey: string; authDomain?: string; projectId?: string; appId?: string; messagingSenderId?: string } | null;
   razorpayKeyId: string | null;
   devAuth: boolean;
 };

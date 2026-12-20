@@ -270,8 +270,9 @@ catalog.get(
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
       home: sections.map((s) => ({ id: s.id, type: s.type, title: s.title, data: s.data })),
       // Public web config (safe to expose). Lets you change Firebase/Razorpay keys without rebuilding.
+      pushKey: env.FIREBASE_VAPID_PUBLIC_KEY,
       firebase: firebaseStatus === 'initialized' && env.FIREBASE_WEB_API_KEY
-        ? { apiKey: env.FIREBASE_WEB_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, appId: env.FIREBASE_APP_ID }
+        ? { apiKey: env.FIREBASE_WEB_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, appId: env.FIREBASE_APP_ID, messagingSenderId: env.FIREBASE_MESSAGING_SENDER_ID }
         : null,
       razorpayKeyId: env.RAZORPAY_KEY_SECRET ? env.RAZORPAY_KEY_ID ?? null : null,
       devAuth: devAuthBypass,

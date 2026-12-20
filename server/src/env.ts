@@ -26,6 +26,8 @@ const schema = z.object({
   FIREBASE_WEB_API_KEY: z.string().optional(),
   FIREBASE_AUTH_DOMAIN: z.string().optional(),
   FIREBASE_APP_ID: z.string().optional(),
+  FIREBASE_MESSAGING_SENDER_ID: z.string().optional(),
+  FIREBASE_VAPID_PUBLIC_KEY: z.string().optional(),
   /** Local testing only. Ignored when NODE_ENV=production. */
   DEV_AUTH_BYPASS: bool,
 

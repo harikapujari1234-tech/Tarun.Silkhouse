@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { X, Download, Bell } from 'lucide-react';
+import { useAuth, useBoot } from '@/store';
+import { post } from '@/lib/api';
+import { isIOS } from '@/lib/device';
+
+const key = 'ts-alert-device';
+function saved(k: string) {
+  try { return localStorage.getItem(k) || ''; } catch { return ''; }
+}
+function save(k: string, value: string) {
+  try { localStorage.setItem(k, value); } catch {}
+}
+async function messaging() {
+  const b = useBoot.getState().boot!;
+  const [{ initializeApp }, sdk] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
+  if (!await sdk.isSupported()) throw Error('unsupported');
+  const reg = await navigator.serviceWorker.getRegistration('/');
+  if (!reg?.active) throw Error('worker');
+  return { sdk, client: sdk.getMessaging(initializeApp(b.firebase!)), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
+}
+async function register() {
+  const { sdk, client, options } = await messaging();
+  const token = await sdk.getToken(client, options);
+  const previous = saved(key);
+  await post('/push/subscribe', { token, platform: isIOS() ? 'iPhone or iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop' });
+  save(key, token);
+  if (previous && previous !== token) await post('/push/unsubscribe', { token: previous }).catch(() => {});
+}
+export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: boolean; install: () => void }) {
+  const { pathname } = useLocation();
+  const boot = useBoot(b => b.boot);
+  const ready = useAuth(a => a.ready);
+  const account = useAuth(a => a.user?.id);
+  const [subscribed, setSubscribed] = useState(!!saved(key));
+  const [visible, show] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const supported = !!(boot?.pushKey && boot.firebase?.messagingSenderId && boot.firebase.appId &&
+    'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
+  const snooze = app ? 'ts-alert-later' : 'ts-install-later';
+  const eligible = app ? supported && !subscribed && Notification.permission !== 'denied'
+    : enabled && (isIOS() || /Android/i.test(navigator.userAgent) || matchMedia('(pointer:fine)').matches) && !saved('ts-installed');
+  useEffect(() => {
+    if (!ready || !app || !supported || !saved(key)) return;
+    if (Notification.permission === 'granted') void register().catch(() => {});
+    else {
+      setSubscribed(false);
+      void post('/push/unsubscribe', { token: saved(key) }).then(() => save(key, '')).catch(() => {});
+    }
+  }, [ready, app, supported, account]);
+  useEffect(() => {
+    show(false);
+    if (!eligible || pathname !== '/' || Number(saved(snooze)) > Date.now()) return;
+    let timer: number;
+    const check = () => {
+      if (document.hidden || document.querySelector('#ts-start,dialog[open],[aria-modal="true"],[data-cookie-choice],input:focus,textarea:focus')) {
+        timer = window.setTimeout(check, 1200);
+      } else show(true);
+    };
+    timer = window.setTimeout(check, 1800);
+    return () => window.clearTimeout(timer);
+  }, [eligible, pathname, snooze]);
+  function dismiss() {
+    show(false);
+    save(snooze, String(Date.now() + 7 * 86400000));
+  }
+  async function toggle() {
+    setBusy(true);
+    setNote('');
+    try {
+      if (subscribed) {
+        await post('/push/unsubscribe', { token: saved(key) });
+        save(key, '');
+        setSubscribed(false);
+        dismiss();
+        setNote('Alerts are off on this device.');
+        await messaging().then(({ sdk, client }) => sdk.deleteToken(client)).catch(() => {});
+      } else {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          setNote('Alerts are off. Allow notifications in your device settings to enable them.');
+          return;
+        }
+        await register();
+        setSubscribed(true);
+        setNote('New arrivals and offers are on for this device.');
+        dismiss();
+      }
+    } catch { setNote('Could not update alerts. Check your connection and try again.'); }
+    finally { setBusy(false); }
+  }
+  const button = <button className="ts-update-action" disabled={busy} onClick={app ? toggle : () => { dismiss(); install(); }}>
+    {app ? <Bell size={16}/> : <Download size={16}/>}
+    {app ? busy ? 'Updating…' : subscribed ? 'Turn off alerts' : 'Enable alerts' : 'Install app'}
+  </button>;
+  return <>
+    {app && (supported || subscribed) && <div className="my-3">{button}<p role="status">{note}</p></div>}
+    {visible && (eligible || (app && note && !subscribed)) && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
+      <img width="52" height="52" src="/icons/icon-192.png" alt=""/>
+      <div><strong>{app ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
+        <p>{app ? 'Get alerts for new collections and offers. Signed-in devices are linked to your email. Turn alerts off in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers after installation.'}</p>
+        {note && <p role="status">{note}</p>}
+        <div className="flex flex-wrap items-center gap-2">{button}<button className="ts-later" onClick={dismiss}>Not now</button></div>
+      </div>
+      <button aria-label="Dismiss" className="ts-invite-close" onClick={dismiss}><X size={18}/></button>
+    </aside>, document.body)}
+  </>;
+}
