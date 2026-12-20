@@ -144,7 +144,13 @@ adminCatalog.get(
     );
     const rows = await prisma.product.findMany({
       where,
-      include: { collections: true, colours: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+      select: {
+        id: true, name: true, slug: true, fabric: true, price: true, mrp: true,
+        isActive: true, isPinned: true, sortOrder: true,
+        collections: { select: { collectionId: true } },
+        colours: { select: { id: true, colourName: true, hex: true, stock: true } },
+        images: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
+      },
       orderBy: [{ isPinned: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
     res.json({
@@ -548,7 +554,15 @@ const collectionInput = z.object({
 
 adminCatalog.get(
   '/collections',
-  ah(async (_req, res) => {
+  ah(async (req, res) => {
+    if (req.query.summary === '1') {
+      const items = await prisma.collection.findMany({
+        select: { id: true, title: true, isRuleBased: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+      res.json({ items });
+      return;
+    }
     const rows = await prisma.collection.findMany({
       orderBy: { sortOrder: 'asc' },
       include: {

@@ -53,13 +53,27 @@ export default function Inventory() {
     [qty, U] = useState(''),
     [percent, V] = useState('');
   const toast = useUI((s) => s.toast);
+  const [loaded, setLoaded] = useState(false);
+  const [collectionError, setCollectionError] = useState(false);
+  async function loadCollections() {
+    try {
+      const result = await get<{ items: Collection[] }>('/admin/collections?summary=1');
+      C(result.items);
+      setCollectionError(false);
+    } catch {
+      setCollectionError(true);
+    }
+  }
   async function load() {
-    const [a, b] = await Promise.all([
-      get<{ items: Row[] }>('/admin/products'),
-      get<{ items: Collection[] }>('/admin/collections'),
-    ]);
+    let a;
+    try {
+      a = await get<{ items: Row[] }>('/admin/products');
+    } catch (err) {
+      setLoaded(false);
+      throw new Error('Products could not be loaded. ' + (err as Error).message);
+    }
     R(a.items);
-    C(b.items);
+    setLoaded(true);
     I([]);
     D({});
     M('');
@@ -83,6 +97,7 @@ export default function Inventory() {
     }
   }
   useEffect(() => {
+    void loadCollections();
     void run(load);
   }, []);
   const list = rows.filter(
@@ -207,6 +222,15 @@ export default function Inventory() {
       await load();
     });
   }
+  if (!loaded) return (
+    <div className="inventory">
+      <PageHead title="Products" sub={error ? 'Inventory unavailable' : 'Loading inventory…'} />
+      {error && <div role="alert">
+        <p className="mb-3 text-danger">{error}</p>
+        <button className="btn-primary" disabled={busy} onClick={() => void run(load)}>Retry products</button>
+      </div>}
+    </div>
+  );
   return (
     <div className="inventory">
       <PageHead
@@ -225,6 +249,9 @@ export default function Inventory() {
           </Link>
         }
       />
+      {collectionError && <div role="alert" className="mb-3">
+        Collection filters unavailable. <button className="btn-ghost" onClick={() => void loadCollections()}>Retry collections</button>
+      </div>}
       <fieldset disabled={busy}>
         <div className="tools">
           <input
