@@ -16,3 +16,8 @@
   document.documentElement.dataset.launch = app ? 'app' : 'mobile';
   setTimeout(function () { document.getElementById('ts-start')?.remove(); }, 8000);
 })();
+
+// Let the first gold stroke paint without waiting for the external font CSS.
+document.addEventListener('load', function (event) {
+  if (event.target.id === 'ts-fonts') event.target.media = 'all';
+}, true);

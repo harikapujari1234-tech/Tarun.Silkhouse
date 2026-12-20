@@ -13,12 +13,12 @@
     <link rel="icon" href="/icons/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script src="/theme-init.js?v=launch2"></script>
+    <script src="/theme-init.js?v=launch3"></script>
     <style>
       #ts-start{display:none}
       html[data-launch] #ts-start{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#64192c;background:radial-gradient(ellipse at center,#fffefa,#fbf1df);padding:24px;font:normal 29px/1.18 Georgia,serif;overflow:auto}
       #ts-start svg{width:clamp(115px,18vh,162px);height:auto;flex:none;margin-bottom:22px;filter:drop-shadow(0 3px 2px #70350f29)}
-      #ts-start .pen{fill:none;stroke:white;stroke-linecap:round;stroke-dasharray:1 1}
+      #ts-start .pen{fill:none;stroke:white;stroke-linecap:round;stroke-dasharray:1 3;stroke-dashoffset:1.1;opacity:0}
       #ts-start span{max-width:360px;overflow-wrap:anywhere}
       #ts-start small{display:block;white-space:pre-line;overflow-wrap:anywhere;font:16px/1.5 system-ui,sans-serif;color:#583638;max-width:360px;margin-top:12px;max-height:32vh;overflow:auto}
       #ts-start:after{content:"";width:82px;height:1px;background:#b58841;margin:22px auto}
@@ -27,14 +27,15 @@
         #ts-start span,#ts-start small{animation:ts-letter .55s 1.62s both}
         #ts-start:after{animation:ts-rule .6s 1.75s ease-out both}
       }
-      @keyframes ts-ink{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+      @media(prefers-reduced-motion:reduce){#ts-start .pen{opacity:1;stroke-dashoffset:0}}
+      @keyframes ts-ink{0%{opacity:0;stroke-dashoffset:1.1}1%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}
       @keyframes ts-letter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
       @keyframes ts-rule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="stylesheet"
+      id="ts-fonts" rel="stylesheet" media="print"
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap"
     />
     <title>Tarun Silks — Six yards of poetry</title>
@@ -49,12 +50,12 @@
             <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
             <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
           </linearGradient>
-          <mask id="ts-crown"><path class="pen" pathLength="1" stroke-width="83" d="M18 118Q31 28 90 28H270Q329 28 342 118"/></mask>
-          <mask id="ts-post"><path class="pen" pathLength="1" stroke-width="64" style="--delay:.52s;--time:.82s" d="M180 0V387"/></mask>
-          <mask id="ts-base"><path class="pen" pathLength="1" stroke-width="49" style="--delay:1.17s;--time:.38s" d="M76 363H285"/></mask>
-          <mask id="ts-fold1"><path class="pen" pathLength="1" stroke-width="24" style="--delay:1s" d="M78 314C121 202 259 224 299 123"/></mask>
-          <mask id="ts-fold2"><path class="pen" pathLength="1" stroke-width="24" style="--delay:1.2s" d="M68 351C111 239 249 261 289 160"/></mask>
-          <mask id="ts-fold3"><path class="pen" pathLength="1" stroke-width="24" style="--delay:1.4s" d="M58 388C101 276 239 298 279 197"/></mask>
+          <mask id="ts-crown"><path class="pen" opacity="0" pathLength="1" stroke-width="83" d="M18 118Q31 28 90 28H270Q329 28 342 118"/></mask>
+          <mask id="ts-post"><path class="pen" opacity="0" pathLength="1" stroke-width="64" style="--delay:.52s;--time:.82s" d="M180 0V387"/></mask>
+          <mask id="ts-base"><path class="pen" opacity="0" pathLength="1" stroke-width="49" style="--delay:1.17s;--time:.38s" d="M76 363H285"/></mask>
+          <mask id="ts-fold1"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1s" d="M78 314C121 202 259 224 299 123"/></mask>
+          <mask id="ts-fold2"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1.2s" d="M68 351C111 239 249 261 289 160"/></mask>
+          <mask id="ts-fold3"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1.4s" d="M58 388C101 276 239 298 279 197"/></mask>
         </defs>
         <g fill="url(#ts-gold)" stroke="#a46c2c" stroke-width="1">
           <path mask="url(#ts-crown)" d="M16 100L26 13H334L344 100H327Q304 34 256 34H104Q56 34 33 100Z"/>
