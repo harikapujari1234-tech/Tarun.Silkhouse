@@ -31,7 +31,10 @@ export type Line = z.infer<typeof lineSchema>;
 export const quoteInputSchema = z.object({
   items: z.array(lineSchema).min(1).max(30),
   couponCode: z.string().trim().max(40).optional(),
-  pincode: z.string().regex(/^[1-9]\d{5}$/).optional(),
+  pincode: z
+    .string()
+    .regex(/^[1-9]\d{5}$/)
+    .optional(),
   paymentMethod: z.enum(['RAZORPAY', 'COD']).optional(),
   giftWrap: z.boolean().optional(),
 });
@@ -61,9 +64,9 @@ export type Quote = {
   codFee: number;
   giftWrap: number;
   total: number;
-  advance:number;
-  dueNow:number;
-  dueLater:number;
+  advance: number;
+  dueNow: number;
+  dueLater: number;
   coupon: { code: string; message: string } | null;
   couponError: string | null;
   cod: { available: boolean; reason?: string };
@@ -76,8 +79,12 @@ export type Quote = {
  * The single source of truth for money. Everything the browser shows is recomputed here
  * from the database — the client never sends prices.
  */
-export async function buildQuote(input: QuoteInput, opts: { userId?: string | null; strict?: boolean } = {}): Promise<Quote> {
+export async function buildQuote(
+  input: QuoteInput,
+  opts: { userId?: string | null; strict?: boolean } = {},
+): Promise<Quote> {
   const settings = await getSettings();
+  if (settings.store.maintenance && opts.strict) throw badRequest('Checkout is paused during maintenance.');
   const colourIds = [...new Set(input.items.map((i) => i.colourId))];
   const colours = await prisma.productColour.findMany({
     where: { id: { in: colourIds } },
@@ -96,7 +103,11 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
   for (const item of input.items) {
     const c = byId.get(item.colourId);
     if (!c || c.productId !== item.productId || !c.product.isActive) {
-      problems.push({ productId: item.productId, colourId: item.colourId, message: 'This saree is no longer available' });
+      problems.push({
+        productId: item.productId,
+        colourId: item.colourId,
+        message: 'This saree is no longer available',
+      });
       continue;
     }
     const p = c.product;
@@ -112,9 +123,14 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
     }
     const wanted = (qtyByColour.get(c.id) ?? 0) + item.qty;
     qtyByColour.set(c.id, wanted);
-    if (c.stock <= 0) problems.push({ productId: p.id, colourId: c.id, message: `${p.name} (${c.colourName}) is sold out` });
+    if (c.stock <= 0)
+      problems.push({ productId: p.id, colourId: c.id, message: `${p.name} (${c.colourName}) is sold out` });
     else if (wanted > c.stock)
-      problems.push({ productId: p.id, colourId: c.id, message: `Only ${c.stock} left of ${p.name} (${c.colourName})` });
+      problems.push({
+        productId: p.id,
+        colourId: c.id,
+        message: `Only ${c.stock} left of ${p.name} (${c.colourName})`,
+      });
 
     lines.push({
       productId: p.id,
@@ -146,7 +162,8 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
     if (!cp || !cp.isActive) couponError = 'This code is not valid';
     else if (cp.expiresAt && cp.expiresAt < new Date()) couponError = 'This code has expired';
     else if (cp.usageLimit !== null && cp.usedCount >= cp.usageLimit) couponError = 'This code has been fully used';
-    else if (subtotal < cp.minCart) couponError = `Add ₹${Math.ceil((cp.minCart - subtotal) / 100).toLocaleString('en-IN')} more to use this code`;
+    else if (subtotal < cp.minCart)
+      couponError = `Add ₹${Math.ceil((cp.minCart - subtotal) / 100).toLocaleString('en-IN')} more to use this code`;
     else {
       if (cp.perUser && opts.userId) {
         const used = await prisma.order.count({
@@ -163,34 +180,79 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
           discount = Math.min(cp.value, subtotal);
           coupon = { code, message: `₹${(cp.value / 100).toLocaleString('en-IN')} off applied` };
         } else {
-
           coupon = { code, message: 'Free shipping applied' };
         }
       }
     }
   }
 
+  const offer = settings.store.offer;
+  const now = new Date().toISOString();
+  if (!input.couponCode && offer?.enabled && now >= offer.start && now < offer.end) {
+    const ids = offer.collection
+      ? new Set(
+          (
+            await prisma.collectionProduct.findMany({
+              where: { collectionId: offer.collection, productId: { in: lines.map((l) => l.productId) } },
+            })
+          ).map((c) => c.productId),
+        )
+      : null;
+    const eligible = lines.filter((l) => !ids || ids.has(l.productId));
+    if (
+      eligible.reduce((n, l) => n + l.qty, 0) >= offer.minQty &&
+      (!offer.firstOnly ||
+        (opts.userId &&
+          !(await prisma.order.count({
+            where: { userId: opts.userId, status: { notIn: ['CANCELLED', 'RETURNED'] } },
+          }))))
+    ) {
+      discount = Math.floor((eligible.reduce((n, l) => n + l.unitPrice * l.qty, 0) * offer.percent) / 100);
+    }
+  }
   const afterDiscount = subtotal - discount;
-  const shipping = 0;
-  const delivery = input.pincode ? {days:input.paymentMethod==='COD'?8:3,zone:zoneFor(input.pincode,settings.shipping).name} : null;
+  const shipping =
+    settings.shipping.useZones &&
+    input.paymentMethod !== 'COD' &&
+    afterDiscount < settings.shipping.freeShippingAbove &&
+    coupon?.message !== 'Free shipping applied'
+      ? input.pincode
+        ? zoneFor(input.pincode, settings.shipping).rate
+        : settings.shipping.defaultRate
+      : 0;
+  const delivery = input.pincode
+    ? { days: input.paymentMethod === 'COD' ? 8 : 3, zone: zoneFor(input.pincode, settings.shipping).name }
+    : null;
   // COD rules
   let cod: Quote['cod'] = { available: settings.cod.enabled };
   if (!settings.cod.enabled) cod = { available: false, reason: 'Cash on delivery is not available right now' };
+  else if (input.items.some((i) => settings.cod.excluded.includes(i.productId)))
+    cod = { available: false, reason: 'One or more sarees require prepaid checkout.' };
   else if (afterDiscount + shipping > settings.cod.maxOrder)
-    cod = { available: false, reason: `COD is available for orders up to ₹${(settings.cod.maxOrder / 100).toLocaleString('en-IN')}` };
+    cod = {
+      available: false,
+      reason: `COD is available for orders up to ₹${(settings.cod.maxOrder / 100).toLocaleString('en-IN')}`,
+    };
   else if (input.pincode && settings.cod.blockedPrefixes.some((p) => input.pincode!.startsWith(p)))
     cod = { available: false, reason: 'COD is not available for this pincode' };
-  else if (lines.some((l) => l.options?.stitching)) cod = { available: false, reason: 'Stitched blouses need prepaid payment' };
+  else if (lines.some((l) => l.options?.stitching))
+    cod = { available: false, reason: 'Stitched blouses need prepaid payment' };
 
   const codFee = input.paymentMethod === 'COD' && cod.available ? settings.cod.fee : 0;
   const giftWrap = input.giftWrap ? settings.shipping.giftWrapPrice : 0;
   const total = afterDiscount + shipping + codFee + giftWrap;
 
-  const merchandise=lines.reduce((sum,line)=>sum+line.unitPrice*line.qty,0)-discount;
-  if(merchandise<=0) cod={available:false,reason:'Use prepaid checkout for this total.'};
-  const plan=paymentPlan(total,codFee,input.paymentMethod==='COD' && cod.available,merchandise);
+  const merchandise = lines.reduce((sum, line) => sum + line.unitPrice * line.qty, 0) - discount;
+  if (merchandise <= 0) cod = { available: false, reason: 'Use prepaid checkout for this total.' };
+  const plan = paymentPlan(
+    total,
+    codFee,
+    input.paymentMethod === 'COD' && cod.available,
+    merchandise,
+    settings.cod.advancePercent,
+  );
   if (opts.strict) {
-    if(plan.dueNow<100) throw badRequest('The online payment must be at least ₹1.');
+    if (plan.dueNow < 100) throw badRequest('The online payment must be at least ₹1.');
     if (problems.length) throw badRequest(problems[0].message, 'stock', problems);
     if (input.couponCode && couponError) throw badRequest(couponError, 'coupon');
     if (input.paymentMethod === 'COD' && !cod.available) throw badRequest(cod.reason ?? 'COD not available', 'cod');
@@ -210,7 +272,7 @@ export async function buildQuote(input: QuoteInput, opts: { userId?: string | nu
     couponError,
     cod,
     delivery,
-    freeShippingAbove: 0,
+    freeShippingAbove: settings.shipping.useZones ? settings.shipping.freeShippingAbove : 0,
     problems,
   };
 }

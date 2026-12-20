@@ -1,3 +1,4 @@
+import {workspace} from './routes/admin/workspace.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ app.use(
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
-        'script-src': ["'self'", 'https://checkout.razorpay.com', 'https://apis.google.com', 'https://www.gstatic.com', 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
+        'script-src': ["'self'", "'wasm-unsafe-eval'", 'https://checkout.razorpay.com', 'https://apis.google.com', 'https://www.gstatic.com', 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
         'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://*.firebaseapp.com', 'https://www.google.com', 'https://*.google.com'],
         'connect-src': ["'self'", 'https://*.googleapis.com', 'https://*.razorpay.com', 'https://*.firebaseio.com', 'https://www.google-analytics.com', 'https://*.facebook.com', 'https://securetoken.googleapis.com', 'https://identitytoolkit.googleapis.com'],
         'img-src': ["'self'", 'data:', 'blob:', 'https:'],
@@ -114,7 +115,7 @@ app.use('/api', catalog);
 app.use('/api', checkout);
 app.use('/api', misc);
 app.use('/api/account', account);
-app.use('/api/admin', requireAdmin, adminOrders, adminCatalog, adminStore, adminSetup);
+app.use('/api/admin', requireAdmin, workspace, adminOrders, adminCatalog, adminStore, adminSetup);
 app.use('/api', (_req, res) => res.status(404).json({ error: { message: 'Not found', code: 'not_found' } }));
 
 // Uploaded images: immutable (every upload gets a new random folder), cache for a year.

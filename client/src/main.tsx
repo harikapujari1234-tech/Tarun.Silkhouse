@@ -33,9 +33,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         setInterval(() => void reg.update(), 60 * 60 * 1000);
       })
       .catch(() => {});
+    const upgrading = !!navigator.serviceWorker.controller;
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloaded) return;
+      if (!upgrading || reloaded) return;
       reloaded = true;
       location.reload();
     });

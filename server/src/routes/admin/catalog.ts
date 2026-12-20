@@ -20,7 +20,11 @@ export const slugify = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
 
-const rupeesToPaise = z.number().min(0).max(10_000_000).transform((r) => Math.round(r * 100));
+const rupeesToPaise = z
+  .number()
+  .min(0)
+  .max(10_000_000)
+  .transform((r) => Math.round(r * 100));
 
 const colourInput = z.object({
   id: z.string().optional(),
@@ -28,18 +32,47 @@ const colourInput = z.object({
   hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   family: z.string().max(20).optional().nullable(),
   stock: z.number().int().min(0).max(100000),
-  priceDelta: z.number().min(-1_000_000).max(1_000_000).transform((r) => Math.round(r * 100)).default(0),
+  priceDelta: z
+    .number()
+    .min(-1_000_000)
+    .max(1_000_000)
+    .transform((r) => Math.round(r * 100))
+    .default(0),
 });
 
 const imageInput = z.object({
   id: z.string().optional(),
-  url: z.string().max(1024).regex(/^(\/uploads\/|https:\/\/|\/meena\/[0-9]{4}\.webp(#lx=[0-9.,]+)?$)/, 'Images must be uploaded first'),
+  url: z
+    .string()
+    .max(1024)
+    .regex(
+      /^(\/uploads\/|https:\/\/|\/(?:meena|vintage|muhurtham|kanchipattu|uppada-pattu|soft-silks)\/[0-9]{1,6}\.webp(#lx=[0-9.,]+)?$)/,
+      'Images must be uploaded first',
+    ),
   alt: z.string().max(160).optional().nullable(),
   tag: z.enum(['MODEL', 'DETAIL', 'FLATLAY', 'OTHER']).default('OTHER'),
   colourIndex: z.number().int().min(0).optional().nullable(), // links to colours[] by position
 });
 
 const productInput = z.object({
+  originalStock: z.record(z.string(), z.number().int()).optional(),
+  originalPrice: z.number().optional(),
+  originalMrp: z.number().optional(),
+  specs: z
+    .object({
+      width: z.string().max(60).optional(),
+      weight: z.string().max(60).optional(),
+      zari: z.string().max(80).optional(),
+      blouseLength: z.string().max(60).optional(),
+      badge: z.string().max(35).optional(),
+      video: z
+        .string()
+        .regex(/^$|^\/uploads\/[a-zA-Z0-9_/-]+\.(mp4|mov|webm)$/i)
+        .optional(),
+      supplier: z.string().max(160).optional(),
+      cost: z.number().min(0).max(10000000).optional(),
+    })
+    .optional(),
   name: z.string().trim().min(2).max(120),
   slug: z.string().trim().max(90).optional(),
   description: z.string().max(20000).default(''),
@@ -79,6 +112,9 @@ function toAdmin(p: Prisma.ProductGetPayload<{ include: typeof adminProductInclu
   const colourIdx = new Map(p.colours.map((c, i) => [c.id, i]));
   return {
     ...p,
+    originalStock: Object.fromEntries(p.colours.map((c) => [c.id, c.stock])),
+    originalPrice: p.price,
+    originalMrp: p.mrp,
     price: p.price / 100,
     mrp: p.mrp / 100,
     falloPicoPrice: p.falloPicoPrice / 100,
@@ -92,15 +128,23 @@ function toAdmin(p: Prisma.ProductGetPayload<{ include: typeof adminProductInclu
 adminCatalog.get(
   '/products',
   ah(async (req, res) => {
-    const q = parse(z.object({ q: z.string().optional(), status: z.enum(['all', 'active', 'hidden', 'low']).default('all') }), req.query);
+    const q = parse(
+      z.object({ q: z.string().optional(), status: z.enum(['all', 'active', 'hidden', 'low']).default('all') }),
+      req.query,
+    );
     const where: Prisma.ProductWhereInput = {
       ...(q.q ? { OR: [{ name: { contains: q.q } }, { slug: { contains: q.q } }, { fabric: { contains: q.q } }] } : {}),
       ...(q.status === 'active' ? { isActive: true } : q.status === 'hidden' ? { isActive: false } : {}),
       ...(q.status === 'low' ? { colours: { some: { stock: { lte: 2 } } } } : {}),
     };
+    const trash = new Set(
+      (await prisma.setting.findMany({ where: { key: { startsWith: 'trash:' } }, select: { key: true } })).map((t) =>
+        t.key.slice(6),
+      ),
+    );
     const rows = await prisma.product.findMany({
       where,
-      include: { colours: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+      include: { collections: true, colours: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
       orderBy: [{ isPinned: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
     res.json({
@@ -109,6 +153,8 @@ adminCatalog.get(
         name: p.name,
         slug: p.slug,
         fabric: p.fabric,
+        trashed: trash.has(p.id),
+        collections: p.collections.map((c) => c.collectionId),
         price: p.price / 100,
         mrp: p.mrp / 100,
         isActive: p.isActive,
@@ -127,7 +173,8 @@ adminCatalog.get(
   ah(async (req, res) => {
     const p = await prisma.product.findUnique({ where: { id: req.params.id }, include: adminProductInclude });
     if (!p) throw notFound();
-    res.json({ product: toAdmin(p) });
+    const specs = (await prisma.setting.findUnique({ where: { key: 'spec:' + p.id } }))?.value ?? {};
+    res.json({ product: { ...toAdmin(p), specs } });
   }),
 );
 
@@ -144,6 +191,10 @@ async function saveProduct(id: string | null, raw: unknown) {
   const b = parse(productInput, raw);
   if (b.mrp < b.price) throw badRequest('MRP cannot be lower than the selling price');
   const slug = await uniqueSlug(b.slug || b.name, id ?? undefined);
+  if (b.price <= 0 || b.mrp < b.price || b.colours.some((c) => c.priceDelta + b.price <= 0))
+    throw badRequest('Check price, MRP and colour adjustments');
+  if (id && b.isActive && (await prisma.setting.findUnique({ where: { key: 'trash:' + id } })))
+    throw badRequest('Restore this product before publishing');
   const base = {
     name: b.name,
     slug,
@@ -171,18 +222,46 @@ async function saveProduct(id: string | null, raw: unknown) {
   };
 
   const productId = await prisma.$transaction(async (tx) => {
+    if (
+      id &&
+      b.originalPrice != null &&
+      !(await tx.product.findFirst({ where: { id, price: b.originalPrice, mrp: b.originalMrp } }))
+    )
+      throw badRequest('Prices changed. Reload this saree and try again.');
     const p = id ? await tx.product.update({ where: { id }, data: base }) : await tx.product.create({ data: base });
 
     // Colours: update existing by id, create new, delete removed (orders keep their snapshot).
     const existing = await tx.productColour.findMany({ where: { productId: p.id } });
+    if (
+      id &&
+      b.originalStock &&
+      (existing.length !== Object.keys(b.originalStock).length ||
+        existing.some((c) => b.originalStock![c.id] !== c.stock))
+    )
+      throw badRequest('Inventory changed. Reload this saree and try again.');
     const keep = new Set(b.colours.filter((c) => c.id).map((c) => c.id!));
     const removed = existing.filter((c) => !keep.has(c.id)).map((c) => c.id);
     if (removed.length) await tx.productColour.deleteMany({ where: { id: { in: removed } } });
     const colourIds: string[] = [];
     for (const [i, c] of b.colours.entries()) {
-      const data = { colourName: c.colourName, hex: c.hex.toUpperCase(), family: c.family ?? null, stock: c.stock, priceDelta: c.priceDelta, sortOrder: i };
+      const data = {
+        colourName: c.colourName,
+        hex: c.hex.toUpperCase(),
+        family: c.family ?? null,
+        stock: c.stock,
+        priceDelta: c.priceDelta,
+        sortOrder: i,
+      };
       if (c.id && existing.some((e) => e.id === c.id)) {
-        await tx.productColour.update({ where: { id: c.id }, data });
+        if (
+          !(
+            await tx.productColour.updateMany({
+              where: { id: c.id, productId: p.id, stock: b.originalStock?.[c.id] },
+              data,
+            })
+          ).count
+        )
+          throw badRequest('Stock changed. Reload and retry.');
         colourIds.push(c.id);
       } else {
         const created = await tx.productColour.create({ data: { ...data, productId: p.id } });
@@ -207,7 +286,14 @@ async function saveProduct(id: string | null, raw: unknown) {
 
     await tx.collectionProduct.deleteMany({ where: { productId: p.id } });
     if (b.collectionIds.length) {
-      await tx.collectionProduct.createMany({ data: b.collectionIds.map((cid) => ({ collectionId: cid, productId: p.id })), skipDuplicates: true });
+      await tx.collectionProduct.createMany({
+        data: b.collectionIds.map((cid) => ({ collectionId: cid, productId: p.id })),
+        skipDuplicates: true,
+      });
+    }
+    if (b.specs) {
+      const key = 'spec:' + p.id;
+      await tx.setting.upsert({ where: { key }, create: { key, value: b.specs }, update: { value: b.specs } });
     }
     return p.id;
   });
@@ -216,8 +302,14 @@ async function saveProduct(id: string | null, raw: unknown) {
   return toAdmin(full);
 }
 
-adminCatalog.post('/products', ah(async (req, res) => res.json({ product: await saveProduct(null, req.body) })));
-adminCatalog.put('/products/:id', ah(async (req, res) => res.json({ product: await saveProduct(req.params.id, req.body) })));
+adminCatalog.post(
+  '/products',
+  ah(async (req, res) => res.json({ product: await saveProduct(null, req.body) })),
+);
+adminCatalog.put(
+  '/products/:id',
+  ah(async (req, res) => res.json({ product: await saveProduct(req.params.id, req.body) })),
+);
 
 adminCatalog.post(
   '/products/:id/duplicate',
@@ -230,7 +322,13 @@ adminCatalog.post(
       name: `${p.name} (copy)`,
       slug: undefined,
       isActive: false,
-      colours: a.colours.map(({ colourName, hex, family, stock, priceDelta }) => ({ colourName, hex, family, stock, priceDelta })),
+      colours: a.colours.map(({ colourName, hex, family, stock, priceDelta }) => ({
+        colourName,
+        hex,
+        family,
+        stock,
+        priceDelta,
+      })),
       images: a.images.map(({ url, alt, tag, colourIndex }) => ({ url, alt, tag, colourIndex })),
     });
     res.json({ product: copy });
@@ -240,7 +338,16 @@ adminCatalog.post(
 adminCatalog.patch(
   '/products/:id',
   ah(async (req, res) => {
-    const b = parse(z.object({ isActive: z.boolean().optional(), isPinned: z.boolean().optional(), sortOrder: z.number().int().optional() }), req.body);
+    const b = parse(
+      z.object({
+        isActive: z.boolean().optional(),
+        isPinned: z.boolean().optional(),
+        sortOrder: z.number().int().optional(),
+      }),
+      req.body,
+    );
+    if (b.isActive && (await prisma.setting.findUnique({ where: { key: 'trash:' + req.params.id } })))
+      throw badRequest('Restore first');
     await prisma.product.update({ where: { id: req.params.id }, data: b });
     bump();
     res.json({ ok: true });
@@ -250,7 +357,12 @@ adminCatalog.patch(
 adminCatalog.delete(
   '/products/:id',
   ah(async (req, res) => {
-    await prisma.product.delete({ where: { id: req.params.id } });
+    const id = req.params.id,
+      key = 'trash:' + id;
+    await prisma.$transaction([
+      prisma.product.update({ where: { id }, data: { isActive: false } }),
+      prisma.setting.upsert({ where: { key }, create: { key, value: true }, update: { value: true } }),
+    ]);
     bump();
     res.json({ ok: true });
   }),
@@ -272,8 +384,14 @@ adminCatalog.post(
   ah(async (req, res) => {
     const b = parse(
       z.object({
-        products: z.array(z.object({ id: z.string(), price: z.number().min(0).optional(), mrp: z.number().min(0).optional() })).max(500).default([]),
-        colours: z.array(z.object({ id: z.string(), stock: z.number().int().min(0) })).max(2000).default([]),
+        products: z
+          .array(z.object({ id: z.string(), price: z.number().min(0).optional(), mrp: z.number().min(0).optional() }))
+          .max(500)
+          .default([]),
+        colours: z
+          .array(z.object({ id: z.string(), stock: z.number().int().min(0) }))
+          .max(2000)
+          .default([]),
         percent: z.object({ ids: z.array(z.string()), change: z.number().min(-90).max(300) }).optional(),
       }),
       req.body,
@@ -283,7 +401,10 @@ adminCatalog.post(
       ops.push(
         prisma.product.update({
           where: { id: p.id },
-          data: { ...(p.price !== undefined ? { price: Math.round(p.price * 100) } : {}), ...(p.mrp !== undefined ? { mrp: Math.round(p.mrp * 100) } : {}) },
+          data: {
+            ...(p.price !== undefined ? { price: Math.round(p.price * 100) } : {}),
+            ...(p.mrp !== undefined ? { mrp: Math.round(p.mrp * 100) } : {}),
+          },
         }),
       );
     }
@@ -292,7 +413,12 @@ adminCatalog.post(
     if (b.percent) {
       const rows = await prisma.product.findMany({ where: { id: { in: b.percent.ids } } });
       await prisma.$transaction(
-        rows.map((r) => prisma.product.update({ where: { id: r.id }, data: { price: Math.round((r.price * (100 + b.percent!.change)) / 100 / 100) * 100 } })),
+        rows.map((r) =>
+          prisma.product.update({
+            where: { id: r.id },
+            data: { price: Math.round((r.price * (100 + b.percent!.change)) / 100 / 100) * 100 },
+          }),
+        ),
       );
     }
     bump();
@@ -312,9 +438,28 @@ adminCatalog.post(
     for (const f of files) {
       const s = await storeImage(f.buffer, { keepOriginalQuality: keepOriginal });
       await prisma.mediaFile.create({
-        data: { key: s.key, original: s.original, thumb: s.thumb, main: s.main, zoom: s.zoom, width: s.width, height: s.height, bytes: s.bytes, mime: s.mime },
+        data: {
+          key: s.key,
+          original: s.original,
+          thumb: s.thumb,
+          main: s.main,
+          zoom: s.zoom,
+          width: s.width,
+          height: s.height,
+          bytes: s.bytes,
+          mime: s.mime,
+        },
       });
-      out.push({ url: s.main, thumb: s.thumb, original: s.original, width: s.width, height: s.height, bytes: s.bytes, savedBytes: s.savedBytes, name: f.originalname });
+      out.push({
+        url: s.main,
+        thumb: s.thumb,
+        original: s.original,
+        width: s.width,
+        height: s.height,
+        bytes: s.bytes,
+        savedBytes: s.savedBytes,
+        name: f.originalname,
+      });
     }
     res.json({ files: out });
   }),
@@ -337,7 +482,10 @@ const categoryInput = z.object({
   sortOrder: z.number().int().default(0),
   showInNav: z.boolean().default(true),
 });
-adminCatalog.get('/categories', ah(async (_req, res) => res.json({ items: await prisma.category.findMany({ orderBy: { sortOrder: 'asc' } }) })));
+adminCatalog.get(
+  '/categories',
+  ah(async (_req, res) => res.json({ items: await prisma.category.findMany({ orderBy: { sortOrder: 'asc' } }) })),
+);
 adminCatalog.post(
   '/categories',
   ah(async (req, res) => {
@@ -351,7 +499,10 @@ adminCatalog.put(
   '/categories/:id',
   ah(async (req, res) => {
     const b = parse(categoryInput, req.body);
-    const c = await prisma.category.update({ where: { id: req.params.id }, data: { ...b, slug: slugify(b.slug || b.name) } });
+    const c = await prisma.category.update({
+      where: { id: req.params.id },
+      data: { ...b, slug: slugify(b.slug || b.name) },
+    });
     bump();
     res.json({ category: c });
   }),
@@ -371,10 +522,16 @@ const collectionInput = z.object({
   handle: z.string().max(80).optional(),
   description: z.string().max(4000).optional().nullable(),
   image: z.string().max(1024).optional().nullable(),
-  accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().nullable(),
+  accent: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .nullable(),
   isRuleBased: z.boolean().default(false),
   rules: z
     .object({
+      launch: z.string().datetime().optional(),
+      featured: z.boolean().optional(),
       fabric: z.array(z.string()).optional(),
       occasion: z.array(z.string()).optional(),
       work: z.array(z.string()).optional(),
@@ -392,8 +549,24 @@ const collectionInput = z.object({
 adminCatalog.get(
   '/collections',
   ah(async (_req, res) => {
-    const rows = await prisma.collection.findMany({ orderBy: { sortOrder: 'asc' }, include: { _count: { select: { products: true } }, products: { orderBy: { sortOrder: 'asc' }, select: { productId: true } } } });
-    res.json({ items: rows.map((r) => ({ ...r, productIds: r.products.map((p) => p.productId), products: undefined })) });
+    const rows = await prisma.collection.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        _count: { select: { products: true } },
+        products: {
+          orderBy: { sortOrder: 'asc' },
+          select: { productId: true, product: { select: { colours: { select: { stock: true } } } } },
+        },
+      },
+    });
+    res.json({
+      items: rows.map((r) => ({
+        ...r,
+        units: r.products.reduce((s, v) => s + v.product.colours.reduce((n, c) => n + c.stock, 0), 0),
+        productIds: r.products.map((p) => p.productId),
+        products: undefined,
+      })),
+    });
   }),
 );
 
@@ -410,14 +583,23 @@ async function saveCollection(id: string | null, raw: unknown) {
   if (productIds) {
     await prisma.$transaction([
       prisma.collectionProduct.deleteMany({ where: { collectionId: c.id } }),
-      prisma.collectionProduct.createMany({ data: productIds.map((pid, i) => ({ collectionId: c.id, productId: pid, sortOrder: i })), skipDuplicates: true }),
+      prisma.collectionProduct.createMany({
+        data: productIds.map((pid, i) => ({ collectionId: c.id, productId: pid, sortOrder: i })),
+        skipDuplicates: true,
+      }),
     ]);
   }
   bump();
   return c;
 }
-adminCatalog.post('/collections', ah(async (req, res) => res.json({ collection: await saveCollection(null, req.body) })));
-adminCatalog.put('/collections/:id', ah(async (req, res) => res.json({ collection: await saveCollection(req.params.id, req.body) })));
+adminCatalog.post(
+  '/collections',
+  ah(async (req, res) => res.json({ collection: await saveCollection(null, req.body) })),
+);
+adminCatalog.put(
+  '/collections/:id',
+  ah(async (req, res) => res.json({ collection: await saveCollection(req.params.id, req.body) })),
+);
 adminCatalog.delete(
   '/collections/:id',
   ah(async (req, res) => {

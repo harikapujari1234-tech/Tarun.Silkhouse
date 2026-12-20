@@ -3,6 +3,55 @@ import { prisma } from '../db.ts';
 
 /** Store-wide settings, editable in Admin → Settings. Stored as one JSON row per key. */
 export const storeSettingsSchema = z.object({
+  offer: z
+    .object({
+      enabled: z.boolean(),
+      name: z.string().max(70),
+      collection: z.string(),
+      minQty: z.number().int().min(1).max(100),
+      percent: z.number().min(1).max(95),
+      firstOnly: z.boolean(),
+      start: z.string().datetime(),
+      end: z.string().datetime(),
+    })
+    .refine((v) => v.start < v.end)
+    .optional(),
+  favicon: z
+    .string()
+    .regex(/^$|^\/uploads\//)
+    .default(''),
+  layout: z
+    .array(
+      z.enum([
+        'Collections',
+        'Banner',
+        'Gallery',
+        'Benefits',
+        'New arrivals',
+        'Best sellers',
+        'Community',
+        'Newsletter',
+      ]),
+    )
+    .length(8)
+    .refine((a) => new Set(a).size === 8)
+    .default([
+      'Collections',
+      'Banner',
+      'Gallery',
+      'Benefits',
+      'New arrivals',
+      'Best sellers',
+      'Community',
+      'Newsletter',
+    ]),
+  maintenance: z.boolean().default(false),
+  accent: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#701830'),
+  font: z.enum(['Default', 'Georgia', 'Arial']).default('Default'),
+  card: z.enum(['Classic', 'Soft', 'Minimal']).default('Classic'),
   storeName: z.string().default('Tarun Silks'),
   tagline: z.string().default('Six yards of poetry'),
   email: z.string().default('hello@tarunsilks.in'),
@@ -22,14 +71,27 @@ export const storeSettingsSchema = z.object({
 });
 
 export const shippingSettingsSchema = z.object({
-  freeShippingAbove: z.number().int().default(299900), // paise
-  defaultRate: z.number().int().default(9900),
+  useZones: z.boolean().default(false),
+  freeShippingAbove: z.number().int().nonnegative().default(299900), // paise
+  defaultRate: z.number().int().nonnegative().default(9900),
   /** Zones matched by pincode prefix (longest prefix wins). */
   zones: z
-    .array(z.object({ name: z.string(), prefixes: z.array(z.string()), rate: z.number().int(), days: z.number().int() }))
+    .array(
+      z.object({
+        name: z.string(),
+        prefixes: z.array(z.string().regex(/^\d{1,6}$/)),
+        rate: z.number().int().min(0),
+        days: z.number().int(),
+      }),
+    )
     .default([
       { name: 'Telangana & AP', prefixes: ['50', '51', '52', '53'], rate: 4900, days: 2 },
-      { name: 'South India', prefixes: ['56', '57', '58', '59', '60', '61', '62', '63', '64', '67', '68', '69'], rate: 7900, days: 4 },
+      {
+        name: 'South India',
+        prefixes: ['56', '57', '58', '59', '60', '61', '62', '63', '64', '67', '68', '69'],
+        rate: 7900,
+        days: 4,
+      },
       { name: 'Metros', prefixes: ['11', '40', '41', '70'], rate: 9900, days: 5 },
       { name: 'North East', prefixes: ['78', '79'], rate: 14900, days: 8 },
     ]),
@@ -41,6 +103,8 @@ export const shippingSettingsSchema = z.object({
 
 export const codSettingsSchema = z.object({
   enabled: z.boolean().default(true),
+  advancePercent: z.number().int().min(1).max(99).default(20),
+  excluded: z.array(z.string()).default([]),
   fee: z.number().int().min(0).default(50000),
   maxOrder: z.number().int().default(1500000), // ₹15,000
   blockedPrefixes: z.array(z.string()).default(['79', '19']),
@@ -71,7 +135,11 @@ export async function getSettings(): Promise<Settings> {
 
 export async function saveSetting<K extends SettingKey>(key: K, value: unknown): Promise<Settings[K]> {
   const parsed = schemas[key].parse(value) as Settings[K];
-  await prisma.setting.upsert({ where: { key }, create: { key, value: parsed as object }, update: { value: parsed as object } });
+  await prisma.setting.upsert({
+    where: { key },
+    create: { key, value: parsed as object },
+    update: { value: parsed as object },
+  });
   cache = null;
   return parsed;
 }

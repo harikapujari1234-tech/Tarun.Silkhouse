@@ -36,12 +36,28 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
   return (
     <label className="flex min-h-[40px] cursor-pointer items-center justify-between gap-3">
       <span className="text-[14px]">{label}</span>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-maroon' : 'bg-line'}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 rounded-full transition-colors ${checked ? 'bg-maroon' : 'bg-line'}`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`}
+        />
       </button>
     </label>
   );
@@ -51,7 +67,15 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
  * Minimal rich text editor (bold, italic, lists). Outputs HTML; the server sanitises it.
  * Pasted "*bold*" / "- bullet" text is also converted server-side, so customers never see raw asterisks.
  */
-export function RichEditor({ value, onChange, minH = 140 }: { value: string; onChange: (html: string) => void; minH?: number }) {
+export function RichEditor({
+  value,
+  onChange,
+  minH = 140,
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  minH?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (ref.current && ref.current.innerHTML !== value) ref.current.innerHTML = value;
@@ -98,38 +122,73 @@ export function RichEditor({ value, onChange, minH = 140 }: { value: string; onC
 
 /** Upload with progress (fetch can't report upload progress, so XHR). */
 export function uploadFiles(files: File[], opts: { keepOriginal?: boolean; onProgress?: (pct: number) => void } = {}) {
-  return new Promise<{ url: string; thumb: string; bytes: number; savedBytes: number; name: string }[]>(async (resolve, reject) => {
-    const fd = new FormData();
-    files.forEach((f) => fd.append('files', f));
-    if (opts.keepOriginal) fd.append('keepOriginal', 'true');
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/admin/media');
-    const token = await getAdminToken();
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    xhr.upload.onprogress = (e) => e.lengthComputable && opts.onProgress?.(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => {
-      const data = JSON.parse(xhr.responseText || '{}');
-      if (xhr.status >= 400) reject(new Error(data?.error?.message ?? 'Upload failed'));
-      else resolve(data.files);
-    };
-    xhr.onerror = () => reject(new Error('Upload failed — check your connection'));
-    xhr.send(fd);
-  });
+  return new Promise<{ url: string; thumb: string; bytes: number; savedBytes: number; name: string }[]>(
+    async (resolve, reject) => {
+      try {
+        const fd = new FormData();
+        files = await Promise.all(
+          files.map(async (file) => {
+            if (!/\.hei[cf]$/i.test(file.name)) return file;
+            const { heicTo } = await import('heic-to/csp');
+            return new File([await heicTo({ blob: file, type: 'image/jpeg', quality: 0.94 })], file.name + '.jpg', {
+              type: 'image/jpeg',
+            });
+          }),
+        );
+        files.forEach((f) => fd.append('files', f));
+        if (opts.keepOriginal) fd.append('keepOriginal', 'true');
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/admin/media');
+        const token = await getAdminToken();
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.upload.onprogress = (e) => e.lengthComputable && opts.onProgress?.(Math.round((e.loaded / e.total) * 100));
+        xhr.onload = () => {
+          let data;
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {
+            return reject(new Error('Upload rejected by host'));
+          }
+          if (xhr.status >= 400) reject(new Error(data?.error?.message ?? 'Upload failed'));
+          else resolve(data.files);
+        };
+        xhr.onerror = () => reject(new Error('Upload failed — check your connection'));
+        xhr.send(fd);
+      } catch (e) {
+        reject(e);
+      }
+    },
+  );
 }
 
-export function UploadButton({ onDone, multiple = true, keepOriginal = false, label = 'Upload photos' }: { onDone: (urls: { url: string; name: string; bytes: number; savedBytes: number }[]) => void; multiple?: boolean; keepOriginal?: boolean; label?: string }) {
+export function UploadButton({
+  onDone,
+  multiple = true,
+  keepOriginal = false,
+  label = 'Upload photos',
+}: {
+  onDone: (urls: { url: string; name: string; bytes: number; savedBytes: number }[]) => void;
+  multiple?: boolean;
+  keepOriginal?: boolean;
+  label?: string;
+}) {
   const [pct, setPct] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   return (
     <div>
-      <button type="button" className="btn-ghost min-h-[42px] px-5" onClick={() => input.current?.click()} disabled={pct !== null}>
+      <button
+        type="button"
+        className="btn-ghost min-h-[42px] px-5"
+        onClick={() => input.current?.click()}
+        disabled={pct !== null}
+      >
         <Upload size={16} /> {pct !== null ? `Uploading ${pct}%` : label}
       </button>
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept="image/jpeg,image/png,image/webp,image/avif,.heic,.heif"
         multiple={multiple}
         hidden
         onChange={async (e) => {
@@ -142,7 +201,9 @@ export function UploadButton({ onDone, multiple = true, keepOriginal = false, la
             const r = await uploadFiles(files, { keepOriginal, onProgress: setPct });
             const before = r.reduce((s, f) => s + f.bytes, 0);
             const saved = r.reduce((s, f) => s + f.savedBytes, 0);
-            setMsg(`${r.length} photo${r.length > 1 ? 's' : ''} uploaded · ${(before / 1048576).toFixed(1)} MB → ${((before - saved) / 1048576).toFixed(1)} MB for shoppers`);
+            setMsg(
+              `${r.length} photo${r.length > 1 ? 's' : ''} uploaded · ${(before / 1048576).toFixed(1)} MB → ${((before - saved) / 1048576).toFixed(1)} MB for shoppers`,
+            );
             onDone(r);
           } catch (err) {
             setMsg((err as Error).message);
@@ -160,13 +221,27 @@ export function UploadButton({ onDone, multiple = true, keepOriginal = false, la
  * Adjust tool: drag to position and slide to zoom inside the exact 4:5 frame shoppers see.
  * The framing is stored in the image link as #lx=x,y,zoom so every page honours it.
  */
-export function AdjustDialog({ url, onClose, onSave, ratio = 125 }: { url: string; onClose: () => void; onSave: (url: string) => void; ratio?: number }) {
+export function AdjustDialog({
+  url,
+  onClose,
+  onSave,
+  ratio = 125,
+}: {
+  url: string;
+  onClose: () => void;
+  onSave: (url: string) => void;
+  ratio?: number;
+}) {
   const { src, frame } = parseFrame(url);
   const [f, setF] = useState<Frame>(frame);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; f: Frame } | null>(null);
   return (
-    <div className="fixed left-0 top-0 z-[100] flex h-full w-full items-center justify-center bg-ink/60 p-4" role="dialog" aria-label="Adjust photo">
+    <div
+      className="fixed left-0 top-0 z-[100] flex h-full w-full items-center justify-center bg-ink/60 p-4"
+      role="dialog"
+      aria-label="Adjust photo"
+    >
       <div className="w-full max-w-md rounded-sheet bg-ivory p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-serif text-2xl">Adjust photo</h2>
@@ -185,28 +260,73 @@ export function AdjustDialog({ url, onClose, onSave, ratio = 125 }: { url: strin
           onPointerMove={(e) => {
             if (!drag.current) return;
             const r = box.current!.getBoundingClientRect();
-            const dx = ((e.clientX - drag.current.x) / r.width) * 100 / f.zoom;
-            const dy = ((e.clientY - drag.current.y) / r.height) * 100 / f.zoom;
-            setF({ ...f, x: Math.min(100, Math.max(0, drag.current.f.x - dx)), y: Math.min(100, Math.max(0, drag.current.f.y - dy)) });
+            const dx = (((e.clientX - drag.current.x) / r.width) * 100) / f.zoom;
+            const dy = (((e.clientY - drag.current.y) / r.height) * 100) / f.zoom;
+            setF({
+              ...f,
+              x: Math.min(100, Math.max(0, drag.current.f.x - dx)),
+              y: Math.min(100, Math.max(0, drag.current.f.y - dy)),
+            });
           }}
           onPointerUp={() => {
             drag.current = null;
           }}
           onWheel={(e) => setF({ ...f, zoom: Math.min(4, Math.max(1, f.zoom - e.deltaY * 0.002)) })}
         >
-          <img src={variant(src, 'main')} alt="" draggable={false} className="pointer-events-none" style={frameStyle(f)} />
+          <img
+            src={variant(src, 'main')}
+            alt=""
+            draggable={false}
+            className="pointer-events-none"
+            style={frameStyle(f)}
+          />
           <div className="pointer-events-none absolute left-1/3 top-0 h-full w-1/3 border-x border-white/40" />
           <div className="pointer-events-none absolute left-0 top-1/3 h-1/3 w-full border-y border-white/40" />
         </div>
         <div className="mt-4 flex items-center gap-3">
           <ZoomIn size={18} className="text-muted" />
-          <input type="range" min={1} max={4} step={0.01} value={f.zoom} onChange={(e) => setF({ ...f, zoom: Number(e.target.value) })} className="flex-1 accent-[rgb(var(--maroon))]" aria-label="Zoom" />
+          <input
+            type="range"
+            min={1}
+            max={4}
+            step={0.01}
+            value={f.zoom}
+            onChange={(e) => setF({ ...f, zoom: Number(e.target.value) })}
+            className="flex-1 accent-[rgb(var(--maroon))]"
+            aria-label="Zoom"
+          />
           <span className="w-12 text-right text-[13px] tabular-nums">{f.zoom.toFixed(2)}×</span>
         </div>
         <p className="mt-2 flex items-center gap-2 text-[13px] text-muted">
           <Move size={14} /> Drag the photo to choose what stays in frame.
         </p>
         <div className="mt-5 flex gap-2">
+          <button
+            className="chip"
+            onClick={async () => {
+              try {
+                const im = new Image();
+                im.crossOrigin = 'anonymous';
+                im.src = src;
+                await im.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = im.height;
+                canvas.height = im.width;
+                const ctx = canvas.getContext('2d')!;
+                ctx.translate(canvas.width, 0);
+                ctx.rotate(Math.PI / 2);
+                ctx.drawImage(im, 0, 0);
+                const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.94));
+                if (!blob) throw Error();
+                const [rotated] = await uploadFiles([new File([blob], 'rotated.webp', { type: 'image/webp' })]);
+                onSave(rotated.url);
+              } catch {
+                alert('Could not rotate this image. Try uploading it again.');
+              }
+            }}
+          >
+            Rotate 90°
+          </button>
           <button className="btn-ghost min-h-[44px] flex-1" onClick={() => setF({ x: 50, y: 50, zoom: 1 })}>
             Reset
           </button>

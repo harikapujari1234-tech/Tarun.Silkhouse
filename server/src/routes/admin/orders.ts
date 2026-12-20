@@ -16,13 +16,14 @@ const STATUSES = ['PENDING_PAYMENT', 'PLACED', 'PACKED', 'SHIPPED', 'DELIVERED',
 adminOrders.get(
   '/dashboard',
   ah(async (_req, res) => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
+    const start=new Date(Math.floor((Date.now()+19800000)/86400000)*86400000-19800000);
+    const week=new Date(start.getTime()-6*86400000);
     const d30 = new Date(Date.now() - 30 * 86400_000);
-    const live = { status: { notIn: ['CANCELLED', 'PENDING_PAYMENT'] as ('CANCELLED' | 'PENDING_PAYMENT')[] } };
-    const [today, revenueToday, revenue30, pending, lowStock, top, recent] = await Promise.all([
+    const live = { status: { notIn: ['CANCELLED', 'PENDING_PAYMENT','RETURNED'] as ('CANCELLED' | 'PENDING_PAYMENT' | 'RETURNED')[] } };
+    const [today, revenueToday, revenueWeek,revenue30, pending, lowStock, top, recent] = await Promise.all([
       prisma.order.count({ where: { createdAt: { gte: start }, ...live } }),
       prisma.order.aggregate({ where: { createdAt: { gte: start }, ...live }, _sum: { total: true } }),
+      prisma.order.aggregate({where:{createdAt:{gte:week},...live},_sum:{total:true}}),
       prisma.order.aggregate({ where: { createdAt: { gte: d30 }, ...live }, _sum: { total: true }, _count: true }),
       prisma.order.count({ where: { status: { in: ['PLACED', 'PACKED'] } } }),
       prisma.productColour.findMany({
@@ -43,6 +44,7 @@ adminOrders.get(
     res.json({
       today,
       revenueToday: revenueToday._sum.total ?? 0,
+      revenueWeek:revenueWeek._sum.total??0,
       revenue30: revenue30._sum.total ?? 0,
       orders30: revenue30._count,
       pendingShipments: pending,

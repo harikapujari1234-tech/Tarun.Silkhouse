@@ -354,14 +354,14 @@ export default function Checkout() {
                 <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'RAZORPAY'} disabled={!onlineAvailable} onChange={() => setMethod('RAZORPAY')} />
                 <span>
                   <span className="block font-medium">Prepaid · Full payment</span>
-                  <span className="text-[14px] text-muted">{onlineAvailable ? 'Free shipping • Delivery in 2–3 days • UPI, cards or netbanking' : 'Payments are temporarily unavailable. Please contact the store.'}</span>
+                  <span className="text-[14px] text-muted">{onlineAvailable ? (boot?.shipping.freeShippingAbove?'Shipping calculated by pincode':'Free shipping')+' • Delivery in 2–3 days • UPI, cards or netbanking' : 'Payments are temporarily unavailable. Please contact the store.'}</span>
                 </span>
               </label>
               <label className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 ${method === 'COD' ? 'border-ink bg-paper' : 'border-line'} ${quote && !quote.cod.available ? 'opacity-50' : ''}`}>
                 <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'COD'} disabled={!onlineAvailable || (!!quote && !quote.cod.available)} onChange={() => setMethod('COD')} />
                 <span>
                   <span className="block font-medium">Cash on delivery {boot?.cod.fee ? `(+${inr(boot.cod.fee)})` : ''}</span>
-                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay 20% of the discounted product price plus the COD fee now • Balance on delivery in 8 days'}</span>
+                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay '+(boot?.cod.advancePercent??20)+'% of the discounted product price plus the COD fee now • Balance on delivery in 8 days'}</span>
                 </span>
               </label>
             </div>
@@ -488,7 +488,7 @@ export default function Checkout() {
                 <dd className="font-serif text-[1.8rem]">{quote ? inr(quote.total) : '—'}</dd>
               </div>
               {!!quote?.dueLater && <>
-                <div className="flex justify-between text-maroon"><dt>20% product advance</dt><dd>{inr(quote.advance)}</dd></div>
+                <div className="flex justify-between text-maroon"><dt>{boot?.cod.advancePercent??20}% product advance</dt><dd>{inr(quote.advance)}</dd></div>
                 <div className="flex justify-between"><dt>Due on delivery</dt><dd>{inr(quote.dueLater)}</dd></div>
               </>}
             </dl>

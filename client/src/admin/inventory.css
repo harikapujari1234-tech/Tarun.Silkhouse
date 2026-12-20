@@ -1,0 +1,77 @@
+.inventory fieldset {
+  min-width: 0;
+}
+.inventory .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 14px;
+}
+.inventory :is(input:not([type='checkbox']), select, .tools button, .tools label, .tools a) {
+  border: 1px solid #bba99680;
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: inherit;
+  background: rgb(var(--paper));
+  max-width: 100%;
+  font-size: 14px;
+}
+.inventory .tools label,
+.inventory summary {
+  cursor: pointer;
+}
+.inventory .tools button[aria-pressed='true'] {
+  color: white;
+  background: #701830;
+}
+.inventory button:disabled {
+  opacity: 0.45;
+}
+.inventory article {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 236px 140px 120px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-top: 1px solid #bba99650;
+  font-size: 14px;
+}
+.inventory article input[type='number'] {
+  display: block;
+  width: 94px;
+  padding: 8px;
+}
+.inventory article div > input[type='number'] {
+  width: 60px;
+  text-align: center;
+}
+.inventory article button {
+  min-height: 36px;
+  min-width: 30px;
+}
+.inventory article label {
+  font-size: 12px;
+}
+.inventory input[type='checkbox'] {
+  accent-color: #701830;
+  width: 18px;
+  height: 18px;
+}
+.inventory .tools input[type='number'] {
+  width: 154px;
+}
+@media (max-width: 1140px) {
+  .inventory article {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 850px) {
+  .inventory article {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .inventory article input[type='number'] {
+    font-size: 16px;
+  }
+}

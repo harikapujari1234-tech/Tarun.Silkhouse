@@ -1,3 +1,4 @@
+import { useState as ReactUseState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
@@ -30,15 +31,44 @@ function Loading() {
   );
 }
 
+function Offer() {
+  const boot = useBoot((s) => s.boot),
+    o = boot?.store.offer;
+  const [now, tick] = ReactUseState(Date.now);
+  useEffect(() => {
+    if (o?.enabled) {
+      const id = setInterval(() => tick(Date.now()), 1000);
+      return () => clearInterval(id);
+    }
+  }, [o]);
+  if (!o?.enabled || now < Date.parse(o.start) || now >= Date.parse(o.end)) return null;
+  const left = Math.ceil((Date.parse(o.end) - now) / 1000);
+  return (
+    <div className="bg-maroon px-3 py-2 text-center text-sm text-white">
+      {o.name} · {o.percent}% off {o.minQty}+{' '}
+      {o.collection ? (boot?.collections.find((c) => c.id === o.collection)?.title ?? 'selected') : 'eligible'} sarees{' '}
+      {o.firstOnly ? '· First signed-in order' : ''} · At checkout without coupon · {Math.floor(left / 3600)}h{' '}
+      {Math.floor(left / 60) % 60}m {left % 60}s
+    </div>
+  );
+}
+const SharedBag = lazy(() => import('./pages/SharedBag'));
 function Storefront() {
   const location = useLocation();
   const shopKey = location.pathname.split('/').slice(0, 3).join('/');
   return (
     <>
       <BoutiqueHeader />
+      <Offer />
       <main id="main" className="min-h-[70vh]">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={shopKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+          <motion.div
+            key={shopKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, ease: EASE }}
+          >
             <Suspense fallback={<Loading />}>
               <Routes location={location}>
                 <Route path="/" element={<Home />} />
@@ -48,6 +78,7 @@ function Storefront() {
                 <Route path="/edits/:handle" element={<Shop editorial />} />
                 <Route path="/products/:slug" element={<Product />} />
                 <Route path="/checkout" element={<Checkout />} />
+                <Route path="/selection" element={<SharedBag />} />
                 <Route path="/bag" element={<Checkout />} />
                 <Route path="/order/:number" element={<Orders />} />
                 <Route path="/track" element={<Track />} />
@@ -66,7 +97,6 @@ function Storefront() {
       <SearchOverlay />
       <BagDrawer />
       <ConsentBanner />
-
     </>
   );
 }
@@ -85,6 +115,40 @@ export default function App() {
     pageview(location.pathname);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const st = boot?.store,
+      root = document.documentElement;
+    if (!st || location.pathname.startsWith('/admin')) {
+      root.style.removeProperty('--maroon');
+      delete root.dataset.card;
+      delete root.dataset.heading;
+      return;
+    }
+    if (st.favicon)
+      document.querySelectorAll<HTMLLinkElement>('link[rel=icon]').forEach((el) => {
+        el.href = st.favicon!;
+        el.removeAttribute('type');
+      });
+    root.dataset.card = st.card;
+    root.dataset.heading = st.font;
+    if (st.accent)
+      root.style.setProperty(
+        '--maroon',
+        st.accent
+          .slice(1)
+          .match(/../g)!
+          .map((v) => parseInt(v, 16))
+          .join(' '),
+      );
+  }, [boot, location.pathname]);
+  if (boot?.store.maintenance && !/^\/(admin|signin|track|order|account|pages)(\/|$)/.test(location.pathname))
+    return (
+      <main className="mx-auto max-w-lg p-10 text-center">
+        <h1 className="font-serif text-4xl">We’ll be back soon</h1>
+        <p className="my-4">Tarun Silks is updating the store.</p>
+        <a href="/track">Track your order</a>
+      </main>
+    );
   if (error && !boot)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center p-8 text-center">
@@ -99,7 +163,10 @@ export default function App() {
 
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory"
+      >
         Skip to content
       </a>
       <RouteScrollReset />

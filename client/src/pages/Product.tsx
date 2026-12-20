@@ -356,6 +356,9 @@ function ProductDetail({slug}:{slug:string}) {
               {colour.inStock && colour.stock != null && colour.stock <= 3 && <p className="mt-3 text-[14px] text-maroon">Only {colour.stock} left in this colour — handloom pieces are not restocked often.</p>}
             </div>
 
+            {p.specs?.badge&&<span className="chip">{p.specs.badge}</span>}
+            {p.specs&&<dl className="mt-4">{Object.entries({width:'Width',weight:'Weight',zari:'Zari',blouseLength:'Blouse length'}).map(([k,v])=>p.specs?.[k]&&<div className="flex justify-between border-b py-2" key={k}><dt>{v}</dt><dd>{p.specs[k]}</dd></div>)}</dl>}
+            {p.specs?.video&&<video className="mt-4 w-full" controls playsInline preload="none" src={p.specs.video}/>}
             <p className="mt-6 rounded-xl bg-blush px-4 py-3 text-[14px]">{p.lengthInfo}</p>
 
             {(p.falloPicoPrice > 0 || p.stitchingPrice > 0) && (

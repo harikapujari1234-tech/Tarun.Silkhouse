@@ -1,3 +1,4 @@
+import {firebaseStatus} from '../lib/auth.ts';
 import { inventoryKey } from '../lib/meena.ts';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -5,7 +6,6 @@ import { Prisma, prisma } from '../db.ts';
 import { ah, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, productInclude, toCard, toProduct } from '../lib/serialize.ts';
 import { getSettings } from '../lib/settings.ts';
-import { firebaseStatus } from '../lib/auth.ts';
 import { devAuthBypass, env } from '../env.ts';
 
 export const catalog = Router();
@@ -33,9 +33,20 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(48).default(12),
 });
 
+function launched(c:{rules:unknown}){
+ const date=(c.rules as {launch?:string}|null)?.launch;
+ return !date||Date.parse(date)<=Date.now();
+}
+function featured(c:{rules:unknown}){return Number(!!(c.rules as {featured?:boolean}|null)?.featured)}
+catalog.get('/best-sellers',ah(async(_req,res)=>{
+ const sales=await prisma.orderItem.groupBy({by:['productId'],where:{productId:{not:null},order:{status:{in:['PLACED','PACKED','SHIPPED','DELIVERED']}}},_sum:{qty:true},orderBy:{_sum:{qty:'desc'}},take:50});
+ const ids=sales.map(v=>v.productId!);
+ const rows=await prisma.product.findMany({where:{id:{in:ids},isActive:true,colours:{some:{stock:{gt:0}}}},include:cardInclude});
+ res.json({items:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)).slice(0,8).map(toCard)});
+}));
 async function collectionWhere(handle: string): Promise<Prisma.ProductWhereInput | null> {
   const c = await prisma.collection.findUnique({ where: { handle } });
-  if (!c) return null;
+  if (!c||!launched(c)) return null;
   if (!c.isRuleBased) return { collections: { some: { collectionId: c.id } } };
   const r = (c.rules ?? {}) as { fabric?: string[]; occasion?: string[]; maxPrice?: number; minPrice?: number; work?: string[] };
   const and: Prisma.ProductWhereInput[] = [];
@@ -172,7 +183,12 @@ catalog.get(
     ]);
     void prisma.product.update({ where: { id: p.id }, data: { popularity: { increment: 1 } } }).catch(() => {});
     res.json({
-      product: toProduct(p),
+      product: {...toProduct(p),specs:await (async()=>{
+        const raw=(await prisma.setting.findUnique({where:{key:'spec:'+p.id}}))?.value as Record<string,string>|null;
+        if(!raw)return {};
+        const {width,weight,zari,blouseLength,badge,video}=raw;
+        return {width,weight,zari,blouseLength,badge,video};
+      })()},
       related: related.map(toCard),
       completeTheLook: sameOccasion.map(toCard),
       reviews: reviews.map((r) => ({
@@ -204,7 +220,7 @@ catalog.get(
     ]);
     res.json({
       products: products.map((p) => ({ slug: p.slug, name: p.name, price: p.price, fabric: p.fabric, image: p.images[0]?.url ?? null })),
-      collections: collections.map((c) => ({ handle: c.handle, title: c.title })),
+      collections: collections.filter(launched).sort((a,b)=>featured(b)-featured(a)).map((c) => ({ handle: c.handle, title: c.title })),
     });
   }),
 );
@@ -213,7 +229,7 @@ catalog.get(
   '/collections',
   ah(async (_req, res) => {
     const rows = await prisma.collection.findMany({ orderBy: { sortOrder: 'asc' } });
-    res.json({ items: rows.map((c) => ({ handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial, showInNav: c.showInNav, description: c.description })) });
+    res.json({ items: rows.filter(launched).map((c) => ({ handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial, showInNav: c.showInNav, description: c.description })) });
   }),
 );
 
@@ -221,7 +237,7 @@ catalog.get(
   '/collections/:handle',
   ah(async (req, res) => {
     const c = await prisma.collection.findUnique({ where: { handle: req.params.handle } });
-    if (!c) throw notFound('Collection not found');
+    if (!c||!launched(c)) throw notFound('Collection not found');
     res.json({ collection: { handle: c.handle, title: c.title, description: c.description, image: c.image, accent: c.accent, isEditorial: c.isEditorial } });
   }),
 );
@@ -248,9 +264,9 @@ catalog.get(
     res.set('Cache-Control', 'no-cache');
     res.json({
       store: settings.store,
-      shipping: { freeShippingAbove: 0, giftWrapPrice: settings.shipping.giftWrapPrice },
-      cod: { enabled: settings.cod.enabled, fee: settings.cod.fee },
-      collections: collections.map((c) => ({ id:c.id, handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
+      shipping: { freeShippingAbove: settings.shipping.useZones?settings.shipping.freeShippingAbove:0, giftWrapPrice: settings.shipping.giftWrapPrice },
+      cod: { enabled: settings.cod.enabled, fee: settings.cod.fee, advancePercent:settings.cod.advancePercent },
+      collections: collections.filter(launched).sort((a,b)=>featured(b)-featured(a)).map((c) => ({ id:c.id, handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
       home: sections.map((s) => ({ id: s.id, type: s.type, title: s.title, data: s.data })),
       // Public web config (safe to expose). Lets you change Firebase/Razorpay keys without rebuilding.

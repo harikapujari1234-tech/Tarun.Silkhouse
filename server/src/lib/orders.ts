@@ -100,7 +100,7 @@ export async function createOrder(args: {
                   options: (l.options ?? undefined) as Prisma.InputJsonValue | undefined,
                 })),
               },
-              events: { create: { status, note: args.method === 'COD' ? 'Awaiting 20% COD advance' : 'Awaiting payment' } },
+              events: { create: { status, note: args.method === 'COD' ? 'Awaiting COD advance' : 'Awaiting payment' } },
               payments: { create: [
                 {method:'RAZORPAY',status:'CREATED',amount:quote.dueNow},
                 ...(quote.dueLater ? [{method:'COD' as const,status:'COD_PENDING' as const,amount:quote.dueLater}] : [])
@@ -156,7 +156,7 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
       }
       order = await tx.order.update({
         where: { id: order.id },
-        data: { status: 'PLACED', stockReleased: false, events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'20% advance and COD fee received via Razorpay':'Payment received (Razorpay)' } } },
+        data: { status: 'PLACED', stockReleased: false, events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'Advance and COD fee received via Razorpay':'Payment received (Razorpay)' } } },
       });
       if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });
     }

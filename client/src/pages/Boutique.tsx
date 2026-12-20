@@ -1,3 +1,4 @@
+import { Install } from '@/components/Install';
 import { ProductCard } from '@/components/ProductCard';
 import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
 import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
@@ -12,7 +13,8 @@ import {
   ShoppingCart,
   ChevronLeft,
   ChevronRight,
-  Pause, Play,
+  Pause,
+  Play,
   ThumbsUp,
   MessageCircle,
   UserRound,
@@ -84,7 +86,6 @@ function Social({ rail = false }: { rail?: boolean }) {
   );
 }
 export function BoutiqueHeader() {
-
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const bag = useBag(),
@@ -95,43 +96,40 @@ export function BoutiqueHeader() {
   }, [pathname, search]);
   return (
     <>
-
-    <header
-      className="ts ts-head"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') setOpen(false);
-      }}
-    >
-      <div className="ts-width mast">
-        <button className="hamb" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? <X /> : <Menu />}
-        </button>
-        <Logo />
-        <nav className={open ? 'expanded' : ''} onClick={() => setOpen(false)}>
-          <Link to="/shop?sort=new">New Arrivals</Link>
-          <CollectionMenu close={()=>setOpen(false)} />
-          <Link to="/shop">Sarees</Link>
-          <Link to="/pages/contact">Contact</Link>
-        </nav>
-        <div className="actions">
-          <span className="store-currency">India (INR ₹)</span>
-          <Link aria-label="My account" to={user ? '/account' : '/signin'}>
-
-            <UserRound />
-          </Link>
-
-          <Link to="/wishlist" aria-label={'Wishlist (' + wish + ')'}>
-            <Heart fill={wish ? '#801527' : 'none'} />
-          </Link>
-          <button id="bag-icon" aria-label={'Bag (' + bag.count() + ')'} onClick={() => bag.setOpen(true)}>
-            <ShoppingCart />
-            <b>{bag.count()}</b>
-
+      <header
+        className="ts ts-head"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+        }}
+      >
+        <div className="ts-width mast">
+          <button className="hamb" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? <X /> : <Menu />}
           </button>
+          <Logo />
+          <nav className={open ? 'expanded' : ''} onClick={() => setOpen(false)}>
+            <Link to="/shop?sort=new">New Arrivals</Link>
+            <CollectionMenu close={() => setOpen(false)} />
+            <Link to="/shop">Sarees</Link>
+            <Link to="/pages/contact">Contact</Link>
+          </nav>
+          <div className="actions">
+            <span className="store-currency">India (INR ₹)</span>
+            <Link aria-label="My account" to={user ? '/account' : '/signin'}>
+              <UserRound />
+            </Link>
+
+            <Link to="/wishlist" aria-label={'Wishlist (' + wish + ')'}>
+              <Heart fill={wish ? '#801527' : 'none'} />
+            </Link>
+            <button id="bag-icon" aria-label={'Bag (' + bag.count() + ')'} onClick={() => bag.setOpen(true)}>
+              <ShoppingCart />
+              <b>{bag.count()}</b>
+            </button>
+          </div>
         </div>
-      </div>
-      <StoreSearch/>
-    </header>
+        <StoreSearch />
+      </header>
     </>
   );
 }
@@ -166,14 +164,14 @@ function Campaign({ index }: { index: number }) {
     </>
   );
 }
-function Arrivals() {
+function Arrivals({ best = false }: { best?: boolean }) {
   const [items, setItems] = useState<Card[] | null>(null);
   const [failed, setFailed] = useState(false);
   const section = useSection('new');
   useEffect(() => {
     let alive = true;
     setFailed(false);
-    cached<{ items: Card[] }>('/products?sort=new&limit=8')
+    cached<{ items: Card[] }>(best ? '/best-sellers' : '/products?sort=new&limit=8')
       .then((r) => {
         if (alive) setItems(r.items);
       })
@@ -184,18 +182,26 @@ function Arrivals() {
       alive = false;
     };
   }, []);
-  if (failed || items?.length === 0) return <ExploreSarees/>;
+  if (failed || items?.length === 0) return best ? null : <ExploreSarees />;
   return (
     <section className="arrivals">
-      <h2>{section?.title === 'New on the loom' ? 'New Arrivals' : section?.title || 'New Arrivals'}</h2>
+      <h2>
+        {best
+          ? 'Best Sellers'
+          : section?.title === 'New on the loom'
+            ? 'New Arrivals'
+            : section?.title || 'New Arrivals'}
+      </h2>
       {!items ? (
         <p>Loading sarees…</p>
       ) : (
         <div className="fabric-grid">
-          {items.map(p=><ProductCard key={p.id} p={p}/>)}
+          {items.map((p) => (
+            <ProductCard key={p.id} p={p} />
+          ))}
         </div>
       )}
-      <Link className="more" to="/shop?sort=new">
+      <Link className="more" to={best ? '/shop' : '/shop?sort=new'}>
         See More
       </Link>
     </section>
@@ -270,11 +276,20 @@ function RoundRow({ items }: { items: { title: string; to: string; url: string }
   return (
     <div className="round-bar">
       <div className="rounds" data-count={items.length} ref={row}>
-        <Link className="collection-plaque" to="/?section=collections"><div><small>✧</small>Shop by<em>Collection</em><span>→</span></div></Link>
+        <Link className="collection-plaque" to="/?section=collections">
+          <div>
+            <small>✧</small>Shop by<em>Collection</em>
+            <span>→</span>
+          </div>
+        </Link>
         {items.map(({ title, to, url }) => (
           <Link key={to} to={to}>
             <div className="collection-portrait">
-              {url ? <Framed url={url} alt="" ratio={125} sizes="(max-width: 760px) 140px, 230px" priority/> : <Weave to={to} />}
+              {url ? (
+                <Framed url={url} alt="" ratio={125} sizes="(max-width: 760px) 140px, 230px" priority />
+              ) : (
+                <Weave to={to} />
+              )}
             </div>
             {title}
           </Link>
@@ -324,7 +339,7 @@ export default function Boutique() {
   const hero = useSection('hero'),
     arrivals = useSection('new');
   const { items } = useCollectionLinks();
-  const store=useBoot(s=>s.boot!);
+  const store = useBoot((s) => s.boot!);
   useSeo('Tarun Silks | Sarees for every occasion');
   useEffect(() => {
     if (new URLSearchParams(search).get('section') === 'collections') {
@@ -333,42 +348,119 @@ export default function Boutique() {
     } else window.scrollTo(0, 0);
   }, [search]);
   const [paused, setPaused] = useState(false);
-  const {cards,enabled,seconds}=readBenefits(useSection('benefits')?.data);
-  const services=cards.filter(c=>!c.hidden && c.title.trim() && (!c.codOnly || store.cod.enabled));
+  const { cards, enabled, seconds } = readBenefits(useSection('benefits')?.data);
+  const services = cards.filter((c) => !c.hidden && c.title.trim() && (!c.codOnly || store.cod.enabled));
   return (
     <div className="ts ts-home">
       <h1 className="sr-only">Tarun Silks sarees</h1>
-      <RoundRow items={items} />
-      <CampaignSlider fallbackCount={hero && (hero.data.poster || hero.data.line1 || preview) ? 3 : stories.length} fallback={(index) => hero && (hero.data.poster || hero.data.line1 || preview)
-        ? <Campaign key={index} index={index} />
-        : <SilkEditorial key={index} index={index} items={items} />} />
-      {items.length>0 && <OccasionGallery items={items} title={photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'The Silk Edit'} />}
-      {enabled && services.length>0 && <section className="benefit-band" aria-label="Store benefits" data-paused={paused}>
-        <button type="button" aria-label={paused ? 'Resume scrolling benefits' : 'Pause scrolling benefits'}
-          onClick={() => setPaused(v => !v)}>{paused ? <Play size={15}/> : <Pause size={15}/>}</button>
-        <div className="benefit-window">
-          <div className="benefit-track" style={{animationDuration:seconds*Math.max(1,services.length/5)+'s'}}>
-            {[0, 1].map(copy => (
-              <div className="benefit-set" key={copy} aria-hidden={copy === 1}>
-                {services.map((card,i)=>{
-                  const Icon=icons[card.icon];
-                  const content=<><Icon aria-hidden="true" strokeWidth={1.35}/>
-                    <span><strong>{card.title}</strong>{detail(card,store)}</span></>;
-                  return <div key={i}>{card.link && validLink(card.link)
-                    ? <Link to={card.link} tabIndex={copy ? -1 : 0}>{content}</Link>
-                    : <span className="benefit-text">{content}</span>}</div>;
-                })}
+      {(
+        store.store.layout ?? [
+          'Collections',
+          'Banner',
+          'Gallery',
+          'Benefits',
+          'New arrivals',
+          'Best sellers',
+          'Community',
+          'Newsletter',
+        ]
+      ).map((key) => {
+        switch (key) {
+          case 'Collections':
+            return <RoundRow key={key} items={items} />;
+          case 'Banner':
+            return (
+              <CampaignSlider
+                key={key}
+                fallbackCount={hero && (hero.data.poster || hero.data.line1 || preview) ? 3 : stories.length}
+                fallback={(index) =>
+                  hero && (hero.data.poster || hero.data.line1 || preview) ? (
+                    <Campaign key={index} index={index} />
+                  ) : (
+                    <SilkEditorial key={index} index={index} items={items} />
+                  )
+                }
+              />
+            );
+          case 'Gallery':
+            return (
+              items.length > 0 && (
+                <OccasionGallery
+                  key={key}
+                  items={items}
+                  title={
+                    photos?.title && photos.title !== 'Eight looms. One obsession.' ? photos.title : 'The Silk Edit'
+                  }
+                />
+              )
+            );
+          case 'Benefits':
+            return (
+              enabled &&
+              services.length > 0 && (
+                <section key={key} className="benefit-band" aria-label="Store benefits" data-paused={paused}>
+                  <button
+                    type="button"
+                    aria-label={paused ? 'Resume scrolling benefits' : 'Pause scrolling benefits'}
+                    onClick={() => setPaused((v) => !v)}
+                  >
+                    {paused ? <Play size={15} /> : <Pause size={15} />}
+                  </button>
+                  <div className="benefit-window">
+                    <div
+                      className="benefit-track"
+                      style={{ animationDuration: seconds * Math.max(1, services.length / 5) + 's' }}
+                    >
+                      {[0, 1].map((copy) => (
+                        <div className="benefit-set" key={copy} aria-hidden={copy === 1}>
+                          {services.map((card, i) => {
+                            const Icon = icons[card.icon];
+                            const content = (
+                              <>
+                                <Icon aria-hidden="true" strokeWidth={1.35} />
+                                <span>
+                                  <strong>{card.title}</strong>
+                                  {detail(card, store)}
+                                </span>
+                              </>
+                            );
+                            return (
+                              <div key={i}>
+                                {card.link && validLink(card.link) ? (
+                                  <Link to={card.link} tabIndex={copy ? -1 : 0}>
+                                    {content}
+                                  </Link>
+                                ) : (
+                                  <span className="benefit-text">{content}</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              )
+            );
+          default:
+            return (
+              <div className="ts-width" key={key}>
+                {key === 'Best sellers' ? (
+                  <Arrivals best />
+                ) : key === 'Community' ? (
+                  <Community />
+                ) : key === 'Newsletter' ? (
+                  <Join />
+                ) : arrivals ? (
+                  <Arrivals />
+                ) : (
+                  <ExploreSarees />
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-      </section>}
-      <div className="ts-width">
-        {arrivals ? <Arrivals /> : <ExploreSarees/>}
-        <Community/>
-        <Join />
-      </div>
-
+            );
+        }
+      })}
     </div>
   );
 }
@@ -428,7 +520,12 @@ export function BoutiqueFooter() {
       >
         <MessageCircle />
       </a>
-      <div className="store-credit">© {new Date().getFullYear()} {s.storeName}</div>
+      <div className="store-credit">
+        © {new Date().getFullYear()} {s.storeName}
+      </div>
+      <div className="text-center">
+        <Install />
+      </div>
     </footer>
   );
 }

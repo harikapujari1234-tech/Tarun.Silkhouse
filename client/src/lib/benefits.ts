@@ -18,7 +18,7 @@ export function readBenefits(data:Record<string,unknown> = {}) {
 }
 export function detail(card:Benefit, store:Boot){
   const minimum=store.shipping.freeShippingAbove;
-  return card.body.replaceAll('{shipping}',minimum?'On orders above '+inr(minimum):'On prepaid orders')
+  return card.body.replace('20% advance',(store.cod.advancePercent??20)+'% advance').replaceAll('{shipping}',minimum?'On orders above '+inr(minimum):'On prepaid orders')
     .replaceAll('{fee}',store.cod.fee?' · +'+inr(store.cod.fee):'');
 }
 export function validLink(url:string){

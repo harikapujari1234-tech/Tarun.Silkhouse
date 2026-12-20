@@ -24,7 +24,7 @@ export function useCollectionLinks() {
     const c=boot.collections.find(c=>c.id===key || c.handle===key);
     const handle=c?.handle || key;
     const preset=range.find(r=>r[1]===handle);
-    if(!c && !preset) return [];
+    if(!c && (!preset||boot.collections.length)) return [];
     return [{handle,title:c?.title || preset![0],to:(c?.isEditorial?'/edits/':'/collections/')+handle,
       url:c?.image || (handle==='uppada-pattu'?'/uppada-pattu/7521.webp':preset?'/boutique/'+handle+'.webp#lx=50,8,1':''),
       story:stories.find(s=>s[0]===handle)}];

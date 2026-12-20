@@ -37,29 +37,89 @@ export async function downloadAdminFile(path: string, filename: string) {
 
 /* ================================================================ dashboard checklist */
 const STEPS: { key: string; title: string; body: string; to: string; cta: string }[] = [
-  { key: 'storeDetails', title: 'Add your store details', body: 'Store email and phone number shown to customers and on invoices.', to: '/admin/settings', cta: 'Open settings' },
-  { key: 'whatsapp', title: 'Set your WhatsApp number', body: 'Powers every “Chat on WhatsApp” and “Ask about this saree” button.', to: '/admin/settings', cta: 'Set number' },
-  { key: 'logo', title: 'Upload your logo', body: 'Replaces the text logo in the header (optional).', to: '/admin/settings', cta: 'Upload logo' },
-  { key: 'address', title: 'Add your shop address', body: 'Shown on the Visit the store page and invoices.', to: '/admin/settings', cta: 'Add address' },
-  { key: 'ownProducts', title: 'Add your first saree', body: 'Photos, colours with stock, price and details.', to: '/admin/products/new', cta: 'Add saree' },
-  { key: 'samplesRemoved', title: 'Remove the 12 sample sarees', body: 'They are there so the store looks complete while you set up.', to: '/admin/settings#samples', cta: 'Remove samples' },
-  { key: 'homepage', title: 'Make the homepage yours', body: 'Headline, story, featured collections, quotes — no code needed.', to: '/admin/homepage', cta: 'Edit homepage' },
-  { key: 'policies', title: 'Write your policies', body: 'Privacy, terms, shipping and returns pages.', to: '/admin/pages', cta: 'Edit pages' },
-  { key: 'payments', title: 'Turn on online payments', body: 'Add Razorpay keys for prepaid orders and COD advances.', to: '/admin', cta: 'See below' },
+  {
+    key: 'storeDetails',
+    title: 'Add your store details',
+    body: 'Store email and phone number shown to customers and on invoices.',
+    to: '/admin/settings',
+    cta: 'Open settings',
+  },
+  {
+    key: 'whatsapp',
+    title: 'Set your WhatsApp number',
+    body: 'Powers every “Chat on WhatsApp” and “Ask about this saree” button.',
+    to: '/admin/settings',
+    cta: 'Set number',
+  },
+  {
+    key: 'logo',
+    title: 'Upload your logo',
+    body: 'Replaces the text logo in the header (optional).',
+    to: '/admin/settings',
+    cta: 'Upload logo',
+  },
+  {
+    key: 'address',
+    title: 'Add your shop address',
+    body: 'Shown on the Visit the store page and invoices.',
+    to: '/admin/settings',
+    cta: 'Add address',
+  },
+  {
+    key: 'ownProducts',
+    title: 'Add your first saree',
+    body: 'Photos, colours with stock, price and details.',
+    to: '/admin/products/new',
+    cta: 'Add saree',
+  },
+  {
+    key: 'samplesRemoved',
+    title: 'Remove the 12 sample sarees',
+    body: 'They are there so the store looks complete while you set up.',
+    to: '/admin/settings#samples',
+    cta: 'Remove samples',
+  },
+  {
+    key: 'homepage',
+    title: 'Make the homepage yours',
+    body: 'Headline, story, featured collections, quotes — no code needed.',
+    to: '/admin/homepage',
+    cta: 'Edit homepage',
+  },
+  {
+    key: 'policies',
+    title: 'Write your policies',
+    body: 'Privacy, terms, shipping and returns pages.',
+    to: '/admin/pages',
+    cta: 'Edit pages',
+  },
+  {
+    key: 'payments',
+    title: 'Turn on online payments',
+    body: 'Add Razorpay keys for prepaid orders and COD advances.',
+    to: '/admin',
+    cta: 'See below',
+  },
 ];
 
 export function SetupChecklist() {
   const [s, setS] = useState<Status | null>(null);
   const [open, setOpen] = useState(true);
   useEffect(() => {
-    get<Status>('/admin/setup-status').then(setS).catch(() => {});
+    get<Status>('/admin/setup-status')
+      .then(setS)
+      .catch(() => {});
   }, []);
   if (!s) return null;
   const done = STEPS.filter((x) => s.checklist[x.key]).length;
   const i = s.integrations;
   const svc = (ok: boolean, name: string, detail: string, fix?: string) => (
     <li className="flex items-start gap-3 py-2">
-      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-sage text-white' : 'bg-line text-muted'}`}>{ok ? <Check size={13} /> : <X size={13} />}</span>
+      <span
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-sage text-white' : 'bg-line text-muted'}`}
+      >
+        {ok ? <Check size={13} /> : <X size={13} />}
+      </span>
       <span className="text-[14px]">
         <span className="font-medium">{name}</span> — <span className="text-muted">{detail}</span>
         {!ok && fix && <span className="block text-[12px] text-muted">{fix}</span>}
@@ -89,7 +149,11 @@ export function SetupChecklist() {
               const ok = !!s.checklist[st.key];
               return (
                 <li key={st.key} className="flex items-center gap-3 py-3">
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${ok ? 'border-sage bg-sage text-white' : 'border-line'}`}>{ok && <Check size={14} />}</span>
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${ok ? 'border-sage bg-sage text-white' : 'border-line'}`}
+                  >
+                    {ok && <Check size={14} />}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className={`font-medium ${ok ? 'text-muted line-through' : ''}`}>{st.title}</p>
                     {!ok && <p className="text-[13px] text-muted">{st.body}</p>}
@@ -109,17 +173,39 @@ export function SetupChecklist() {
         <h2 className="font-serif text-2xl">Connected services</h2>
         <p className="mb-2 text-[13px] text-muted">These are set in Hostinger → Environment variables.</p>
         <ul className="divide-y divide-line">
-          {svc(i.signIn.ok, 'Customer sign-in', i.signIn.ok ? `Firebase (${i.signIn.detail})` : 'Not set up', 'Add the FIREBASE_ values.')}
+          {svc(
+            i.signIn.ok,
+            'Customer sign-in',
+            i.signIn.ok ? `Firebase (${i.signIn.detail})` : 'Not set up',
+            'Add the FIREBASE_ values.',
+          )}
           {svc(
             i.payments.ok,
             'Online payments',
-            i.payments.ok ? `Razorpay ${i.payments.mode === 'live' ? 'LIVE' : 'test mode'}${i.payments.webhook ? '' : ' — webhook secret missing'}` : 'Off — both payment methods need Razorpay',
+            i.payments.ok
+              ? `Razorpay ${i.payments.mode === 'live' ? 'LIVE' : 'test mode'}${i.payments.webhook ? '' : ' — webhook secret missing'}`
+              : 'Off — both payment methods need Razorpay',
             'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.',
           )}
-          {svc(i.email.ok, 'Order emails', i.email.ok ? `Sending from ${i.email.detail}` : 'Off', 'Add SMTP_USER and SMTP_PASS (Hostinger mailbox).')}
+          {svc(
+            i.email.ok,
+            'Order emails',
+            i.email.ok ? `Sending from ${i.email.detail}` : 'Off',
+            'Add SMTP_USER and SMTP_PASS (Hostinger mailbox).',
+          )}
           {svc(i.maps.ok, 'Location autofill', i.maps.detail)}
-          {svc(i.uploads.ok, 'Photo storage', i.uploads.ok ? 'Working' : `Can’t write to ${i.uploads.detail}`, 'Check UPLOAD_DIR.')}
-          {svc(i.analytics.ok, 'Analytics', i.analytics.ok ? 'Google / Meta tracking on' : 'Not set', 'Add IDs in Settings → Analytics.')}
+          {svc(
+            i.uploads.ok,
+            'Photo storage',
+            i.uploads.ok ? 'Working' : `Can’t write to ${i.uploads.detail}`,
+            'Check UPLOAD_DIR.',
+          )}
+          {svc(
+            i.analytics.ok,
+            'Analytics',
+            i.analytics.ok ? 'Google / Meta tracking on' : 'Not set',
+            'Add IDs in Settings → Analytics.',
+          )}
         </ul>
         <a href={s.publicUrl} target="_blank" rel="noreferrer" className="chip mt-3">
           <ExternalLink size={14} /> Open the store
@@ -130,7 +216,17 @@ export function SetupChecklist() {
 }
 
 /* ================================================================ media library */
-type Media = { id: string; main: string; thumb: string; original: string; width: number; height: number; bytes: number; mime: string; createdAt: string };
+type Media = {
+  id: string;
+  main: string;
+  thumb: string;
+  original: string;
+  width: number;
+  height: number;
+  bytes: number;
+  mime: string;
+  createdAt: string;
+};
 
 export function MediaLibrary() {
   const [items, setItems] = useState<Media[] | null>(null);
@@ -178,11 +274,24 @@ export function MediaLibrary() {
               <li key={m.id} className="card overflow-hidden">
                 <div className="relative bg-blush" style={{ paddingBottom: '100%' }}>
                   {video ? (
-                    <video src={m.main} className="absolute left-0 top-0 h-full w-full object-cover" muted playsInline preload="metadata" />
+                    <video
+                      src={m.main}
+                      className="absolute left-0 top-0 h-full w-full object-cover"
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
                   ) : (
-                    <img src={m.thumb} alt="" loading="lazy" className="absolute left-0 top-0 h-full w-full object-cover" />
+                    <img
+                      src={m.thumb}
+                      alt=""
+                      loading="lazy"
+                      className="absolute left-0 top-0 h-full w-full object-cover"
+                    />
                   )}
-                  <span className="absolute left-2 top-2 rounded-full bg-ink/70 p-1.5 text-ivory">{video ? <Film size={12} /> : <ImageIcon size={12} />}</span>
+                  <span className="absolute left-2 top-2 rounded-full bg-ink/70 p-1.5 text-ivory">
+                    {video ? <Film size={12} /> : <ImageIcon size={12} />}
+                  </span>
                 </div>
                 <div className="p-2 text-[12px]">
                   <p className="text-muted">
@@ -193,7 +302,13 @@ export function MediaLibrary() {
                     <button className="chip min-h-[32px] px-2.5 text-[12px]" onClick={() => copy(m.main)}>
                       <Copy size={12} /> Copy link
                     </button>
-                    <a className="chip min-h-[32px] px-2.5 text-[12px]" href={video ? m.main : m.original} target="_blank" rel="noreferrer" aria-label="Open">
+                    <a
+                      className="chip min-h-[32px] px-2.5 text-[12px]"
+                      href={video ? m.main : m.original}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Open"
+                    >
                       <ExternalLink size={12} />
                     </a>
                   </div>
@@ -209,6 +324,12 @@ export function MediaLibrary() {
 
 /* ================================================================ team */
 export function TeamPage() {
+  const [roles, setRoles] = useState<Record<string, string>>({});
+  useEffect(() => {
+    get<Record<string, string>>('/admin/access')
+      .then(setRoles)
+      .catch(() => setEmails([]));
+  }, []);
   const [locked, setLocked] = useState<string[]>([]);
   const [emails, setEmails] = useState<string[] | null>(null);
   const [add, setAdd] = useState('');
@@ -231,7 +352,10 @@ export function TeamPage() {
   if (!emails) return <Spinner />;
   return (
     <div className="max-w-2xl">
-      <PageHead title="Team" sub="People who can open this admin panel. They sign in on the store with this email (Google, email or phone)." />
+      <PageHead
+        title="Team"
+        sub="People who can open this admin panel. They sign in on the store with this email (Google, email or phone)."
+      />
       <Box>
         <ul className="divide-y divide-line">
           {locked.map((e) => (
@@ -243,7 +367,27 @@ export function TeamPage() {
           {emails.map((e) => (
             <li key={e} className="flex items-center justify-between py-3 text-[14px]">
               <span>{e}</span>
-              <button className="flex items-center gap-1 text-[13px] text-muted hover:text-danger" onClick={() => confirm(`Remove ${e} from the admin team?`) && save(emails.filter((x) => x !== e))}>
+              <select
+                className="chip"
+                value={roles[e] ?? 'manager'}
+                onChange={async (ev) => {
+                  const role = ev.target.value;
+                  try {
+                    await put('/admin/access', { email: e, role });
+                    setRoles({ ...roles, [e]: role });
+                  } catch {
+                    toast('Owner access required', 'error');
+                  }
+                }}
+              >
+                {['manager', 'catalogue', 'orders', 'payments'].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+              <button
+                className="flex items-center gap-1 text-[13px] text-muted hover:text-danger"
+                onClick={() => confirm(`Remove ${e} from the admin team?`) && save(emails.filter((x) => x !== e))}
+              >
                 <Trash2 size={14} /> Remove
               </button>
             </li>
@@ -256,16 +400,31 @@ export function TeamPage() {
             e.preventDefault();
             const v = add.trim().toLowerCase();
             if (!/^\S+@\S+\.\S+$/.test(v)) return toast('Enter a valid email', 'error');
-            void save([...emails, v]);
+            if (emails.includes(v) || locked.includes(v)) return;
+            void put('/admin/access', { email: v, role: 'catalogue' })
+              .then(() => {
+                setRoles({ ...roles, [v]: 'catalogue' });
+                void save([...emails, v]);
+              })
+              .catch(() => toast('Owner access required', 'error'));
             setAdd('');
           }}
         >
-          <input className="field" type="email" placeholder="staff@example.com" value={add} onChange={(e) => setAdd(e.target.value)} />
+          <input
+            className="field"
+            type="email"
+            placeholder="staff@example.com"
+            value={add}
+            onChange={(e) => setAdd(e.target.value)}
+          />
           <button className="btn-primary min-h-[48px] px-5">
             <UserPlus size={16} /> Add
           </button>
         </form>
-        <p className="mt-3 text-[13px] text-muted">Team members can do everything in the admin panel. Owners listed in the server setting ADMIN_EMAILS can’t be removed here.</p>
+        <p className="mt-3 text-[13px] text-muted">
+          Managers have broad access. Team and audit controls are owner-only. Owners listed in the server setting
+          ADMIN_EMAILS can’t be removed here.
+        </p>
       </Box>
     </div>
   );
@@ -275,7 +434,20 @@ export function TeamPage() {
 export function AudiencePage() {
   const [tab, setTab] = useState<'subs' | 'alerts'>('subs');
   const [subs, setSubs] = useState<{ id: string; email: string; createdAt: string }[] | null>(null);
-  const [alerts, setAlerts] = useState<{ id: string; product: string; productId: string; colour: string | null; inStockNow: boolean; email: string | null; phone: string | null; notifiedAt: string | null; createdAt: string }[] | null>(null);
+  const [alerts, setAlerts] = useState<
+    | {
+        id: string;
+        product: string;
+        productId: string;
+        colour: string | null;
+        inStockNow: boolean;
+        email: string | null;
+        phone: string | null;
+        notifiedAt: string | null;
+        createdAt: string;
+      }[]
+    | null
+  >(null);
   const toast = useUI((s) => s.toast);
   useEffect(() => {
     get<{ items: NonNullable<typeof subs> }>('/admin/subscribers').then((r) => setSubs(r.items));
@@ -287,7 +459,14 @@ export function AudiencePage() {
         title="Subscribers & requests"
         actions={
           tab === 'subs' && (
-            <button className="btn-ghost min-h-[42px] px-5" onClick={() => downloadAdminFile('/subscribers.csv', 'subscribers.csv').catch((e) => toast((e as Error).message, 'error'))}>
+            <button
+              className="btn-ghost min-h-[42px] px-5"
+              onClick={() =>
+                downloadAdminFile('/subscribers.csv', 'subscribers.csv').catch((e) =>
+                  toast((e as Error).message, 'error'),
+                )
+              }
+            >
               <Download size={16} /> Download CSV
             </button>
           )
@@ -333,7 +512,9 @@ export function AudiencePage() {
         (!alerts ? (
           <Spinner />
         ) : alerts.length === 0 ? (
-          <p className="text-muted">When a colour is sold out, customers can ask to be told when it’s back. Their requests appear here.</p>
+          <p className="text-muted">
+            When a colour is sold out, customers can ask to be told when it’s back. Their requests appear here.
+          </p>
         ) : (
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[600px] text-[14px]">
@@ -357,7 +538,13 @@ export function AudiencePage() {
                     <td className="p-3">{a.email ?? a.phone}</td>
                     <td className="p-3">{dateIN(a.createdAt)}</td>
                     <td className="p-3">
-                      {a.notifiedAt ? <span className="text-sage">Emailed {dateIN(a.notifiedAt)}</span> : a.inStockNow ? 'Back in stock — email going out' : <span className="text-maroon">Waiting for restock</span>}
+                      {a.notifiedAt ? (
+                        <span className="text-sage">Emailed {dateIN(a.notifiedAt)}</span>
+                      ) : a.inStockNow ? (
+                        'Back in stock — email going out'
+                      ) : (
+                        <span className="text-maroon">Waiting for restock</span>
+                      )}
                     </td>
                   </tr>
                 ))}

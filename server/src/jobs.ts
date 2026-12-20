@@ -1,3 +1,4 @@
+import {backup} from './lib/backups.ts';
 import { prisma } from './db.ts';
 import { env } from './env.ts';
 import { log } from './lib/log.ts';
@@ -6,6 +7,7 @@ import { expireUnpaid } from './lib/orders.ts';
 
 /** Bags left for 3+ hours with an email get one gentle reminder. */
 async function abandonedBags() {
+  if(!env.SMTP_HOST||!env.SMTP_USER||!env.SMTP_PASS)return;
   const cutoff = new Date(Date.now() - 3 * 3600_000);
   const old = new Date(Date.now() - 3 * 86400_000);
   const carts = await prisma.cart.findMany({
@@ -15,7 +17,7 @@ async function abandonedBags() {
   });
   for (const c of carts) {
     const ordered = await prisma.order.count({ where: { email: c.email!, createdAt: { gt: c.updatedAt } } });
-    if (!ordered) {
+    if (!ordered && await prisma.subscriber.findUnique({where:{email:c.email!}})) {
       const list = c.items.map((i) => `<li>${i.product.name} — ${i.colour.colourName} · ${rupees(i.product.price + i.colour.priceDelta)}</li>`).join('');
       await sendMail(c.email!, 'Your sarees are still waiting', await layout('Still thinking it over?', `<p>You left these in your bag:</p><ul>${list}</ul><p><a href="${env.PUBLIC_URL}/bag" style="color:#6B1F2A">Return to your bag</a></p>`));
     }
@@ -25,6 +27,7 @@ async function abandonedBags() {
 
 /** "Notify me" — emails people once the colour is back in stock. */
 async function backInStock() {
+  if(!env.SMTP_HOST||!env.SMTP_USER||!env.SMTP_PASS)return;
   const alerts = await prisma.stockAlert.findMany({
     where: { notifiedAt: null, email: { not: null }, OR: [{ colour: { stock: { gt: 0 } } }, { colourId: null, product: { colours: { some: { stock: { gt: 0 } } } } }] },
     include: { product: true, colour: true },
@@ -42,6 +45,8 @@ async function backInStock() {
 
 export function startJobs() {
   const run = (name: string, fn: () => Promise<void>) => () => fn().catch((e) => log.error('job_failed', { name, err: String(e) }));
+  setTimeout(run('backup',backup),60000).unref();
+  setInterval(run('backup',backup),3600000).unref();
   setInterval(run('expireUnpaid', expireUnpaid), 5 * 60_000).unref();
   setInterval(run('abandonedBags', abandonedBags), 60 * 60_000).unref();
   setInterval(run('backInStock', backInStock), 15 * 60_000).unref();

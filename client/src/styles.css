@@ -478,3 +478,8 @@
     animation: none;
   }
 }
+html[data-card=Soft] .fabric-card{border-radius:18px;overflow:hidden;box-shadow:0 6px 22px #42101b12}
+html[data-card=Minimal] .fabric-card{border:none;box-shadow:none}
+html[data-heading=Georgia] :is(h1,h2,h3){font-family:Georgia,serif}
+html[data-heading=Arial] :is(h1,h2,h3){font-family:Arial,sans-serif}
+@media print{body:has(#ship-label) *{visibility:hidden}#ship-label,#ship-label *{visibility:visible!important}#ship-label{position:fixed;inset:0;display:block!important;background:white;color:black;padding:12mm;font-size:18pt}}

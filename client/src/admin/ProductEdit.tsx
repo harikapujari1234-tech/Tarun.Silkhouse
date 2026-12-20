@@ -1,3 +1,4 @@
+import { VideoUpload } from './HomeEditor';
 import { ArrowDown, ArrowUp, Copy, Crop, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -7,9 +8,32 @@ import { colourFamilies, occasionLabel, workLabel } from '@/lib/format';
 import { useUI } from '@/store';
 import { AdjustDialog, Box, Field, PageHead, RichEditor, Toggle, UploadButton, useReorder } from './kit';
 
-type Colour = { id?: string; colourName: string; hex: string; family: string | null; stock: number; priceDelta: number };
-type Image = { id?: string; url: string; alt: string | null; tag: 'MODEL' | 'DETAIL' | 'FLATLAY' | 'OTHER'; colourIndex: number | null };
+type Colour = {
+  id?: string;
+  colourName: string;
+  hex: string;
+  family: string | null;
+  stock: number;
+  priceDelta: number;
+};
+type Image = {
+  id?: string;
+  url: string;
+  alt: string | null;
+  tag: 'MODEL' | 'DETAIL' | 'FLATLAY' | 'OTHER';
+  colourIndex: number | null;
+};
 type Form = {
+  specs?: {
+    width?: string;
+    weight?: string;
+    zari?: string;
+    blouseLength?: string;
+    badge?: string;
+    video?: string;
+    cost?: number;
+    supplier?: string;
+  };
   id?: string;
   name: string;
   slug: string;
@@ -68,7 +92,21 @@ const empty: Form = {
   collectionIds: [],
 };
 
-const FABRICS = ['Kanjivaram', 'Banarasi', 'Paithani', 'Chanderi', 'Gadwal', 'Pochampally', 'Tussar', 'Linen', 'Cotton', 'Organza', 'Soft Silk', 'Georgette', 'Mysore Silk'];
+const FABRICS = [
+  'Kanjivaram',
+  'Banarasi',
+  'Paithani',
+  'Chanderi',
+  'Gadwal',
+  'Pochampally',
+  'Tussar',
+  'Linen',
+  'Cotton',
+  'Organza',
+  'Soft Silk',
+  'Georgette',
+  'Mysore Silk',
+];
 
 export default function ProductEdit() {
   const { id } = useParams();
@@ -83,26 +121,59 @@ export default function ProductEdit() {
 
   useEffect(() => {
     get<{ items: { id: string; name: string }[] }>('/admin/categories').then((r) => setCats(r.items));
-    get<{ items: { id: string; title: string; isRuleBased: boolean }[] }>('/admin/collections').then((r) => setCols(r.items));
+    get<{ items: { id: string; title: string; isRuleBased: boolean }[] }>('/admin/collections').then((r) =>
+      setCols(r.items),
+    );
     if (id)
       get<{ product: Form & { weave: string | null } }>(`/admin/products/${id}`).then((r) => {
         const p = r.product;
-        setF({ ...empty, ...p, weave: p.weave ?? '', border: p.border ?? '', pallu: p.pallu ?? '', origin: p.origin ?? '', care: p.care ?? '', work: p.work ?? '', seoTitle: p.seoTitle ?? '', seoDescription: p.seoDescription ?? '' });
+        setF({
+          ...empty,
+          ...p,
+          weave: p.weave ?? '',
+          border: p.border ?? '',
+          pallu: p.pallu ?? '',
+          origin: p.origin ?? '',
+          care: p.care ?? '',
+          work: p.work ?? '',
+          seoTitle: p.seoTitle ?? '',
+          seoDescription: p.seoDescription ?? '',
+        });
       });
   }, [id]);
 
   const imgs = useReorder(f?.images ?? [], (images) => setF((x) => (x ? { ...x, images } : x)));
   if (!f) return <Spinner />;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF({ ...f, [k]: v });
-  const setColour = (i: number, patch: Partial<Colour>) => set('colours', f.colours.map((c, j) => (j === i ? { ...c, ...patch } : c)));
-  const setImage = (i: number, patch: Partial<Image>) => set('images', f.images.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  const setColour = (i: number, patch: Partial<Colour>) =>
+    set(
+      'colours',
+      f.colours.map((c, j) => (j === i ? { ...c, ...patch } : c)),
+    );
+  const setImage = (i: number, patch: Partial<Image>) =>
+    set(
+      'images',
+      f.images.map((c, j) => (j === i ? { ...c, ...patch } : c)),
+    );
 
   const save = async () => {
     setSaving(true);
     setErr(null);
     try {
-      const body = { ...f, weave: f.weave || null, work: f.work || null, border: f.border || null, pallu: f.pallu || null, origin: f.origin || null, seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, slug: f.slug || undefined };
-      const r = id ? await put<{ product: Form }>(`/admin/products/${id}`, body) : await post<{ product: Form }>('/admin/products', body);
+      const body = {
+        ...f,
+        weave: f.weave || null,
+        work: f.work || null,
+        border: f.border || null,
+        pallu: f.pallu || null,
+        origin: f.origin || null,
+        seoTitle: f.seoTitle || null,
+        seoDescription: f.seoDescription || null,
+        slug: f.slug || undefined,
+      };
+      const r = id
+        ? await put<{ product: Form }>(`/admin/products/${id}`, body)
+        : await post<{ product: Form }>('/admin/products', body);
       toast('Saved — live on the site now');
       if (!id) nav(`/admin/products/${r.product.id}`, { replace: true });
       else setF({ ...f, ...r.product });
@@ -122,7 +193,12 @@ export default function ProductEdit() {
           <>
             {id && (
               <>
-                <a className="btn-ghost min-h-[42px] px-5" href={`/products/${f.slug}`} target="_blank" rel="noreferrer">
+                <a
+                  className="btn-ghost min-h-[42px] px-5"
+                  href={`/products/${f.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   View on site
                 </a>
                 <button
@@ -163,8 +239,23 @@ export default function ProductEdit() {
 
           <Box title="Photos">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[14px] text-muted">Drag to reorder — the first photo is the cover. Use Adjust to frame each photo in the 4:5 shape shoppers see.</p>
-              <UploadButton onDone={(files) => set('images', [...f.images, ...files.map((u) => ({ url: `${u.url}#lx=50,50,1`, alt: null, tag: 'MODEL' as const, colourIndex: f.colours.length === 1 ? 0 : null }))])} />
+              <p className="text-[14px] text-muted">
+                Drag to reorder — the first photo is the cover. Use Adjust to frame each photo in the 4:5 shape shoppers
+                see.
+              </p>
+              <UploadButton
+                onDone={(files) =>
+                  set('images', [
+                    ...f.images,
+                    ...files.map((u) => ({
+                      url: `${u.url}#lx=50,50,1`,
+                      alt: null,
+                      tag: 'MODEL' as const,
+                      colourIndex: f.colours.length === 1 ? 0 : null,
+                    })),
+                  ])
+                }
+              />
             </div>
             {f.images.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No photos yet.</p>
@@ -174,10 +265,19 @@ export default function ProductEdit() {
                   <li key={`${im.url}-${i}`} {...imgs.bind(i)} className="rounded-card border border-line bg-paper p-2">
                     <div className="relative">
                       <Framed url={im.url} alt="" sizes="200px" className="rounded-xl" />
-                      {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] text-ivory">Cover</span>}
+                      {i === 0 && (
+                        <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] text-ivory">
+                          Cover
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-1.5">
-                      <select className="rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px]" value={im.tag} onChange={(e) => setImage(i, { tag: e.target.value as Image['tag'] })} aria-label="Photo type">
+                      <select
+                        className="rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px]"
+                        value={im.tag}
+                        onChange={(e) => setImage(i, { tag: e.target.value as Image['tag'] })}
+                        aria-label="Photo type"
+                      >
                         <option value="MODEL">Model wearing</option>
                         <option value="DETAIL">Fabric detail</option>
                         <option value="FLATLAY">Flat lay / pallu</option>
@@ -186,7 +286,9 @@ export default function ProductEdit() {
                       <select
                         className="rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px]"
                         value={im.colourIndex ?? ''}
-                        onChange={(e) => setImage(i, { colourIndex: e.target.value === '' ? null : Number(e.target.value) })}
+                        onChange={(e) =>
+                          setImage(i, { colourIndex: e.target.value === '' ? null : Number(e.target.value) })
+                        }
                         aria-label="Colour"
                       >
                         <option value="">All colours</option>
@@ -198,17 +300,41 @@ export default function ProductEdit() {
                       </select>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between">
-                      <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] hover:bg-blush" onClick={() => setAdjust(i)}>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] hover:bg-blush"
+                        onClick={() => setAdjust(i)}
+                      >
                         <Crop size={14} /> Adjust
                       </button>
                       <span className="flex">
-                        <button type="button" className="rounded-lg p-1.5 hover:bg-blush" onClick={() => imgs.move(i, i - 1)} aria-label="Move earlier">
+                        <button
+                          type="button"
+                          className="rounded-lg p-1.5 hover:bg-blush"
+                          onClick={() => imgs.move(i, i - 1)}
+                          aria-label="Move earlier"
+                        >
                           <ArrowUp size={14} />
                         </button>
-                        <button type="button" className="rounded-lg p-1.5 hover:bg-blush" onClick={() => imgs.move(i, i + 1)} aria-label="Move later">
+                        <button
+                          type="button"
+                          className="rounded-lg p-1.5 hover:bg-blush"
+                          onClick={() => imgs.move(i, i + 1)}
+                          aria-label="Move later"
+                        >
                           <ArrowDown size={14} />
                         </button>
-                        <button type="button" className="rounded-lg p-1.5 text-danger hover:bg-blush" onClick={() => set('images', f.images.filter((_, j) => j !== i))} aria-label="Remove photo">
+                        <button
+                          type="button"
+                          className="rounded-lg p-1.5 text-danger hover:bg-blush"
+                          onClick={() =>
+                            set(
+                              'images',
+                              f.images.filter((_, j) => j !== i),
+                            )
+                          }
+                          aria-label="Remove photo"
+                        >
                           <Trash2 size={14} />
                         </button>
                       </span>
@@ -220,19 +346,38 @@ export default function ProductEdit() {
           </Box>
 
           <Box title="Colours & stock">
-            <p className="mb-4 text-[14px] text-muted">Sarees have no sizes — each colour has its own stock and photos.</p>
+            <p className="mb-4 text-[14px] text-muted">
+              Sarees have no sizes — each colour has its own stock and photos.
+            </p>
             <div className="space-y-3">
               {f.colours.map((c, i) => (
-                <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-xl border border-line p-3 sm:grid-cols-[auto_1fr_1fr_100px_110px_auto]">
+                <div
+                  key={i}
+                  className="grid grid-cols-2 items-end gap-3 rounded-xl border border-line p-3 sm:grid-cols-[auto_1fr_1fr_100px_110px_auto]"
+                >
                   <label className="block">
                     <span className="label">Swatch</span>
-                    <input type="color" value={c.hex} onChange={(e) => setColour(i, { hex: e.target.value })} className="h-12 w-14 cursor-pointer rounded-xl border border-line bg-paper" />
+                    <input
+                      type="color"
+                      value={c.hex}
+                      onChange={(e) => setColour(i, { hex: e.target.value })}
+                      className="h-12 w-14 cursor-pointer rounded-xl border border-line bg-paper"
+                    />
                   </label>
                   <Field label="Colour name">
-                    <input className="field" value={c.colourName} onChange={(e) => setColour(i, { colourName: e.target.value })} placeholder="e.g. Sindoor Red" />
+                    <input
+                      className="field"
+                      value={c.colourName}
+                      onChange={(e) => setColour(i, { colourName: e.target.value })}
+                      placeholder="e.g. Sindoor Red"
+                    />
                   </Field>
                   <Field label="Shop-by-colour group">
-                    <select className="field" value={c.family ?? ''} onChange={(e) => setColour(i, { family: e.target.value || null })}>
+                    <select
+                      className="field"
+                      value={c.family ?? ''}
+                      onChange={(e) => setColour(i, { family: e.target.value || null })}
+                    >
                       <option value="">—</option>
                       {colourFamilies.map((x) => (
                         <option key={x.value} value={x.value}>
@@ -242,18 +387,49 @@ export default function ProductEdit() {
                     </select>
                   </Field>
                   <Field label="Stock">
-                    <input className="field" type="number" min={0} value={c.stock} onChange={(e) => setColour(i, { stock: Math.max(0, Number(e.target.value)) })} />
+                    <input
+                      className="field"
+                      type="number"
+                      min={0}
+                      value={c.stock}
+                      onChange={(e) => setColour(i, { stock: Math.max(0, Number(e.target.value)) })}
+                    />
                   </Field>
                   <Field label="Price ± (₹)">
-                    <input className="field" type="number" value={c.priceDelta} onChange={(e) => setColour(i, { priceDelta: Number(e.target.value) })} />
+                    <input
+                      className="field"
+                      type="number"
+                      value={c.priceDelta}
+                      onChange={(e) => setColour(i, { priceDelta: Number(e.target.value) })}
+                    />
                   </Field>
-                  <button type="button" className="mb-1 flex h-11 w-11 items-center justify-center rounded-full text-danger hover:bg-blush disabled:opacity-30" disabled={f.colours.length === 1} onClick={() => set('colours', f.colours.filter((_, j) => j !== i))} aria-label="Remove colour">
+                  <button
+                    type="button"
+                    className="mb-1 flex h-11 w-11 items-center justify-center rounded-full text-danger hover:bg-blush disabled:opacity-30"
+                    disabled={f.colours.length === 1}
+                    onClick={() =>
+                      set(
+                        'colours',
+                        f.colours.filter((_, j) => j !== i),
+                      )
+                    }
+                    aria-label="Remove colour"
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>
               ))}
             </div>
-            <button type="button" className="chip mt-3" onClick={() => set('colours', [...f.colours, { colourName: '', hex: '#B8893B', family: null, stock: 5, priceDelta: 0 }])}>
+            <button
+              type="button"
+              className="chip mt-3"
+              onClick={() =>
+                set('colours', [
+                  ...f.colours,
+                  { colourName: '', hex: '#B8893B', family: null, stock: 5, priceDelta: 0 },
+                ])
+              }
+            >
               <Plus size={16} /> Add colour
             </button>
           </Box>
@@ -261,7 +437,12 @@ export default function ProductEdit() {
           <Box title="Fabric details">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Fabric">
-                <input className="field" list="fabrics" value={f.fabric} onChange={(e) => set('fabric', e.target.value)} />
+                <input
+                  className="field"
+                  list="fabrics"
+                  value={f.fabric}
+                  onChange={(e) => set('fabric', e.target.value)}
+                />
                 <datalist id="fabrics">
                   {FABRICS.map((x) => (
                     <option key={x} value={x} />
@@ -269,7 +450,12 @@ export default function ProductEdit() {
                 </datalist>
               </Field>
               <Field label="Weave">
-                <input className="field" value={f.weave} onChange={(e) => set('weave', e.target.value)} placeholder="Korvai, kadhua, ikat…" />
+                <input
+                  className="field"
+                  value={f.weave}
+                  onChange={(e) => set('weave', e.target.value)}
+                  placeholder="Korvai, kadhua, ikat…"
+                />
               </Field>
               <Field label="Work type">
                 <select className="field" value={f.work} onChange={(e) => set('work', e.target.value)}>
@@ -281,7 +467,12 @@ export default function ProductEdit() {
                 </select>
               </Field>
               <Field label="Origin">
-                <input className="field" value={f.origin} onChange={(e) => set('origin', e.target.value)} placeholder="Kanchipuram, Tamil Nadu" />
+                <input
+                  className="field"
+                  value={f.origin}
+                  onChange={(e) => set('origin', e.target.value)}
+                  placeholder="Kanchipuram, Tamil Nadu"
+                />
               </Field>
               <Field label="Border">
                 <input className="field" value={f.border} onChange={(e) => set('border', e.target.value)} />
@@ -297,7 +488,18 @@ export default function ProductEdit() {
               <span className="label">Occasions</span>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(occasionLabel).map(([v, l]) => (
-                  <button key={v} type="button" className="chip" aria-pressed={f.occasions.includes(v)} onClick={() => set('occasions', f.occasions.includes(v) ? f.occasions.filter((x) => x !== v) : [...f.occasions, v])}>
+                  <button
+                    key={v}
+                    type="button"
+                    className="chip"
+                    aria-pressed={f.occasions.includes(v)}
+                    onClick={() =>
+                      set(
+                        'occasions',
+                        f.occasions.includes(v) ? f.occasions.filter((x) => x !== v) : [...f.occasions, v],
+                      )
+                    }
+                  >
                     {l}
                   </button>
                 ))}
@@ -315,31 +517,70 @@ export default function ProductEdit() {
             <Toggle label="Visible on site" checked={f.isActive} onChange={(v) => set('isActive', v)} />
             <Toggle label="Pin to top of listings" checked={f.isPinned} onChange={(v) => set('isPinned', v)} />
             <Toggle label="Handloom Mark badge" checked={f.handloomMark} onChange={(v) => set('handloomMark', v)} />
-            <Toggle label="Blouse piece included" checked={f.blouseIncluded} onChange={(v) => set('blouseIncluded', v)} />
-            {!f.blouseIncluded && f.lengthInfo === "Please confirm length and blouse details with the store." && (
-              <p className="text-xs text-muted">Blouse details are unspecified on the storefront. Enable this if included, or replace the length note to confirm exclusion.</p>
+            <Toggle
+              label="Blouse piece included"
+              checked={f.blouseIncluded}
+              onChange={(v) => set('blouseIncluded', v)}
+            />
+            {!f.blouseIncluded && f.lengthInfo === 'Please confirm length and blouse details with the store.' && (
+              <p className="text-xs text-muted">
+                Blouse details are unspecified on the storefront. Enable this if included, or replace the length note to
+                confirm exclusion.
+              </p>
             )}
           </Box>
           <Box title="Pricing (₹)">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Selling price">
-                <input className="field" type="number" min={0} value={f.price} onChange={(e) => set('price', Number(e.target.value))} />
+                <input
+                  className="field"
+                  type="number"
+                  min={0}
+                  value={f.price}
+                  onChange={(e) => set('price', Number(e.target.value))}
+                />
               </Field>
               <Field label="MRP">
-                <input className="field" type="number" min={0} value={f.mrp} onChange={(e) => set('mrp', Number(e.target.value))} />
+                <input
+                  className="field"
+                  type="number"
+                  min={0}
+                  value={f.mrp}
+                  onChange={(e) => set('mrp', Number(e.target.value))}
+                />
               </Field>
               <Field label="Fall & pico" hint="0 = not offered">
-                <input className="field" type="number" min={0} value={f.falloPicoPrice} onChange={(e) => set('falloPicoPrice', Number(e.target.value))} />
+                <input
+                  className="field"
+                  type="number"
+                  min={0}
+                  value={f.falloPicoPrice}
+                  onChange={(e) => set('falloPicoPrice', Number(e.target.value))}
+                />
               </Field>
               <Field label="Blouse stitching" hint="0 = not offered">
-                <input className="field" type="number" min={0} value={f.stitchingPrice} onChange={(e) => set('stitchingPrice', Number(e.target.value))} />
+                <input
+                  className="field"
+                  type="number"
+                  min={0}
+                  value={f.stitchingPrice}
+                  onChange={(e) => set('stitchingPrice', Number(e.target.value))}
+                />
               </Field>
             </div>
-            {f.mrp > f.price && f.price > 0 && <p className="mt-2 text-[13px] text-sage">Shows as {Math.round(((f.mrp - f.price) / f.mrp) * 100)}% off</p>}
+            {f.mrp > f.price && f.price > 0 && (
+              <p className="mt-2 text-[13px] text-sage">
+                Shows as {Math.round(((f.mrp - f.price) / f.mrp) * 100)}% off
+              </p>
+            )}
           </Box>
           <Box title="Organise">
             <Field label="Category">
-              <select className="field" value={f.categoryId ?? ''} onChange={(e) => set('categoryId', e.target.value || null)}>
+              <select
+                className="field"
+                value={f.categoryId ?? ''}
+                onChange={(e) => set('categoryId', e.target.value || null)}
+              >
                 <option value="">—</option>
                 {cats.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -353,34 +594,103 @@ export default function ProductEdit() {
               {cols
                 .filter((c) => !c.isRuleBased)
                 .map((c) => (
-                  <button key={c.id} type="button" className="chip" aria-pressed={f.collectionIds.includes(c.id)} onClick={() => set('collectionIds', f.collectionIds.includes(c.id) ? f.collectionIds.filter((x) => x !== c.id) : [...f.collectionIds, c.id])}>
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="chip"
+                    aria-pressed={f.collectionIds.includes(c.id)}
+                    onClick={() =>
+                      set(
+                        'collectionIds',
+                        f.collectionIds.includes(c.id)
+                          ? f.collectionIds.filter((x) => x !== c.id)
+                          : [...f.collectionIds, c.id],
+                      )
+                    }
+                  >
                     {c.title}
                   </button>
                 ))}
-              {cols.every((c) => c.isRuleBased) && <p className="text-[13px] text-muted">All collections are automatic (by fabric/occasion/price).</p>}
+              {cols.every((c) => c.isRuleBased) && (
+                <p className="text-[13px] text-muted">All collections are automatic (by fabric/occasion/price).</p>
+              )}
             </div>
           </Box>
           <Box title="Search engines">
             <Field label="SEO title" hint={`${f.seoTitle.length}/70`}>
-              <input className="field" maxLength={70} value={f.seoTitle} onChange={(e) => set('seoTitle', e.target.value)} />
+              <input
+                className="field"
+                maxLength={70}
+                value={f.seoTitle}
+                onChange={(e) => set('seoTitle', e.target.value)}
+              />
             </Field>
             <div className="mt-3">
               <Field label="SEO description" hint={`${f.seoDescription.length}/170`}>
-                <textarea className="field" rows={3} maxLength={170} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
+                <textarea
+                  className="field"
+                  rows={3}
+                  maxLength={170}
+                  value={f.seoDescription}
+                  onChange={(e) => set('seoDescription', e.target.value)}
+                />
               </Field>
             </div>
+          </Box>
+          <Box title="Additional details">
+            {(['width', 'weight', 'zari', 'blouseLength', 'badge'] as const).map((key, i) => (
+              <Field key={key} label={['Width', 'Weight', 'Zari type', 'Blouse length', 'Product badge'][i]}>
+                <input
+                  className="field"
+                  value={f.specs?.[key] ?? ''}
+                  onChange={(e) => set('specs', { ...f.specs, [key]: e.target.value })}
+                />
+              </Field>
+            ))}
+            <VideoUpload onDone={(video) => set('specs', { ...f.specs, video })} />
+            {f.specs?.video && (
+              <>
+                <video controls className="w-full" src={f.specs.video} />
+                <button onClick={() => set('specs', { ...f.specs, video: '' })}>Remove video</button>
+              </>
+            )}
+          </Box>
+          <Box title="Internal · not shown to shoppers">
+            <Field label="Supplier / weaver">
+              <input
+                className="field"
+                value={f.specs?.supplier ?? ''}
+                onChange={(e) => set('specs', { ...f.specs, supplier: e.target.value })}
+              />
+            </Field>
+            <Field label="Unit cost (₹)">
+              <input
+                className="field"
+                type="number"
+                min="0"
+                value={f.specs?.cost ?? ''}
+                onChange={(e) =>
+                  set('specs', { ...f.specs, cost: e.target.value === '' ? undefined : +e.target.value })
+                }
+              />
+            </Field>
+            {f.specs?.cost != null && f.price > 0 && (
+              <p>
+                Gross margin {((1 - f.specs.cost / f.price) * 100).toFixed(1)}% · ₹{f.price - f.specs.cost}
+              </p>
+            )}
           </Box>
           {id && (
             <button
               className="w-full rounded-full border border-danger/40 py-3 text-[14px] text-danger hover:bg-danger/10"
               onClick={async () => {
-                if (!confirm(`Delete “${f.name}” permanently? Past orders keep their copy. Consider hiding it instead.`)) return;
+                if (!confirm(`Move “${f.name}” to Trash? Restore it from Products later.`)) return;
                 await del(`/admin/products/${id}`);
-                toast('Deleted');
+                toast('Moved to Trash');
                 nav('/admin/products');
               }}
             >
-              Delete saree
+              Move to Trash
             </button>
           )}
         </div>

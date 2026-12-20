@@ -1,3 +1,4 @@
+import {Install} from '@/components/Install';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, Home, Menu, Moon, Search, ShoppingBag, Store, Sun, User, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -382,6 +383,6 @@ export function Footer() {
           </a>
         </p>
       </div>
-    </footer>
+    <div className="text-center"><Install /></div></footer>
   );
 }

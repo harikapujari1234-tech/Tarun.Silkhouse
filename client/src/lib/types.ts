@@ -18,6 +18,7 @@ export type Card = {
 };
 
 export type Product = Card & {
+  specs?:Record<string,string>;
   description: string;
   weave: string | null;
   border: string | null;
@@ -85,6 +86,8 @@ export type HomeSection = { id: string; type: string; title: string | null; data
 
 export type Boot = {
   store: {
+    offer?:{enabled:boolean;name:string;collection:string;minQty:number;percent:number;firstOnly:boolean;start:string;end:string};
+    layout?:string[];favicon?:string;maintenance?:boolean;accent?:string;font?:string;card?:string;
     storeName: string;
     tagline: string;
     email: string;
@@ -102,7 +105,7 @@ export type Boot = {
     metaPixelId: string;
   };
   shipping: { freeShippingAbove: number; giftWrapPrice: number };
-  cod: { enabled: boolean; fee: number };
+  cod: { advancePercent?:number; enabled: boolean; fee: number };
   collections: { id?: string; handle: string; title: string; image: string | null; accent: string | null; isEditorial: boolean }[];
   categories: { slug: string; name: string; kind: string; image: string | null }[];
   home: HomeSection[];

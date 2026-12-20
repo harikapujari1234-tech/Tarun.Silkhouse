@@ -73,10 +73,11 @@ export function CardBuy({slug,price,colourId,soldOut,detailPath}:{
 }
 
 export function PaymentTerms(){
+  const threshold=useBoot(s=>s.boot!.shipping.freeShippingAbove);
   const cod=useBoot(s=>s.boot!.cod);
   return <aside className="payment-terms" aria-label="Payment and delivery">
-    <p><strong>Prepaid</strong> Full payment • Free shipping • Delivery in 2–3 days</p>
-    {cod.enabled && <p><strong>COD</strong> Pay 20% of the selling price + approx. {inr(cod.fee)} fee online • Delivery in 8 days</p>}
+    <p><strong>Prepaid</strong> Full payment • Free shipping{threshold?' from '+inr(threshold):''} • Delivery in 2–3 days</p>
+    {cod.enabled && <p><strong>COD</strong> Pay {cod.advancePercent??20}% of the selling price + approx. {inr(cod.fee)} fee online • Delivery in 8 days</p>}
     <small>Delivery times are estimates. Only verified damage qualifies for an exchange. Please record your unboxing. <Link to="/pages/returns">Return policy</Link></small>
   </aside>
 }
