@@ -115,10 +115,26 @@ export default function App() {
     const motion = document.documentElement.dataset.launch && !error && !boot?.store.maintenance
       && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!motion) return finish();
-    const timer = window.setTimeout(finish, 2500);
+    const hold = 850;
+    const fade = 550;
+    let leaving = false;
+    function reveal() {
+      if (!active || leaving || !splash) return;
+      leaving = true;
+      window.clearTimeout(timer);
+      splash.style.transition = `opacity ${fade}ms ease-in-out ${hold}ms`;
+      splash.style.opacity = '0';
+      timer = window.setTimeout(finish, hold + fade);
+    }
+    let timer = window.setTimeout(reveal, 2500);
     const animations = splash.getAnimations?.({ subtree: true });
-    if (animations) void Promise.allSettled(animations.map(a => a.finished)).then(finish);
-    return () => { active = false; window.clearTimeout(timer); };
+    if (animations) void Promise.allSettled(animations.map(a => a.finished)).then(reveal);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      splash.style.transition = '';
+      splash.style.opacity = '';
+    };
   }, [boot, error]);
   const location = useLocation();
 
