@@ -21,3 +21,4 @@ dialog.ts-invite.ts-opening[open]{width:100%;height:100%;max-width:none;max-heig
 .ts-opening .ts-invite-body{width:min(100%,420px);margin:auto;background:none;padding:60px 28px 36px}
 .ts-opening .ts-seal{width:100px;height:100px;margin-bottom:26px}
 .ts-opening .ts-invite-close{top:0;right:12px}
+.ts-opening[open] .ts-seal,.ts-opening[open] .ts-seal:after{animation:none!important}.ts-opening[open] .ts-seal:after{display:none}

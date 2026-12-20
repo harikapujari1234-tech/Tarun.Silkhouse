@@ -53,10 +53,15 @@ export function Install() {
     try {
       if (!app && !offer && !welcome && localStorage.getItem('ts-installed')) return;
     } catch {}
-    if (!box.isConnected || !box.showModal || document.querySelector('dialog[open], [aria-modal="true"]')) return;
-    box.classList.add('ts-opening');
-    box.showModal();
-    shown = true;
+    const present = () => {
+      if (shown || !box.isConnected || !box.showModal || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      box.classList.add('ts-opening');
+      box.showModal();
+      shown = true;
+    };
+    if (!document.getElementById('ts-start')) return present();
+    window.addEventListener('ts-launch-ready', present, { once: true });
+    return () => window.removeEventListener('ts-launch-ready', present);
   }, [store, pathname, app, enabled, welcome]);
 
   function open() {

@@ -106,14 +106,20 @@ export default function App() {
   useLayoutEffect(() => {
     const splash = document.getElementById('ts-start');
     if (!splash || (!boot && !error)) return;
-    const wait = document.documentElement.dataset.launch && !error && !boot?.store.maintenance
-      ? Math.max(0, 1250 - performance.now()) : 0;
-    if (!wait || document.querySelector('dialog.ts-invite[open]')) {
-      splash.remove();
-      return;
+    let active = true;
+    function finish() {
+      if (!active) return;
+      active = false;
+      splash?.remove();
+      window.dispatchEvent(new Event('ts-launch-ready'));
     }
-    const timer = window.setTimeout(() => splash.remove(), wait);
-    return () => window.clearTimeout(timer);
+    const motion = document.documentElement.dataset.launch && !error && !boot?.store.maintenance
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!motion) return finish();
+    const timer = window.setTimeout(finish, 2500);
+    const animations = splash.getAnimations?.({ subtree: true });
+    if (animations) void Promise.allSettled(animations.map(a => a.finished)).then(finish);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [boot, error]);
   const location = useLocation();
 
