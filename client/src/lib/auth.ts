@@ -4,7 +4,7 @@
  * Email/password is the alternative sign-in method.
  */
 import type { Auth, User as FbUser } from 'firebase/auth';
-import { get, setTokenGetter } from './api';
+import { api, setTokenGetter } from './api';
 import { isIOS, isStandalone } from './device';
 import { useAuth, useBoot, useWish, type User } from '@/store';
 
@@ -28,17 +28,31 @@ async function firebase() {
     const auth = mod.getAuth(app);
     await mod.setPersistence(auth, mod.browserLocalPersistence);
     return { auth, mod };
-  })();
+  })().catch((error) => {
+    authP = null;
+    throw error;
+  });
   return authP;
 }
 
+export function prepareSignIn() {
+  void firebase().catch(() => {}); // Allow a fresh attempt on click.
+}
+
+let profileRequest = 0;
 async function loadMe() {
+  const request = ++profileRequest;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const r = await get<{ user: User }>('/account/me');
+    const r = await api<{ user: User }>('/account/me', { signal: controller.signal });
+    if (request !== profileRequest) return;
     useAuth.getState().set(r.user);
     void useWish.getState().merge();
   } catch {
-    useAuth.getState().set(null);
+    if (request === profileRequest) useAuth.getState().set(null);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -61,26 +75,54 @@ export async function initAuth() {
     useAuth.getState().setReady();
     return;
   }
-  await attachFirebase();
+  try {
+    await attachFirebase();
+  } catch {
+    useAuth.getState().setReady();
+  }
+}
+
+let observing = false;
+let current: FbUser | null | undefined;
+let syncing = Promise.resolve();
+
+function syncUser(user: FbUser | null) {
+  if (user === current) return syncing;
+  current = user;
+  try {
+    localStorage.setItem('ts-signed-in', user ? '1' : '0');
+  } catch { /* storage may be disabled */ }
+  if (!user) {
+    ++profileRequest;
+    useAuth.getState().set(null);
+  }
+  syncing = user ? loadMe() : Promise.resolve();
+  return syncing;
 }
 
 async function attachFirebase() {
   const { auth, mod } = await firebase();
-  setTokenGetter(async () => (auth.currentUser ? auth.currentUser.getIdToken() : null));
-  await mod.getRedirectResult(auth).catch(() => null);
-  await new Promise<void>((resolve) => {
-    mod.onAuthStateChanged(auth, async (u: FbUser | null) => {
-      try {
-        localStorage.setItem('ts-signed-in', u ? '1' : '0');
-      } catch {
-        /* ignore */
-      }
-      if (u) await loadMe();
-      else useAuth.getState().set(null);
-      useAuth.getState().setReady();
-      resolve();
-    });
-  });
+  setTokenGetter(async () => auth.currentUser ? auth.currentUser.getIdToken() : null);
+  if (!observing) {
+    observing = true;
+    mod.onAuthStateChanged(auth, (u) => void syncUser(u));
+  }
+  await auth.authStateReady();
+  await syncUser(auth.currentUser);
+  useAuth.getState().setReady();
+}
+
+async function redirectGoogle() {
+  const { auth, mod } = await firebase();
+  const provider = new mod.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  // The first redirect returns to a new document before afterSignIn can run.
+  try {
+    localStorage.setItem('ts-signed-in', '1');
+  } catch {
+    throw new Error('Enable browser storage or continue with email.');
+  }
+  await mod.signInWithRedirect(auth, provider);
 }
 
 export async function signInGoogle() {
@@ -89,7 +131,7 @@ export async function signInGoogle() {
   provider.setCustomParameters({ prompt: 'select_account' });
   if (isStandalone() && isIOS()) {
     // Popups are blocked inside the installed iPhone app.
-    await mod.signInWithRedirect(auth, provider);
+    await redirectGoogle();
     return;
   }
   try {
@@ -97,7 +139,7 @@ export async function signInGoogle() {
   } catch (e) {
     const code = (e as { code?: string }).code ?? '';
     if (code.includes('popup-blocked') || code.includes('operation-not-supported') || code.includes('web-storage-unsupported')) {
-      await mod.signInWithRedirect(auth, provider);
+      await redirectGoogle();
       return;
     }
     throw friendly(e);
@@ -132,6 +174,10 @@ async function afterSignIn() {
     /* ignore */
   }
   await attachFirebase();
+  if (!useAuth.getState().user) {
+    current = undefined;
+    throw new Error('Couldn’t load your account. Check your connection and try again.');
+  }
 }
 
 /** Local development only — server must have DEV_AUTH_BYPASS=true and NODE_ENV≠production. */
@@ -142,6 +188,7 @@ export async function devSignIn(email: string) {
 }
 
 export async function signOut() {
+  ++profileRequest;
   try {
     localStorage.removeItem(DEV_KEY);
     localStorage.setItem('ts-signed-in', '0');
