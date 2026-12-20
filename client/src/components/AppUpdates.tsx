@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { X, Download, Bell } from 'lucide-react';
+import { X, Download, Bell, Share } from 'lucide-react';
 import { useAuth, useBoot } from '@/store';
 import { post } from '@/lib/api';
 import { isIOS } from '@/lib/device';
@@ -29,6 +29,17 @@ async function register() {
   save(key, token);
   if (previous && previous !== token) await post('/push/unsubscribe', { token: previous }).catch(() => {});
 }
+export function AppleSteps() {
+  return <ol className="ts-apple-steps">
+    <li>Open <b>Safari</b>.</li>
+    <li>Visit <a href="https://tarunsilks.com/" className="underline">tarunsilks.com</a>.</li>
+    <li>Tap <Share size={17} className="inline" aria-hidden="true"/> <b>Share</b> (the square with an upward arrow).</li>
+    <li>Scroll down and select <b>Add to Home Screen</b>.</li>
+    <li>Turn on <b>Open as Web App</b> if available.</li>
+    <li>Tap <b>Add</b>.</li>
+  </ol>;
+}
+
 export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: boolean; install: () => void }) {
   const { pathname } = useLocation();
   const boot = useBoot(b => b.boot);
@@ -40,7 +51,9 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
   const [note, setNote] = useState('');
   const supported = !!(boot?.pushKey && boot.firebase?.messagingSenderId && boot.firebase.appId &&
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
-  const snooze = app ? 'ts-alert-later' : 'ts-install-later';
+  const appleGuide = !app && isIOS();
+  const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
+  const shopping = pathname === '/' || (appleGuide && /^\/(shop|collections|products)(\/|$)/.test(pathname));
   const eligible = app ? supported && !subscribed && Notification.permission !== 'denied'
     : enabled && (isIOS() || /Android/i.test(navigator.userAgent) || matchMedia('(pointer:fine)').matches) && !saved('ts-installed');
   useEffect(() => {
@@ -53,7 +66,7 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
   }, [ready, app, supported, account]);
   useEffect(() => {
     show(false);
-    if (!eligible || pathname !== '/' || Number(saved(snooze)) > Date.now()) return;
+    if (!eligible || !shopping || Number(saved(snooze)) > Date.now()) return;
     let timer: number;
     const check = () => {
       if (document.hidden || document.querySelector('#ts-start,dialog[open],[aria-modal="true"],[data-cookie-choice],input:focus,textarea:focus')) {
@@ -62,7 +75,7 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
     };
     timer = window.setTimeout(check, 1800);
     return () => window.clearTimeout(timer);
-  }, [eligible, pathname, snooze]);
+  }, [eligible, pathname, snooze, shopping]);
   function dismiss() {
     show(false);
     save(snooze, String(Date.now() + 7 * 86400000));
@@ -100,11 +113,16 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
     {app && (supported || subscribed) && <div className="my-3">{button}<p role="status">{note}</p></div>}
     {visible && (eligible || (app && note && !subscribed)) && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
       <img width="52" height="52" src="/icons/icon-192.png" alt=""/>
-      <div><strong>{app ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
+      {appleGuide ? <div>
+        <strong>Install Tarun Silks on your {navigator.userAgent.includes('iPhone') ? 'iPhone' : 'iPad'}</strong>
+        <AppleSteps />
+        <p>Missing the option? Tap <b>Edit Actions</b> at the bottom of the Share menu.</p>
+        <button className="ts-update-action" onClick={dismiss}>Got it</button>
+      </div> : <div><strong>{app ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
         <p>{app ? 'Get alerts for new collections and offers. Signed-in devices are linked to your email. Turn alerts off in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers after installation.'}</p>
         {note && <p role="status">{note}</p>}
         <div className="flex flex-wrap items-center gap-2">{button}<button className="ts-later" onClick={dismiss}>Not now</button></div>
-      </div>
+      </div>}
       <button aria-label="Dismiss" className="ts-invite-close" onClick={dismiss}><X size={18}/></button>
     </aside>, document.body)}
   </>;

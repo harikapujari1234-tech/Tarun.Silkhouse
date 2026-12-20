@@ -1,7 +1,7 @@
-import { AppUpdates } from './AppUpdates';
+import { AppUpdates, AppleSteps } from './AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Share, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import { isIOS, isStandalone } from '@/lib/device';
 import { useBoot } from '@/store';
 import { Wordmark } from './Ornaments';
@@ -86,11 +86,7 @@ export function Install() {
         <h2 id="ts-invite-title">{welcome && title || (canInstall ? 'Install Tarun Silks' : 'Welcome to Tarun Silks')}</h2>
         {welcome && message && <p>{message}</p>}
         {canInstall && <>
-          {apple ? <ol>
-            <li>Open this page in Safari and tap <Share size={16} className="inline"/> <b>Share</b>.</li>
-            <li>Choose <b>Add to Home Screen</b>.</li>
-            <li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
-          </ol> : help ? <p role="status">{android
+          {apple ? <AppleSteps /> : help ? <p role="status">{android
             ? 'Open this page in Chrome. Tap ⋮, choose Add to Home screen, then Install. If Install is unavailable, you can create a shortcut or check your apps.'
             : 'Open this page in Chrome or Edge and look for the install icon in the address bar or the browser menu.'}</p> : <>
             {!(welcome && message) && <p>Keep your favourite sarees and orders just a tap away.</p>}
