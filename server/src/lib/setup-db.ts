@@ -1,3 +1,4 @@
+import { installUppada } from './uppada.ts';
 import { installVintage } from './vintage.ts';
 import { installKanchipattu } from './kanchipattu.ts';
 import { installTerms } from './terms.ts';
@@ -99,6 +100,7 @@ export async function setupDatabase() {
     step = 'collections'; await installCollections();
     step = 'kanchipattu'; await installKanchipattu(prisma); bump();
     step = 'vintage'; await installVintage(prisma); bump();
+    step = 'uppada'; await installUppada(prisma); bump();
     step = 'policies'; await installTerms();
     step = 'stock'; await initializeStock();
     setupError = undefined; state = 'ready';

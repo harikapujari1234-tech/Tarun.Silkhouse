@@ -31,7 +31,7 @@ const db = {
   }
 };
 await assert.rejects(installMeena(db), /test/);
-assert.equal(products.size,99);
+assert.equal(products.size,114);
 assert.deepEqual(catalogueError(),{stage:'meenakari-seafoam-6720',code:'P2002'});
 const first = products.get('tsmeena6717');
 first.price = 375000;
@@ -40,18 +40,18 @@ fail = false;
 await installMeena(db);
 await installMeena(db);
 assert.equal(catalogueError(),undefined);
-assert.equal(products.size,100);
+assert.equal(products.size,115);
 assert.equal(products.get(first.id).price,375000);
 assert.equal(products.get(first.id).colours.create.stock,0);
 const urls = new Set([...products.values()].flatMap(p=>p.images.create.map(i=>i.url)));
-assert.equal(urls.size,294);
+assert.equal(urls.size,339);
 for (const id of [81000,81065,81225]) assert(!products.has('tsmeena'+id));
 for (const id of [6783,81060,81075,81080,81215]) assert(products.has('tsmeena'+id));
 for (const url of urls) assert(fs.existsSync('../dist/public'+url));
 console.log('Partial failure, recovery, photos and repeat import passed');
 
 // Upgrade a v6 gallery whose new body view comes before both existing images.
-settings.delete('meena_inventory_v7');
+settings.delete('meena_inventory_v8');
 settings.add('meena_inventory_v6');
 const cached = {id:'tsmeena81170',slug:'meenakari-sky-blue-81170',images:[
   {id:'a',url:'/meena/81170.webp'}, {id:'b',url:'/meena/81171.webp'},
@@ -71,3 +71,15 @@ db.product.update = ({where,data}) => {
 await installMeena(db);
 await installMeena(db);
 assert.equal(upgrades,1);
+
+// Upgrade the live v7 catalogue without rewriting old galleries or their stock.
+settings.delete('meena_inventory_v8');
+settings.add('meena_inventory_v7');
+for (const id of products.keys()) if (id.startsWith('tsmeena876')) products.delete(id);
+assert.equal(products.size,100);
+await installMeena(db);
+await installMeena(db);
+assert.equal(products.size,115);
+assert.equal(upgrades,1);
+assert.equal(products.get(first.id).colours.create.stock,0);
+console.log('Meena work v7 upgrade passed');

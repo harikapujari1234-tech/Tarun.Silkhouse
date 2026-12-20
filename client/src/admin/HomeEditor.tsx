@@ -226,7 +226,7 @@ function BlockForm({ s, set, colls, prods }: { s: Section; set: (patch: Partial<
         <p>Create new collections and upload covers in Admin → Collections. Turn on Show in menu, then return here.</p>
         <CollectionPicker max={Infinity} value={featuredKeys(colls,d.circleKeys)} onChange={circleKeys=>setD({circleKeys})}
           all={colls.filter(c=>c.showInNav&&c.id).map(c=>({...c,handle:c.id!}))}/>
-        <button type="button" className="chip" onClick={()=>setD({circleKeys:featuredKeys(colls,null)})}>Restore seven Tarun Silks collections</button>
+        <button type="button" className="chip" onClick={()=>setD({circleKeys:featuredKeys(colls,null)})}>Restore default Tarun Silks collections</button>
       </div>;
     case 'new':
     case 'bestsellers':

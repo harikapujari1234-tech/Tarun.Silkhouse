@@ -5,6 +5,7 @@ export const range = [
   ['Meenakari', 'meenakari', '#136259'],
   ['Kanchipattu', 'kanchipattu', '#90244A'],
   ['Vintage Kanchipattu', 'vintage', '#85542E'],
+  ['Uppada Pattu', 'uppada-pattu', '#216961'],
   ['Soft Silks', 'soft-silks', '#634287'],
   ['Semi Silks', 'semi-silks', '#22447B'],
   ['Red Wedding Traditional', 'red-wedding-traditional', '#AE1326'],

@@ -99,6 +99,21 @@ export const designs = [
   [82061, 'Berry Pink', 'Blush', 'pink', '#B42E56', [82061, 82062, 82063]],
   [82084, 'Turquoise', 'Violet', 'green', '#48BFAE', [82084, 82085, 81600]],
   [82088, 'Spring Green', 'Plum', 'green', '#8DBE71', [82088, 82089, 82090]],
+  [87602, 'Dusty Lilac', 'Plum Floral', 'purple', '#BF87AA', 3],
+  [87605, 'Terracotta Floral', 'Antique Gold', 'orange', '#AF5538', 3],
+  [87608, 'Royal Plum', 'Ruby Red', 'purple', '#684580', 3],
+  [87611, 'Mint Floral', 'Rose Gold', 'green', '#89C1AE', 3],
+  [87614, 'Aqua Floral', 'Deep Plum', 'blue', '#84AFAD', 3],
+  [87617, 'Lavender Grey', 'Crimson', 'purple', '#AA9398', 3],
+  [87620, 'Violet Floral', 'Copper Gold', 'purple', '#92658B', 3],
+  [87623, 'Antique Gold', 'Berry Pink', 'yellow', '#B19354', 3],
+  [87626, 'Coral Floral', 'Wine Red', 'pink', '#D18A80', 3],
+  [87629, 'Seafoam Floral', 'Rose Pink', 'green', '#94ADAA', 3],
+  [87632, 'Champagne Stripes', 'Maroon', 'cream', '#D7B784', 3],
+  [87635, 'Bronze Floral', 'Plum Pink', 'brown', '#997547', 3],
+  [87638, 'Powder Aqua', 'Rust Red', 'blue', '#B0D6CA', 3],
+  [87641, 'Pistachio Gold', 'Rosewood', 'green', '#BFC982', 3],
+  [87644, 'Turquoise Floral', 'Coral Pink', 'blue', '#6FAFAF', 3],
 ] as const;
 
 export type Design = typeof designs[number];

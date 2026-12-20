@@ -31,15 +31,15 @@ db.category.upsert=()=>({id:'meena'});
 db.product.findMany=({where})=>where.OR?[...rows.values()]:[];
 db.product.create=({data})=>{assert(!rows.has(data.id));rows.set(data.id,data)};
 db.product.count=()=>[...rows.keys()].filter(id=>id.startsWith('tsmeena')).length;
-const kanchi = new Set(), vintage = new Set();
+const kanchi = new Set(), vintage = new Set(), uppada = new Set();
 db.product.upsert=({create})=>{
   const target=create.collections.create.collectionId;
-  assert.equal(target,create.id.startsWith('tsvintage')?'vintage':'kanchipattu');
+  assert.equal(target,create.id.startsWith('tsuppada')?'uppada-pattu':create.id.startsWith('tsvintage')?'vintage':'kanchipattu');
   assert.equal(create.price,400000);
   assert.equal(create.mrp,600000);
   assert.equal(create.colours.create.stock,5);
   if (!rows.has(create.id)) db.product.create({data:create});
-  (target==='vintage'?vintage:kanchi).add(create.id);
+  (target==='uppada-pattu'?uppada:target==='vintage'?vintage:kanchi).add(create.id);
 };
 db.productImage.findMany=({where})=>rows.get(where.productId).images.create;
 db.collectionProduct.upsert=({create})=>{
@@ -54,8 +54,12 @@ for(let i=0;i<2;i++){
   await setupDatabase();
   assert.equal(setupState(),'ready');
   assert.equal(catalogueState(),'ready');
-  assert.equal(rows.size,205);
+  assert.equal(rows.size,239);
   assert.equal(collections.get('vintage').title,'Vintage Kanchipattu');
+  assert.equal(uppada.size,19);
+  const photosU=[...uppada].flatMap(id=>rows.get(id).images.create.map(image=>image.url));
+  assert.equal(new Set(photosU).size,57);
+  for(const url of photosU) assert(fs.existsSync('../dist/public'+url),url);
   assert.equal(vintage.size,64);
   assert.equal([...vintage].filter(id=>kanchi.has(id)).length,10);
   const vintageUrls=[...vintage].flatMap(id=>rows.get(id).images.create.map(image=>image.url));
@@ -92,7 +96,7 @@ for(let retry=0;retry<2;retry++){
   assert.equal(rose.colours.create.stock,2);
   assert.equal(rows.get(saved.id).price,390000);
   assert.equal(rows.get(saved.id).colours.create.stock,1);
-  assert.equal(rows.size,205);
+  assert.equal(rows.size,239);
 }
 console.log('Kanchipattu upgrade and retry passed');
 
@@ -119,5 +123,24 @@ assert.equal(vintageRow.title,'Vintage Kanchipattu');
 assert.equal(rows.get(original.id).price,420000);
 assert.equal(rows.get(original.id).colours.create.stock,2);
 assert.equal(vintage.size,64);
-assert.equal(rows.size,205);
+assert.equal(rows.size,239);
 console.log('Vintage rename, banner, gallery and stock preservation passed');
+
+// An existing homepage may have a custom selection and order.
+const {installUppada}=await import('./src/lib/uppada.ts');
+const custom={id:'selection',data:{circleKeys:['vintage','meenakari'],heading:'Handpicked'}};
+db.homeSection.findFirst=()=>custom;
+db.homeSection.update=({data})=>Object.assign(custom,data);
+db.collection.upsert=({where})=>collections.get(where.handle);
+const savedU=rows.get('tsuppada7470');
+savedU.price=440000;
+savedU.colours.create.stock=3;
+for (let retry=0;retry<2;retry++) {
+  keys.delete('uppada_pattu_v1');
+  await installUppada(db);
+  assert.deepEqual(custom.data,{circleKeys:['vintage','meenakari','uppada-pattu'],heading:'Handpicked'});
+  assert.equal(rows.get(savedU.id).price,440000);
+  assert.equal(rows.get(savedU.id).colours.create.stock,3);
+  assert.equal(rows.size,239);
+}
+console.log('Uppada selection and retry passed');

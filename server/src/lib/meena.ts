@@ -26,7 +26,7 @@ export async function installMeena(db: typeof prisma) {
   failure = undefined;
   stage = 'settings';
   // Older demo retries could remove products while leaving the v4 marker behind.
-  const key = 'meena_inventory_v7';
+  const key = 'meena_inventory_v8';
   // Retire the three unrelated cards on existing shops without deleting order history.
   const cleanup = 'meena_retire_unrelated_v1';
   if (!await db.setting.findUnique({ where: { key: cleanup } })) {
@@ -37,6 +37,7 @@ export async function installMeena(db: typeof prisma) {
     await db.setting.upsert({ where: { key: cleanup }, create: { key: cleanup, value: true }, update: {} });
   }
   if (await db.setting.findUnique({ where: { key } })) return;
+  const upgradingV7 = await db.setting.findUnique({where:{key:'meena_inventory_v7'}});
   stage = 'lookup';
   const existing = await db.product.findMany({
     where: { OR: [{ id: { in: designs.map(d => 'tsmeena' + d[0]) } }, { slug: { in: designs.map(designSlug) } }] },
@@ -58,6 +59,7 @@ export async function installMeena(db: typeof prisma) {
   let firstError: unknown;
   for (const [index, design] of designs.entries()) {
     const [first, colourName, border, family, hex] = design;
+    if (upgradingV7 && first < 87602) continue;
     const id = 'tsmeena' + first;
     const slug = designSlug(design);
     const found = existing.find(p => p.slug === slug || p.id === id);
