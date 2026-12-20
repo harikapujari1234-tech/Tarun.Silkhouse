@@ -483,3 +483,13 @@ html[data-card=Minimal] .fabric-card{border:none;box-shadow:none}
 html[data-heading=Georgia] :is(h1,h2,h3){font-family:Georgia,serif}
 html[data-heading=Arial] :is(h1,h2,h3){font-family:Arial,sans-serif}
 @media print{body:has(#ship-label) *{visibility:hidden}#ship-label,#ship-label *{visibility:visible!important}#ship-label{position:fixed;inset:0;display:block!important;background:white;color:black;padding:12mm;font-size:18pt}}
+
+/* Instagram handoff stays in the sticky header, outside the scrolling content. */
+.ts-head .ig-browser{background:#70192d;color:#fff;font:14px/1.4 system-ui,sans-serif}
+.ig-row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.ts-head .ig-row a,.ts-head .ig-row button{display:flex;align-items:center;justify-content:center;min-height:40px;color:white}
+.ig-row a{grid-column:2;gap:8px;font-weight:600}
+.ts-head .ig-row svg{width:17px;height:17px;color:#ffe1ad}
+.ig-help{padding:6px 16px 10px;text-align:center;background:#fff7eb;color:#431928;font-size:13px}
+.ts-head .ig-help button{margin-left:8px;text-decoration:underline;font-weight:600;min-height:32px}
+.ig-help input{display:block;width:100%;padding:6px;background:white;color:#431928}

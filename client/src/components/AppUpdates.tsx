@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { X, Download, Bell, Share } from 'lucide-react';
 import { useAuth, useBoot } from '@/store';
 import { post } from '@/lib/api';
-import { isIOS } from '@/lib/device';
+import { isIOS, isInstagram } from '@/lib/device';
 
 const key = 'ts-alert-device';
 function saved(k: string) {
@@ -54,7 +54,7 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
   const appleGuide = !app && isIOS();
   const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
   const shopping = pathname === '/' || (appleGuide && /^\/(shop|collections|products)(\/|$)/.test(pathname));
-  const eligible = app ? supported && !subscribed && Notification.permission !== 'denied'
+  const eligible = isInstagram() ? false : app ? supported && !subscribed && Notification.permission !== 'denied'
     : enabled && (isIOS() || /Android/i.test(navigator.userAgent) || matchMedia('(pointer:fine)').matches) && !saved('ts-installed');
   useEffect(() => {
     if (!ready || !app || !supported || !saved(key)) return;

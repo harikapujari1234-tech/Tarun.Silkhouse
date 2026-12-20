@@ -1,3 +1,4 @@
+import { InstagramBar } from '@/components/InstagramBar';
 import { Install } from '@/components/Install';
 import { ProductCard } from '@/components/ProductCard';
 import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
@@ -102,6 +103,7 @@ export function BoutiqueHeader() {
           if (e.key === 'Escape') setOpen(false);
         }}
       >
+        <InstagramBar />
         <div className="ts-width mast">
           <button className="hamb" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}

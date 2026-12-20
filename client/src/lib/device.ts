@@ -54,3 +54,14 @@ export const isStandalone = () =>
   (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 export const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const reducedMotion = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const isInstagram = () => /\bInstagram\b|\bFBAN\/Instagram/i.test(navigator.userAgent) && !isStandalone();
+
+export function browserLink(current: string, apple: boolean) {
+  const page = new URL(current);
+  if (page.protocol !== 'https:') return page.href;
+  if (apple) return 'x-safari-' + page.href;
+  // Android reserves the fragment for Intent parameters.
+  page.hash = '';
+  return 'intent://' + page.host + page.pathname + page.search + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+}
