@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            if (res.ok && !res.headers.get('content-type')?.includes('text/html')) {
               const copy = res.clone();
               caches.open(ASSETS).then((c) => c.put(req, copy));
             }
