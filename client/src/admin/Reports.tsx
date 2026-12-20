@@ -23,6 +23,7 @@ export default function Reports() {
     [rank, R] = useState<'stock' | 'sold' | 'views' | 'wishes' | 'inCarts'>('sold'),
     [log, L] = useState<{ at: string; email: string; action: string }[]>(),
     [expense, X] = useState('');
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let alive = true;
     D(undefined);
@@ -38,12 +39,15 @@ export default function Reports() {
     return () => {
       alive = false;
     };
-  }, [month]);
+  }, [month, retry]);
   if (!data)
     return (
       <div>
-        {error || 'Loading reports…'}
-        <input type="month" value={month} onChange={(e) => M(e.target.value)} />
+        <PageHead title="Reports" />
+        <input type="month" aria-label="Report month" className="field mb-4" value={month} onChange={(e) => { if (e.target.value) M(e.target.value); }} />
+        {error ? <div role="alert"><p className="mb-3 text-danger">{error}</p>
+          <button className="btn-primary" onClick={() => setRetry(n => n + 1)}>Retry report</button>
+        </div> : <p role="status">Loading reports…</p>}
       </div>
     );
   const d = data,

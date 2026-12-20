@@ -1,3 +1,4 @@
+import { read, catalogueRows } from './reads.ts';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
@@ -137,22 +138,15 @@ adminCatalog.get(
       ...(q.status === 'active' ? { isActive: true } : q.status === 'hidden' ? { isActive: false } : {}),
       ...(q.status === 'low' ? { colours: { some: { stock: { lte: 2 } } } } : {}),
     };
-    const trash = new Set(
-      (await prisma.setting.findMany({ where: { key: { startsWith: 'trash:' } }, select: { key: true } })).map((t) =>
-        t.key.slice(6),
-      ),
-    );
-    const rows = await prisma.product.findMany({
-      where,
-      select: {
-        id: true, name: true, slug: true, fabric: true, price: true, mrp: true,
-        isActive: true, isPinned: true, sortOrder: true,
-        collections: { select: { collectionId: true } },
-        colours: { select: { id: true, colourName: true, hex: true, stock: true } },
-        images: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
-      },
-      orderBy: [{ isPinned: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
-    });
+    const rows = await catalogueRows(where);
+    const markers = await read('trash', prisma.$queryRaw<{key: string}[]>`SELECT \`key\` FROM \`Setting\` WHERE \`key\` LIKE 'trash:%'`);
+    const trash = new Set(markers.map(t => t.key.slice(6)));
+    const images = await read('photos', prisma.productImage.findMany({
+      select: { productId: true, url: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    }));
+    const covers = new Map<string, string>();
+    for (const i of images) if (!covers.has(i.productId)) covers.set(i.productId, i.url);
     res.json({
       items: rows.map((p) => ({
         id: p.id,
@@ -168,7 +162,7 @@ adminCatalog.get(
         sortOrder: p.sortOrder,
         stock: p.colours.reduce((s, c) => s + c.stock, 0),
         colours: p.colours.map((c) => ({ id: c.id, name: c.colourName, hex: c.hex, stock: c.stock })),
-        image: p.images[0]?.url ?? null,
+        image: covers.get(p.id) ?? null,
       })),
     });
   }),

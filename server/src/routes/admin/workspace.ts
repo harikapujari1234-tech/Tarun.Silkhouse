@@ -1,3 +1,4 @@
+import { read, catalogueRows } from './reads.ts';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -219,28 +220,36 @@ workspace.get(
     const month = parse(z.string().regex(/^20\d\d-(0[1-9]|1[012])$/), req.query.month);
     const start = new Date(month + '-01T00:00:00+05:30'),
       end = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 1) - 19800000);
-    const [orders, products, specs, wishes, carts, prior, expense] = await Promise.all([
-      prisma.order.findMany({
-        where: {
-          createdAt: { gte: start, lt: end },
-          status: { notIn: ['CANCELLED', 'RETURNED', 'PENDING_PAYMENT'] },
-        },
-        include: { items: true, payments: true },
-      }),
-      prisma.product.findMany({ include: { collections: { include: { collection: true } }, colours: true } }),
-      prisma.setting.findMany({ where: { key: { startsWith: 'spec:' } } }),
-      prisma.wishlistItem.groupBy({ by: ['productId'], _count: true }),
-      prisma.cartItem.groupBy({ by: ['productId'], _sum: { qty: true } }),
-      prisma.order.findMany({
-        where: { createdAt: { lt: start }, status: { notIn: ['CANCELLED', 'RETURNED', 'PENDING_PAYMENT'] } },
-        select: { email: true },
-        distinct: ['email'],
-      }),
-      prisma.setting.findUnique({ where: { key: 'expense:' + month } }),
-    ]);
+    const products = await catalogueRows();
+    const titles = new Map((await read('titles', prisma.collection.findMany({
+      select: { id: true, title: true },
+    }))).map(c => [c.id, c.title]));
+    const orders = await read('monthly-orders', prisma.order.findMany({
+      where: {
+        createdAt: { gte: start, lt: end },
+        status: { notIn: ['CANCELLED', 'RETURNED', 'PENDING_PAYMENT'] },
+      },
+      select: { email: true, total: true, paymentMethod: true, shipState: true,
+        items: { select: { productId: true, qty: true } },
+        payments: { select: { refundedAmount: true } } },
+    }));
+    const specs = await read('costs', prisma.$queryRaw<{key: string, data: string}[]>`SELECT \`key\`, CAST(\`value\` AS CHAR) AS data FROM \`Setting\` WHERE \`key\` LIKE 'spec:%'`);
+    const wishes = await read('wishlist', prisma.wishlistItem.groupBy({ by: ['productId'], _count: true }));
+    const carts = await read('carts', prisma.cartItem.groupBy({ by: ['productId'], _sum: { qty: true } }));
+    const prior = await read('prior-orders', prisma.order.findMany({
+      where: { createdAt: { lt: start }, status: { notIn: ['CANCELLED', 'RETURNED', 'PENDING_PAYMENT'] } },
+      select: { email: true }, distinct: ['email'],
+    }));
+    const expense = await read('expenses', prisma.setting.findUnique({ where: { key: 'expense:' + month } }));
     const customer = new Set(prior.map((o) => o.email)),
       customers = new Set(orders.map((o) => o.email));
-    const costs = new Map(specs.map((s) => [s.key.slice(5), (s.value as { cost?: number }).cost]));
+    const costs = new Map<string, number>();
+    for (const spec of specs) {
+      try {
+        const cost = JSON.parse(spec.data)?.cost;
+        if (cost != null && cost !== '' && Number.isFinite(Number(cost))) costs.set(spec.key.slice(5), Number(cost));
+      } catch { /* Count invalid costs as missing below. */ }
+    }
     const units = new Map<string, number>(),
       regions = new Map<string, number>(),
       collection = new Map<string, number>();
@@ -265,8 +274,10 @@ workspace.get(
     }
     const catalog = products.map((p) => {
       const sold = units.get(p.id) || 0;
-      for (const c of p.collections)
-        collection.set(c.collection.title, (collection.get(c.collection.title) || 0) + sold);
+      for (const c of p.collections) {
+        const title = titles.get(c.collectionId);
+        if (title) collection.set(title, (collection.get(title) || 0) + sold);
+      }
       return {
         name: p.name,
         sold,
