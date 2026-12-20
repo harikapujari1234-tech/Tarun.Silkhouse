@@ -17,18 +17,22 @@
     <style>
       #ts-start{display:none}
       html[data-launch] #ts-start{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#64192c;background:radial-gradient(ellipse at center,#fffefa,#fbf1df);padding:24px;font:normal 29px/1.18 Georgia,serif;overflow:auto}
-      #ts-start svg{width:clamp(115px,18vh,162px);height:auto;flex:none;margin-bottom:22px;filter:drop-shadow(0 3px 2px #70350f29)}
-      #ts-start .pen{fill:none;stroke:white;stroke-linecap:round;stroke-dasharray:1 3;stroke-dashoffset:1.1;opacity:0}
+      #ts-start .monogram{position:relative;width:clamp(115px,18vh,162px);aspect-ratio:12/13;flex:none;margin-bottom:22px;isolation:isolate}
+      #ts-start .stroke,#ts-start .stroke svg{position:absolute;inset:0;width:100%;height:100%}
+      #ts-start .stroke{overflow:hidden;--x:-100%;--y:0%}
+      #ts-start .down{--x:0%;--y:-100%}
       #ts-start span{max-width:360px;overflow-wrap:anywhere}
       #ts-start small{display:block;white-space:pre-line;overflow-wrap:anywhere;font:16px/1.5 system-ui,sans-serif;color:#583638;max-width:360px;margin-top:12px;max-height:32vh;overflow:auto}
       #ts-start:after{content:"";width:82px;height:1px;background:#b58841;margin:22px auto}
       @media(prefers-reduced-motion:no-preference){
-        #ts-start .pen{animation:ts-ink var(--time,.65s) cubic-bezier(.4,0,.25,1) var(--delay,0s) both}
+        /* Opposite translations keep the gold artwork stationary as the reveal edge moves. */
+        #ts-start .stroke,#ts-start .stroke svg{animation:ts-sweep var(--time) cubic-bezier(.25,.12,.45,1) var(--delay) both;will-change:transform}
+        #ts-start .stroke svg{animation-name:ts-counter}
         #ts-start span,#ts-start small{animation:ts-letter .55s 1.62s both}
         #ts-start:after{animation:ts-rule .6s 1.75s ease-out both}
       }
-      @media(prefers-reduced-motion:reduce){#ts-start .pen{opacity:1;stroke-dashoffset:0}}
-      @keyframes ts-ink{0%{opacity:0;stroke-dashoffset:1.1}1%{opacity:1}100%{opacity:1;stroke-dashoffset:0}}
+      @keyframes ts-sweep{from{transform:translate3d(var(--x),var(--y),0)}to{transform:translate3d(0,0,0)}}
+      @keyframes ts-counter{from{transform:translate3d(calc(0% - var(--x)),calc(0% - var(--y)),0)}to{transform:translate3d(0,0,0)}}
       @keyframes ts-letter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
       @keyframes ts-rule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     </style>
@@ -44,28 +48,62 @@
   </head>
   <body>
     <div id="ts-start" role="status">
-      <svg viewBox="0 0 360 390" role="img" aria-label="Tarun Silk House monogram">
-        <defs>
-          <linearGradient id="ts-gold" x1="0" y1="0" x2="1" y2=".6">
+      <div class="monogram" role="img" aria-label="Tarun Silk House monogram">
+        <div class="stroke" style="left:3.8889%;top:2.8205%;width:92.2222%;height:23.3333%;--delay:0ms;--time:740ms">
+          <svg viewBox="14 11 332 91" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-crown" x1="0" y1="0" x2="1" y2=".6">
             <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
             <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
-          </linearGradient>
-          <mask id="ts-crown"><path class="pen" opacity="0" pathLength="1" stroke-width="83" d="M18 118Q31 28 90 28H270Q329 28 342 118"/></mask>
-          <mask id="ts-post"><path class="pen" opacity="0" pathLength="1" stroke-width="64" style="--delay:.52s;--time:.82s" d="M180 0V387"/></mask>
-          <mask id="ts-base"><path class="pen" opacity="0" pathLength="1" stroke-width="49" style="--delay:1.17s;--time:.38s" d="M76 363H285"/></mask>
-          <mask id="ts-fold1"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1s" d="M78 314C121 202 259 224 299 123"/></mask>
-          <mask id="ts-fold2"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1.2s" d="M68 351C111 239 249 261 289 160"/></mask>
-          <mask id="ts-fold3"><path class="pen" opacity="0" pathLength="1" stroke-width="24" style="--delay:1.4s" d="M58 388C101 276 239 298 279 197"/></mask>
-        </defs>
-        <g fill="url(#ts-gold)" stroke="#a46c2c" stroke-width="1">
-          <path mask="url(#ts-crown)" d="M16 100L26 13H334L344 100H327Q304 34 256 34H104Q56 34 33 100Z"/>
-          <path mask="url(#ts-post)" d="M152 33H208V183L152 207ZM152 311L208 287V330Q208 347 212 350H148Q152 347 152 330Z"/>
-          <path mask="url(#ts-base)" d="M101 350Q151 349 152 335H208Q209 349 259 350V366H101Z"/>
-          <path mask="url(#ts-fold1)" d="M85 298C122 196 264 213 292 137C274 222 137 207 85 298Z"/>
-          <path mask="url(#ts-fold2)" d="M75 335C112 233 254 250 282 174C264 259 127 244 75 335Z"/>
-          <path mask="url(#ts-fold3)" d="M65 372C102 270 244 287 272 211C254 296 117 281 65 372Z"/>
-        </g>
-      </svg>
+          </linearGradient></defs>
+            <path fill="url(#gold-crown)" stroke="#a46c2c" d="M16 100L26 13H334L344 100H327Q304 34 256 34H104Q56 34 33 100Z"/>
+          </svg>
+        </div>
+        <div class="stroke down" style="left:41.6667%;top:7.9487%;width:16.6667%;height:82.3077%;--delay:460ms;--time:950ms">
+          <svg viewBox="150 31 60 321" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-stem" x1="0" y1="0" x2="1" y2=".6">
+            <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
+            <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
+          </linearGradient></defs>
+            <path fill="url(#gold-stem)" stroke="#a46c2c" d="M152 33H208V183L152 207ZM152 311L208 287V330Q208 347 212 350H148Q152 347 152 330Z"/>
+          </svg>
+        </div>
+        <div class="stroke" style="left:27.5000%;top:85.3846%;width:45.0000%;height:8.9744%;--delay:1260ms;--time:480ms">
+          <svg viewBox="99 333 162 35" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-base" x1="0" y1="0" x2="1" y2=".6">
+            <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
+            <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
+          </linearGradient></defs>
+            <path fill="url(#gold-base)" stroke="#a46c2c" d="M101 350Q151 349 152 335H208Q209 349 259 350V366H101Z"/>
+          </svg>
+        </div>
+        <div class="stroke" style="left:22.7778%;top:34.3590%;width:59.1667%;height:42.8205%;--delay:870ms;--time:770ms">
+          <svg viewBox="82 134 213 167" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-silk1" x1="0" y1="0" x2="1" y2=".6">
+            <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
+            <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
+          </linearGradient></defs>
+            <path fill="url(#gold-silk1)" stroke="#a46c2c" d="M85 298C122 196 264 213 292 137C274 222 137 207 85 298Z"/>
+          </svg>
+        </div>
+        <div class="stroke" style="left:20.0000%;top:43.8462%;width:59.1667%;height:42.8205%;--delay:1080ms;--time:770ms">
+          <svg viewBox="72 171 213 167" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-silk2" x1="0" y1="0" x2="1" y2=".6">
+            <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
+            <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
+          </linearGradient></defs>
+            <path fill="url(#gold-silk2)" stroke="#a46c2c" d="M75 335C112 233 254 250 282 174C264 259 127 244 75 335Z"/>
+          </svg>
+        </div>
+        <div class="stroke" style="left:17.2222%;top:53.3333%;width:59.1667%;height:42.8205%;--delay:1290ms;--time:770ms">
+          <svg viewBox="62 208 213 167" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="gold-silk3" x1="0" y1="0" x2="1" y2=".6">
+            <stop stop-color="#86501f"/><stop offset=".32" stop-color="#c48b42"/>
+            <stop offset=".62" stop-color="#f1c77e"/><stop offset="1" stop-color="#996023"/>
+          </linearGradient></defs>
+            <path fill="url(#gold-silk3)" stroke="#a46c2c" d="M65 372C102 270 244 287 272 211C254 296 117 281 65 372Z"/>
+          </svg>
+        </div>
+      </div>
       <span><!--welcome-title-->Tarun Silk House</span><small><!--welcome-message--></small>
     </div>
     <div id="root"></div>
