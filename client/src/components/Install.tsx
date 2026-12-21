@@ -2,8 +2,8 @@ import { AppUpdates, AppleSteps } from './AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, X } from 'lucide-react';
-import { isIOS, isStandalone } from '@/lib/device';
-import { useBoot } from '@/store';
+import { isIOS, isStandalone, isInstagram } from '@/lib/device';
+import { useBoot, useUI } from '@/store';
 import { Wordmark } from './Ornaments';
 import './install.css';
 
@@ -28,7 +28,10 @@ window.addEventListener('appinstalled', () => {
 
 export function Install() {
   const store = useBoot(b => b.boot?.store);
-  const [app, setApp] = useState(() => installed || isStandalone());
+  const [app, setApp] = useState(isStandalone);
+  const [completed, setCompleted] = useState(installed);
+  const [native, setNative] = useState(!!offer);
+  const toast = useUI(s => s.toast);
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,36 +39,50 @@ export function Install() {
   const android = /Android/i.test(navigator.userAgent);
   const message = store?.welcomeText?.trim();
   const title = store?.welcomeTitle?.trim();
-  const enabled = store?.installPrompt !== false;
+  const enabled = store?.installPrompt !== false && !isInstagram() && !completed;
   const welcome = !!store?.welcomeEnabled && !!(message || title);
 
   useEffect(() => {
+    const display = matchMedia('(display-mode: standalone)');
+    const sync = () => {
+      setApp(isStandalone());
+      setCompleted(installed);
+      setNative(!!offer);
+      if (offer) setHelp(false);
+    };
     const done = () => {
       dialog.current?.close();
-      setApp(true);
+      sync();
+      toast('Tarun Silks installed. Open it from your apps.');
     };
-    const available = () => { setApp(false); setHelp(false); };
-    window.addEventListener("beforeinstallprompt", available);
-    window.addEventListener("appinstalled", done);
+    sync();
+    display.addEventListener?.('change', sync);
+    window.addEventListener('pageshow', sync);
+    window.addEventListener('beforeinstallprompt', sync);
+    window.addEventListener('appinstalled', done);
     return () => {
-      window.removeEventListener("beforeinstallprompt", available);
-      window.removeEventListener("appinstalled", done);
+      display.removeEventListener?.('change', sync);
+      window.removeEventListener('pageshow', sync);
+      window.removeEventListener('beforeinstallprompt', sync);
+      window.removeEventListener('appinstalled', done);
     };
-  }, []);
-
+  }, [toast]);
 
   function open() {
-    setHelp(false);
+    setHelp(!apple && !offer);
     dialog.current?.showModal();
   }
   async function install() {
+    if (busy || installed || isStandalone()) return;
     const current = offer;
     if (!current) return setHelp(true);
     offer = null;
+    setNative(false);
     setBusy(true);
     try {
       await current.prompt();
-      await current.userChoice;
+      const choice = await current.userChoice;
+      if (choice.outcome === 'dismissed') toast('You can install later from the bottom of the page.');
       dialog.current?.close();
     } catch {
       dialog.current?.showModal();
@@ -75,15 +92,14 @@ export function Install() {
     }
   }
   const canInstall = !app && enabled;
-  const updates = <AppUpdates app={app} enabled={enabled} install={() => {
+  const updates = <AppUpdates app={app} enabled={enabled} native={native} install={() => {
     if (offer && !apple) void install();
-    else if (!apple) { setHelp(true); dialog.current?.showModal(); }
     else open();
   }} />;
   if (!canInstall) return updates;
   return <>
     {updates}
-    {canInstall && <button type="button" className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm" onClick={open}>
+    {canInstall && <button type="button" className="my-3 inline-flex items-center gap-2 rounded-full border border-current px-4 py-2 text-sm" disabled={busy} onClick={open}>
       <Download size={16} /> Install Tarun Silks
     </button>}
     {createPortal(<dialog ref={dialog} className="ts-invite" aria-labelledby="ts-invite-title"

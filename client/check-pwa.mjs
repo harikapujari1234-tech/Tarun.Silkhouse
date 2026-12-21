@@ -86,3 +86,32 @@ await new Promise(resolve => setImmediate(resolve));
 assert.equal(attempts, 2);
 assert.equal(recovered.exports.getUpdate(), reg.waiting);
 console.log('Passed offline registration recovery');
+
+assert.equal(manifest.scope, '/');
+assert.equal(manifest.start_url, '/?source=pwa');
+assert.equal(manifest.id, manifest.start_url);
+assert.match(read('index.html').toString(), /rel="apple-touch-icon" href="\/icons\/apple-touch-icon.png"/);
+const apple = read('public/icons/apple-touch-icon.png');
+assert.equal(apple.readUInt32BE(16), 180);
+assert.equal(apple.readUInt32BE(20), 180);
+assert.match(read('public/offline.html').toString(), /src="\/offline-retry.js"/);
+const events = new EventTarget();
+const doc = new EventTarget();
+const nav = { onLine: false };
+let healthy = false, retries = 0;
+runInNewContext(String(read('public/offline-retry.js')), {
+  window: events, document: doc, navigator: nav,
+  location: { reload() { retries++; } },
+  fetch: async () => Response.json({ ok: healthy }),
+});
+doc.dispatchEvent(new Event('visibilitychange'));
+nav.onLine = true;
+events.dispatchEvent(new Event('online'));
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(retries, 0);
+healthy = true;
+events.dispatchEvent(new Event('online'));
+doc.dispatchEvent(new Event('visibilitychange'));
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(retries, 1);
+console.log('Passed Apple icon, start URL and offline document reconnect checks');

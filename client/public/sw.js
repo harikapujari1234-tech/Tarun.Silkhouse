@@ -10,7 +10,10 @@ const ASSETS = `${VERSION}-assets`;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(SHELL).then((c) => c.addAll(['/offline.html', '/icons/icon-192.png', '/manifest.webmanifest'])),
+    caches.open(SHELL).then((c) => Promise.all([
+      c.addAll(['/offline.html', '/offline-retry.js']),
+      c.add('/icons/icon-192.png').catch(() => {}),
+    ])),
   );
 });
 
@@ -49,9 +52,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname === '/icons/icon-192.png') {
+  if (url.pathname === '/icons/icon-192.png' || url.pathname === '/offline-retry.js') {
     event.respondWith(caches.open(SHELL).then(c => c.match(url.pathname))
-      .catch(() => null).then(icon => icon || fetch(req)));
+      .catch(() => null).then(resource => resource || fetch(req)));
     return;
   }
 

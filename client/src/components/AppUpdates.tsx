@@ -43,7 +43,7 @@ export function AppleSteps() {
   </ol>;
 }
 
-export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: boolean; install: () => void }) {
+export function AppUpdates({ app, enabled, native, install }: { app: boolean; native: boolean; enabled: boolean; install: () => void }) {
   const { pathname } = useLocation();
   const boot = useBoot(b => b.boot);
   const ready = useAuth(a => a.ready);
@@ -56,9 +56,9 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
   const appleGuide = !app && isIOS();
   const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
-  const shopping = pathname === '/' || (/^\/(shop|collections|products)(\/|$)/.test(pathname));
+  const shopping = pathname === '/' || (/^\/(shop|collections|products|edits)(\/|$)/.test(pathname));
   const eligible = isInstagram() ? false : app ? supported && !subscribed && Notification.permission !== 'denied'
-    : enabled && (isIOS() || /Android/i.test(navigator.userAgent) || matchMedia('(pointer:fine)').matches) && !saved('ts-installed');
+    : enabled && (native || isIOS() || /Android/i.test(navigator.userAgent)) && (native || !saved('ts-installed'));
   useEffect(() => {
     if (!ready || !app || !supported || !saved(key)) return;
     if (Notification.permission === 'granted') void register().catch(() => {});
@@ -110,11 +110,11 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
   }
   const button = <button className="ts-update-action" disabled={busy} onClick={app ? toggle : () => { dismiss(); install(); }}>
     {app ? <Bell size={16}/> : <Download size={16}/>}
-    {app ? busy ? 'Updating…' : subscribed ? 'Turn off alerts' : 'Enable alerts' : 'Install app'}
+    {app ? busy ? 'Updating…' : subscribed ? 'Turn off alerts' : 'Enable alerts' : native ? 'Install app' : 'How to install'}
   </button>;
   return <>
     {app && (supported || subscribed) && <div className="my-3">{button}<p role="status">{note}</p></div>}
-    {visible && (eligible || (app && note && !subscribed)) && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
+    {visible && shopping && (eligible || (app && note && !subscribed)) && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
       <img width="52" height="52" src="/icons/icon-192.png" alt=""/>
       {appleGuide ? <div>
         <strong>Install Tarun Silks on your {navigator.userAgent.includes('iPhone') ? 'iPhone' : 'iPad'}</strong>
