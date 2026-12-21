@@ -17,7 +17,8 @@ import { OrderSummary, Timeline } from './Orders';
 export function SignIn() {
   useSeo('Sign in');
   const [params] = useSearchParams();
-  const next = params.get('next') || '/account';
+  const destination = params.get('next') || '';
+  const next = /^\/(?!\/|signin(?:[/?#]|$))/.test(destination) && !/[\\\x00-\x1f]/.test(destination) ? destination : '/account';
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const boot = useBoot((b) => b.boot);

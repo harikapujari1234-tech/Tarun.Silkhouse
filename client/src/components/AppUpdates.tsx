@@ -17,7 +17,10 @@ async function messaging() {
   const b = useBoot.getState().boot!;
   const [{ initializeApp }, sdk] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
   if (!await sdk.isSupported()) throw Error('unsupported');
-  const reg = await navigator.serviceWorker.getRegistration('/');
+  const reg = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => setTimeout(() => reject(Error('worker')), 12000)),
+  ]);
   if (!reg?.active) throw Error('worker');
   return { sdk, client: sdk.getMessaging(initializeApp(b.firebase!)), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
 }
@@ -53,7 +56,7 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
   const appleGuide = !app && isIOS();
   const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
-  const shopping = pathname === '/' || (appleGuide && /^\/(shop|collections|products)(\/|$)/.test(pathname));
+  const shopping = pathname === '/' || (/^\/(shop|collections|products)(\/|$)/.test(pathname));
   const eligible = isInstagram() ? false : app ? supported && !subscribed && Notification.permission !== 'denied'
     : enabled && (isIOS() || /Android/i.test(navigator.userAgent) || matchMedia('(pointer:fine)').matches) && !saved('ts-installed');
   useEffect(() => {
@@ -69,7 +72,7 @@ export function AppUpdates({ app, enabled, install }: { app: boolean; enabled: b
     if (!eligible || !shopping || Number(saved(snooze)) > Date.now()) return;
     let timer: number;
     const check = () => {
-      if (document.hidden || document.querySelector('#ts-start,dialog[open],[aria-modal="true"],[data-cookie-choice],input:focus,textarea:focus')) {
+      if (document.hidden || document.querySelector('#ts-start,[data-app-update],dialog[open],[aria-modal="true"],[data-cookie-choice],input:focus,textarea:focus')) {
         timer = window.setTimeout(check, 1200);
       } else show(true);
     };

@@ -174,6 +174,12 @@ export default function App() {
           .join(' '),
       );
   }, [boot, location.pathname]);
+  useEffect(() => {
+    if (!error || boot) return;
+    const retry = () => void load();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [error, boot, load]);
   if (boot?.store.maintenance && !/^\/(admin|signin|track|order|account|pages)(\/|$)/.test(location.pathname))
     return (
       <main className="mx-auto max-w-lg p-10 text-center">
@@ -192,7 +198,7 @@ export default function App() {
         </button>
       </div>
     );
-  if (!boot) return <div className="min-h-screen bg-ivory" />;
+  if (!boot) return <div role="status" className="grid min-h-screen place-items-center bg-ivory">Loading Tarun Silks…</div>;
 
   return (
     <>

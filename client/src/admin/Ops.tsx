@@ -2,7 +2,7 @@ import Exchange from './Exchange';
 import BannerManager from './BannerManager';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Framed, Sheet, Spinner } from '@/components/ui';
 import { currentToken, del, get, patch, post, put } from '@/lib/api';
 import { dateIN, inr, occasionLabel, statusLabel, waLink } from '@/lib/format';
@@ -38,19 +38,24 @@ const pill = (s: string) =>
   `rounded-full px-2.5 py-1 text-[12px] ${s === 'DELIVERED' ? 'bg-sage/20' : s === 'CANCELLED' || s === 'RETURNED' ? 'bg-danger/10 text-danger' : s === 'PENDING_PAYMENT' ? 'bg-line text-muted' : 'bg-gold/20'}`;
 
 function OrdersList() {
+  const [failed, setFailed] = useState(false);
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<{ items: OrderRow[]; total: number; pages: number } | null>(null);
   const status = params.get('status') ?? 'ALL';
   const q = params.get('q') ?? '';
   const page = Number(params.get('page') ?? 1);
   useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setData(null);
     const t = setTimeout(() => {
       get<{ items: OrderRow[]; total: number; pages: number }>(
         `/admin/orders?status=${status}&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
-      ).then(setData);
+      ).then(r => { if (active) setData(r); }).catch(() => { if (active) setFailed(true); });
     }, 200);
-    return () => clearTimeout(t);
+    return () => { active = false; clearTimeout(t); };
   }, [status, q, page]);
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   const set = (k: string, v: string | null) => {
     const p = new URLSearchParams(params);
     if (v) p.set(k, v);
@@ -211,6 +216,7 @@ async function openPdf(id: string, kind: 'invoice' | 'packing') {
 }
 
 function OrderDetail() {
+  const [failed, setFailed] = useState(false);
   const { id = '' } = useParams();
   const [o, setO] = useState<OrderFull | null>(null);
   const [ship, setShip] = useState({ courier: '', awb: '', trackingUrl: '', notes: '' });
@@ -226,11 +232,12 @@ function OrderDetail() {
         trackingUrl: r.order.trackingUrl ?? '',
         notes: r.order.notes ?? '',
       });
-    });
+    }).catch(() => { setFailed(true); toast('Could not refresh this order. Reload before editing.'); });
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   if (!o) return <Spinner />;
   const paid = o.payments.find((p) => p.method === 'RAZORPAY' && p.razorpayPaymentId);
   const move = async (status: string) => {
@@ -1337,17 +1344,19 @@ type Settings = {
 };
 
 function useSettings() {
+  const [failed, setFailed] = useState(false);
   const [s, setS] = useState<Settings | null>(null);
   useEffect(() => {
-    get<Settings>('/admin/settings').then(setS);
+    get<Settings>('/admin/settings').then(setS).catch(() => setFailed(true));
   }, []);
-  return [s, setS] as const;
+  return [s, setS, failed] as const;
 }
 
 function Announcement() {
-  const [s, setS] = useSettings();
+  const [s, setS, failed] = useSettings();
   const toast = useUI((t) => t.toast);
   const reloadBoot = useBoot((b) => b.load);
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   if (!s) return <Spinner />;
   return (
     <div className="max-w-2xl">
@@ -1409,9 +1418,10 @@ function SettingsPage() {
     get<{ items: typeof collections }>('/admin/collections').then((r) => setCollections(r.items));
   }, []);
   const [dates] = useState(() => [new Date().toISOString(), new Date(Date.now() + 86400000).toISOString()]);
-  const [s, setS] = useSettings();
+  const [s, setS, failed] = useSettings();
   const toast = useUI((t) => t.toast);
   const reloadBoot = useBoot((b) => b.load);
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   if (!s) return <Spinner />;
   const st = s.store;
   const layout = (st.layout as unknown as string[]) || [];
@@ -1933,10 +1943,11 @@ function Pages() {
 }
 
 export default function Ops() {
+  const route = useLocation();
   return (
     <Routes>
       <Route path="orders" element={<OrdersList />} />
-      <Route path="orders/:id" element={<OrderDetail />} />
+      <Route path="orders/:id" element={<OrderDetail key={route.pathname} />} />
       <Route path="customers" element={<Customers />} />
       <Route path="discounts" element={<Discounts />} />
       <Route path="reviews" element={<Reviews />} />

@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router-dom';
+import { watchUpdate, getUpdate } from '@/lib/updates';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -315,25 +318,17 @@ export function ConsentBanner() {
 
 /** Asks to refresh when a new service-worker version is ready. */
 export function UpdatePrompt() {
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  useEffect(() => {
-    const on = (e: Event) => setWaiting((e as CustomEvent<ServiceWorker>).detail);
-    window.addEventListener('ts-sw-update', on);
-    return () => window.removeEventListener('ts-sw-update', on);
-  }, []);
-  if (!waiting) return null;
+  const waiting = useSyncExternalStore(watchUpdate, getUpdate);
+  const [later, setLater] = useState<ServiceWorker | null>(null);
+  const { pathname } = useLocation();
+  if (!waiting || waiting === later || !/^\/(?:$|shop\/?$|collections\/|products\/)/.test(pathname)) return null;
   return (
-    <div className="fixed left-1/2 bottom-6 z-[99] flex w-max max-w-[94vw] -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-[14px] text-ivory shadow-xl">
+    <div role="status" data-app-update className="fixed inset-x-3 bottom-6 z-[99] mx-auto flex max-w-md flex-wrap items-center justify-center gap-3 rounded-2xl bg-ink p-3 text-sm text-ivory">
       A new version is ready
-      <button
-        className="rounded-full bg-gold px-4 py-2 text-[#1B1612]"
-        onClick={() => {
-          waiting.postMessage('skip-waiting');
-          setWaiting(null);
-        }}
-      >
-        Refresh
-      </button>
+      <button onClick={() => setLater(waiting)}>Later</button>
+      <button className="rounded-full bg-gold px-4 py-2 text-[#1B1612]"
+        onClick={() => window.dispatchEvent(new Event('ts-apply-update'))}>Refresh</button>
     </div>
   );
 }
+

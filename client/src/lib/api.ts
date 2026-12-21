@@ -19,7 +19,7 @@ export const currentToken = () => getToken();
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const token = await getToken();
+  const token = path === '/bootstrap' ? null : await getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let body = init.body;
   if (init.json !== undefined) {
@@ -27,13 +27,20 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     body = JSON.stringify(init.json);
   }
   let res: Response;
+  let text: string;
+  const controller = !init.signal && (!init.method || init.method === 'GET') ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), path === '/bootstrap' ? 12000 : 30000) : undefined;
   try {
-    res = await fetch(`/api${path}`, { ...init, headers, body });
+    res = await fetch(`/api${path}`, { ...init, headers, body, signal: init.signal ?? controller?.signal });
+    text = await res.text();
   } catch {
+    if (controller?.signal.aborted || init.signal?.aborted)
+      throw new ApiError(408, 'The request timed out. Please retry.', 'timeout');
     throw new ApiError(0, 'You seem to be offline. Check your connection and try again.', 'offline');
-  }
-  const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : null;
+  } finally { clearTimeout(timeout); }
+  let data: unknown;
+  try { data = text ? JSON.parse(text) : null; }
+  catch { throw new ApiError(res.status, 'The store returned an unexpected response. Please retry.', 'invalid_response'); }
   if (!res.ok) {
     const e = (data as { error?: { message?: string; code?: string; details?: unknown } } | null)?.error;
     throw new ApiError(res.status, e?.message ?? 'Something went wrong. Please try again.', e?.code ?? 'error', e?.details);

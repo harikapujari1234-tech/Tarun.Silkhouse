@@ -22,7 +22,7 @@ import {
   Users,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { useLocation, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { Wordmark } from '@/components/Ornaments';
 import { Framed, Spinner } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
@@ -79,10 +79,12 @@ type Dash = {
 };
 
 function Dashboard() {
+  const [failed, setFailed] = useState(false);
   const [d, setD] = useState<Dash | null>(null);
   useEffect(() => {
-    get<Dash>('/admin/dashboard').then(setD);
+    get<Dash>('/admin/dashboard').then(setD).catch(() => setFailed(true));
   }, []);
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   if (!d) return <Spinner />;
   const stat = (label: string, value: string, to?: string) => (
     <Link to={to ?? '#'} className="card block p-5 transition-colors hover:border-ink">
@@ -166,29 +168,33 @@ export default function Admin() {
   useSeo('Admin');
   const { user, ready } = useAuth();
   const [menu, setMenu] = useState(false);
-  const [role, setRole] = useState('');
+  const location = useLocation();
+  const [access, assign] = useState<{user: typeof user; role: string}>();
+  const role = access?.user === user ? access?.role : '';
   useEffect(() => {
+    let active = true;
     if (user?.isAdmin)
       get<{ role: string }>('/admin/permissions')
-        .then((r) => setRole(r.role))
-        .catch(() => setRole('error'));
+        .then((r) => active && assign({user, role: r.role || 'error'}))
+        .catch(() => active && assign({user, role: 'error'}));
+    return () => { active = false; };
   }, [user]);
   const pages =
     role === 'catalogue'
       ? ['products', 'collections', 'categories', 'media']
-      : ['orders', 'payments'].includes(role)
+      : ['orders', 'payments'].includes(role || '')
         ? ['orders']
         : null;
   if (user?.isAdmin && !role) return <Spinner />;
-  if (role === 'error') return <p>Could not verify admin permissions. Refresh to retry.</p>;
-  if (pages && !pages.includes(location.pathname.split('/')[2])) return <Navigate to={'/admin/' + pages[0]} replace />;
+  if (role === 'error') return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
+  if (ready && user?.isAdmin && pages && !pages.includes(location.pathname.split('/')[2])) return <Navigate to={'/admin/' + pages[0]} replace />;
   if (!ready)
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner />
       </div>
     );
-  if (!user) return <Navigate to="/signin?next=/admin" replace />;
+  if (!user) return <Navigate to={'/signin?next=' + encodeURIComponent(location.pathname + location.search)} replace />;
   if (!user.isAdmin)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center p-8 text-center">
@@ -258,8 +264,8 @@ export default function Admin() {
               <Route index element={<Dashboard />} />
               <Route path="reports" element={<Reports />} />
               <Route path="products" element={<Products />} />
-              <Route path="products/new" element={<ProductEdit />} />
-              <Route path="products/:id" element={<ProductEdit />} />
+              <Route path="products/new" element={<ProductEdit key={location.pathname} />} />
+              <Route path="products/:id" element={<ProductEdit key={location.pathname} />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="*" element={<Ops />} />
             </Routes>

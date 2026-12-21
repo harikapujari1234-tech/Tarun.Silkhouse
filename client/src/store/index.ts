@@ -11,14 +11,14 @@ export const useBoot = create<BootState>((set) => ({
   error: null,
   load: async () => {
     // While the server finishes first-start setup it answers 503 "setting_up": wait and retry quietly.
-    for (let attempt = 0; attempt < 24; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         set({ boot: await get<Boot>('/bootstrap'), error: null });
         return;
       } catch (e) {
         const err = e as ApiError;
-        if (err.code === 'setting_up' || err.status === 502 || err.status === 503) {
-          await new Promise((r) => setTimeout(r, 5000));
+        if (attempt < 2 && (err.code === 'setting_up' || err.status === 502 || err.status === 503)) {
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
           continue;
         }
         set({ error: err.message });

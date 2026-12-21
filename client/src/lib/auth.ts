@@ -199,7 +199,7 @@ export async function signOut() {
     const { auth, mod } = await authP;
     await mod.signOut(auth);
   }
-  setTokenGetter(async () => null);
+  if (!authP) setTokenGetter(async () => null);
   useAuth.getState().set(null);
 }
 

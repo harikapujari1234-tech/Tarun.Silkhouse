@@ -121,6 +121,29 @@ export default function Inventory() {
     .filter((r) => draft[r.id])
     .map((r) => ({ before: snap(r), after: draft[r.id], name: r.name }))
     .filter((x) => JSON.stringify(x.before) !== JSON.stringify(x.after));
+  useEffect(() => {
+    if (!changes.length) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    const checkLink = (event: MouseEvent) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(link instanceof HTMLAnchorElement) || link.target || link.hasAttribute('download')) return;
+      if (link.origin === location.origin && link.pathname !== location.pathname &&
+          !window.confirm('Leave this page and discard unsaved inventory changes?')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener('click', checkLink, true);
+    return () => {
+      document.removeEventListener('click', checkLink, true);
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [changes.length]);
   function edit(r: Row, v: Partial<Stock>) {
     D((d) => ({ ...d, [r.id]: { ...(d[r.id] || snap(r)), ...v } }));
   }

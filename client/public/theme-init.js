@@ -1,3 +1,7 @@
+window.addEventListener("beforeinstallprompt", function capture(event) {
+  event.preventDefault();
+  window.tsInstallOffer = event;
+}, { once: true });
 // Applies the saved theme before first paint so dark mode never flashes (external file keeps the CSP strict).
 (function () {
   try {

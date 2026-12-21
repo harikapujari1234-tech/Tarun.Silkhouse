@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { transformSync } from 'esbuild';
+
+const read = path => readFileSync(new URL(path, import.meta.url));
+const manifest = JSON.parse(read('public/manifest.webmanifest'));
+assert.equal(manifest.display, 'standalone');
+for (const icon of manifest.icons) {
+  const png = read('public' + icon.src);
+  assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.sizes);
+}
+const origin = 'https://tarunsilks.com';
+const handlers = {};
+let offline = true;
+runInNewContext(String(read('public/sw.js')), {
+  URL, Response,
+  self: { location: { origin }, addEventListener(name, fn) { handlers[name] = fn; } },
+  caches: { async open() {
+    if (!offline) throw Error('quota');
+    return { match: async path => path === '/offline.html' ? new Response('retry') : null };
+  } },
+  fetch: async () => {
+    if (offline) throw Error('offline');
+    return new Response('bundle');
+  },
+});
+function request(path, fields = {}) {
+  let result;
+  handlers.fetch({
+    request: { url: origin + path, headers: new Headers(), method: 'GET', mode: 'navigate', ...fields },
+    waitUntil() {}, respondWith(p) { result = p; },
+  });
+  return result;
+}
+for (const path of ['/admin/products', '/account', '/checkout', '/shop']) {
+  assert.equal(await (await request(path)).text(), 'retry');
+}
+assert.equal(request('/api/orders'), undefined);
+assert.equal(request('/shop', { method: 'POST' }), undefined);
+assert.equal(request('/assets/video', { headers: new Headers({ range: 'bytes=0-' }) }), undefined);
+offline = false;
+assert.equal(await (await request('/assets/app-abcdefgh.js', { mode: 'cors' })).text(), 'bundle');
+
+const sw = new EventTarget();
+let reloads = 0, message;
+const reg = new EventTarget();
+reg.waiting = { postMessage(value) { message = value; } };
+sw.controller = {};
+sw.register = async () => reg;
+const win = new EventTarget();
+win.setInterval = () => {};
+const mod = {};
+runInNewContext(transformSync(String(read('src/lib/updates.ts')), { loader: 'ts', format: 'cjs' }).code, {
+  module: mod, window: win, document: new EventTarget(), navigator: { serviceWorker: sw },
+  location: { reload() { reloads++; } },
+});
+mod.exports.registerUpdates();
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(mod.exports.getUpdate(), reg.waiting);
+sw.dispatchEvent(new Event('controllerchange'));
+assert.equal(reloads, 0);
+reg.dispatchEvent(new Event('updatefound'));
+win.dispatchEvent(new Event('ts-apply-update'));
+assert.equal(message, 'skip-waiting');
+sw.dispatchEvent(new Event('controllerchange'));
+sw.dispatchEvent(new Event('controllerchange'));
+assert.equal(reloads, 1);
+console.log('Passed icons, offline fallback, request exclusions, storage failure and update lifecycle');

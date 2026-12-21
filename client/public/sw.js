@@ -2,7 +2,7 @@
  * - HTML: network with a static offline page
  * - Hashed /assets/*: cache-first (immutable)
  * - NEVER intercepts video, audio or Range requests (that breaks video playback on iPhone Safari)
- * - Never touches /api, /admin or payment pages
+ * - Never caches private data. Offline documents show only a static retry page.
  */
 const VERSION = 'ts-__BUILD_ID__';
 const SHELL = `${VERSION}-shell`;
@@ -39,30 +39,30 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (req.destination === 'video' || req.destination === 'audio') return;
   if (/\.(mp4|webm|mov|m4v|mp3|m4a|ogg|wav)$/i.test(url.pathname)) return;
-  if (/^\/(api|admin|checkout|order|account|signin|bag|track|__)\b/.test(url.pathname)) return;
+  if (/^\/(api|__)\b/.test(url.pathname)) return;
   if (url.pathname === '/sw.js') return;
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(async () => (await caches.match('/offline.html')) || new Response('Offline', { status: 503 })),
+      fetch(req).catch(async () => (await caches.open(SHELL).then(c => c.match('/offline.html')).catch(() => null)) || new Response('Offline. Reconnect and reload.', { status: 503 })),
     );
     return;
   }
 
   if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            if (res.ok && !res.headers.get('content-type')?.includes('text/html')) {
-              const copy = res.clone();
-              caches.open(ASSETS).then((c) => c.put(req, copy));
-            }
-            return res;
-          }),
-      ),
-    );
+    // A quota or storage failure must never break a network request.
+    const cache = caches.open(ASSETS).catch(() => null);
+    const result = cache.then(async c => {
+      const hit = await c?.match(req).catch(() => undefined);
+      if (hit) return { response: hit };
+      const response = await fetch(req);
+      const mime = response.headers.get('content-type') || '';
+      const save = c && response.status === 200 && !response.redirected && !/text\/html/i.test(mime)
+        ? c.put(req, response.clone()).catch(() => {}) : undefined;
+      return { response, save };
+    });
+    event.waitUntil(result.then(r => r.save).catch(() => {}));
+    event.respondWith(result.then(r => r.response));
     return;
   }
 });

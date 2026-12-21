@@ -8,11 +8,15 @@ import { Wordmark } from './Ornaments';
 import './install.css';
 
 type Prompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
-let offer: Prompt | null = null;
+const early = window as Window & { tsInstallOffer?: Prompt };
+let offer: Prompt | null = early.tsInstallOffer ?? null;
+if (offer) { try { localStorage.removeItem("ts-installed"); } catch {} }
+delete early.tsInstallOffer;
 let installed = false;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   offer = e as Prompt;
+  delete early.tsInstallOffer;
   installed = false;
   try { localStorage.removeItem('ts-installed'); } catch {}
 });
@@ -40,8 +44,13 @@ export function Install() {
       dialog.current?.close();
       setApp(true);
     };
-    window.addEventListener('appinstalled', done);
-    return () => window.removeEventListener('appinstalled', done);
+    const available = () => { setApp(false); setHelp(false); };
+    window.addEventListener("beforeinstallprompt", available);
+    window.addEventListener("appinstalled", done);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", available);
+      window.removeEventListener("appinstalled", done);
+    };
   }, []);
 
 
@@ -56,9 +65,8 @@ export function Install() {
     setBusy(true);
     try {
       await current.prompt();
-      const { outcome } = await current.userChoice;
+      await current.userChoice;
       dialog.current?.close();
-      if (outcome === 'accepted') setApp(true);
     } catch {
       dialog.current?.showModal();
       setHelp(true);

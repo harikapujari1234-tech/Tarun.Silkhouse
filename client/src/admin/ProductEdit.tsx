@@ -109,6 +109,8 @@ const FABRICS = [
 ];
 
 export default function ProductEdit() {
+  const [failed, setFailed] = useState(false);
+  const [loaded, markLoaded] = useState(false);
   const { id } = useParams();
   const nav = useNavigate();
   const toast = useUI((s) => s.toast);
@@ -120,10 +122,10 @@ export default function ProductEdit() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    get<{ items: { id: string; name: string }[] }>('/admin/categories').then((r) => setCats(r.items));
-    get<{ items: { id: string; title: string; isRuleBased: boolean }[] }>('/admin/collections').then((r) =>
+    Promise.all([get<{ items: { id: string; name: string }[] }>('/admin/categories').then((r) => setCats(r.items)),
+    get<{ items: { id: string; title: string; isRuleBased: boolean }[] }>('/admin/collections?summary=1').then((r) =>
       setCols(r.items),
-    );
+    )]).then(() => markLoaded(true)).catch(() => setFailed(true));
     if (id)
       get<{ product: Form & { weave: string | null } }>(`/admin/products/${id}`).then((r) => {
         const p = r.product;
@@ -139,11 +141,12 @@ export default function ProductEdit() {
           seoTitle: p.seoTitle ?? '',
           seoDescription: p.seoDescription ?? '',
         });
-      });
+      }).catch(() => setFailed(true));
   }, [id]);
 
   const imgs = useReorder(f?.images ?? [], (images) => setF((x) => (x ? { ...x, images } : x)));
-  if (!f) return <Spinner />;
+  if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
+  if (!loaded || !f) return <Spinner />;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF({ ...f, [k]: v });
   const setColour = (i: number, patch: Partial<Colour>) =>
     set(
