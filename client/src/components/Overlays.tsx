@@ -3,14 +3,14 @@ import { useLocation } from 'react-router-dom';
 import { watchUpdate, getUpdate } from '@/lib/updates';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Search, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { consent, loadAnalytics } from '@/lib/analytics';
 import { inr } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks';
 import type { Quote } from '@/lib/types';
-import { useBag, useBoot, useUI } from '@/store';
+import { useAuth, useBag, useBoot, useUI } from '@/store';
 import { EASE, Framed, Sheet } from './ui';
 
 type Suggest = { products: { slug: string; name: string; price: number; fabric: string; image: string | null }[]; collections: { handle: string; title: string }[] };
@@ -147,28 +147,34 @@ export function SearchOverlay() {
 }
 
 /** Live server quote for the bag (prices/stock always come from the server). */
-export function useQuote(extra: { couponCode?: string; pincode?: string; paymentMethod?: 'RAZORPAY' | 'COD'; giftWrap?: boolean } = {}) {
-  const items = useBag((s) => s.items);
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [loading, setLoading] = useState(false);
-  const key = useMemo(() => JSON.stringify({ items: items.map(({ productId, colourId, qty, options }) => ({ productId, colourId, qty, options })), ...extra }), [items, extra]);
+export function useQuote(extra: { couponCode?: string; pincode?: string; paymentMethod?: 'RAZORPAY' | 'COD'; giftWrap?: boolean } = {}, enabled = true) {
+  const items = useBag(s => s.items);
+  const userId = useAuth(s => s.user?.id);
+  const [attempt, retry] = useState(0);
+  const [result, setResult] = useState<{id: string; quote?: Quote; error?: string}>();
+  const body = JSON.stringify({ items: items.map(({ productId, colourId, qty, options }) =>
+    ({ productId, colourId, qty, options })), ...extra });
+  const id = JSON.stringify([body, userId, attempt]);
+  const active = enabled && items.length > 0;
   useEffect(() => {
-    setQuote(null);
-    if (!items.length) return;
+    setResult(undefined);
+    if (!active) return;
     let alive = true;
-    setLoading(true);
     const t = setTimeout(() => {
-      post<{ quote: Quote }>('/checkout/quote', JSON.parse(key))
-        .then((r) => alive && setQuote(r.quote))
-        .catch(() => {})
-        .finally(() => alive && setLoading(false));
+      post<{ quote: Quote }>('/checkout/quote', JSON.parse(body))
+        .then(r => {
+          if (!r?.quote) throw Error('Could not confirm prices.');
+          if (alive) setResult({ id, quote: r.quote });
+        })
+        .catch(() => {
+          if (alive) setResult({ id, error: 'Could not confirm prices and stock.' });
+        });
     }, 200);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [key, items.length]);
-  return { quote, loading };
+    return () => { alive = false; clearTimeout(t); };
+  }, [active, body, id]);
+  const current = active && result?.id === id ? result : undefined;
+  return { quote: current?.quote ?? null, loading: active && !current,
+    quoteError: current?.error, retryQuote: () => retry(n => n + 1) };
 }
 
 export function FreeShipBar({ subtotal, threshold }: { subtotal: number; threshold: number }) {
@@ -187,7 +193,7 @@ export function FreeShipBar({ subtotal, threshold }: { subtotal: number; thresho
 
 export function BagDrawer() {
   const { items, open, setOpen, setQty, remove } = useBag();
-  const { quote } = useQuote();
+  const { quote, quoteError, retryQuote } = useQuote({}, open);
   const free = useBoot((b) => b.boot?.shipping.freeShippingAbove ?? 299900);
   const nav = useNavigate();
   const problems = new Map((quote?.problems ?? []).map((p) => [p.colourId, p.message]));
@@ -205,6 +211,7 @@ export function BagDrawer() {
               <span className="text-muted">Subtotal</span>
               <span className="font-serif text-2xl">{quote ? inr(quote.subtotal) : '—'}</span>
             </div>
+            {quoteError && <p role="alert">{quoteError} <button type="button" className="underline" onClick={retryQuote}>Retry</button></p>}
             <p className="text-[13px] text-muted">Shipping and coupon applied at checkout. Prices include GST.</p>
             <button
               className="btn-primary w-full"
@@ -331,4 +338,3 @@ export function UpdatePrompt() {
     </div>
   );
 }
-

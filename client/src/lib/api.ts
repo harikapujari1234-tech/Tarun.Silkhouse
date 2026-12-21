@@ -19,7 +19,12 @@ export const currentToken = () => getToken();
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const token = path === '/bootstrap' ? null : await getToken();
+  const read = !init.method || init.method === 'GET' || path === '/checkout/quote';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const token = path === '/bootstrap' ? null : !read ? await getToken() :
+    await Promise.race([getToken(), new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new ApiError(408, 'Session check timed out. Please retry.', 'timeout')), 15000);
+    })]).finally(() => clearTimeout(timer));
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let body = init.body;
   if (init.json !== undefined) {
@@ -28,7 +33,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   }
   let res: Response;
   let text: string;
-  const controller = !init.signal && (!init.method || init.method === 'GET') ? new AbortController() : null;
+  const controller = !init.signal && read ? new AbortController() : null;
   const timeout = controller ? setTimeout(() => controller.abort(), path === '/bootstrap' ? 12000 : 30000) : undefined;
   try {
     res = await fetch(`/api${path}`, { ...init, headers, body, signal: init.signal ?? controller?.signal });

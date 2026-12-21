@@ -1,3 +1,4 @@
+import { useRemoteList } from '@/lib/useRemoteList';
 import Exchange from './Exchange';
 import BannerManager from './BannerManager';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2 } from 'lucide-react';
@@ -548,21 +549,12 @@ function Customers() {
     | null
   >(null);
   const [q, setQ] = useState('');
-  useEffect(() => {
-    const t = setTimeout(
-      () =>
-        get<{ items: NonNullable<typeof rows> }>(`/admin/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`).then(
-          (r) => setRows(r.items),
-        ),
-      200,
-    );
-    return () => clearTimeout(t);
-  }, [q]);
+  const [, listError] = useRemoteList(`/admin/customers?q=${encodeURIComponent(q)}`, setRows, 200);
   return (
     <div>
       <PageHead title="Customers" sub="Signed-in customers. Guest buyers appear in Orders." />
       <input className="field mb-4 max-w-xs" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-      {!rows ? (
+      {listError || (!rows ? (
         <Spinner />
       ) : (
         <div className="card overflow-x-auto">
@@ -597,7 +589,7 @@ function Customers() {
             </tbody>
           </table>
         </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -621,10 +613,7 @@ function Discounts() {
   const [edit, setEdit] = useState<Coupon | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const toast = useUI((s) => s.toast);
-  const load = () => get<{ items: Coupon[] }>('/admin/coupons').then((r) => setRows(r.items));
-  useEffect(() => {
-    void load();
-  }, []);
+  const [load, listError] = useRemoteList('/admin/coupons', setRows);
   const toUi = (c: Coupon): Coupon => ({
     ...c,
     value: c.type === 'FLAT' ? c.value / 100 : c.value,
@@ -657,7 +646,7 @@ function Discounts() {
           </button>
         }
       />
-      {!rows ? (
+      {listError || (!rows ? (
         <Spinner />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -676,7 +665,7 @@ function Discounts() {
             </button>
           ))}
         </div>
-      )}
+      ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit code' : 'New code'}>
         {edit && (
           <form
@@ -820,12 +809,7 @@ function Reviews() {
       }[]
     | null
   >(null);
-  const load = () =>
-    get<{ items: NonNullable<typeof rows> }>(`/admin/reviews?status=${status}`).then((r) => setRows(r.items));
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  const [load, listError] = useRemoteList(`/admin/reviews?status=${status}`, setRows);
   return (
     <div>
       <PageHead title="Reviews" sub="Only customers whose order was delivered can review." />
@@ -836,7 +820,7 @@ function Reviews() {
           </button>
         ))}
       </div>
-      {!rows ? (
+      {listError || (!rows ? (
         <Spinner />
       ) : rows.length === 0 ? (
         <p className="text-muted">Nothing here.</p>
@@ -879,7 +863,7 @@ function Reviews() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
     </div>
   );
 }
@@ -916,11 +900,8 @@ function Collections() {
   const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
   const toast = useUI((s) => s.toast);
   const reloadBoot = useBoot((b) => b.load);
-  const load = () => get<{ items: Coll[] }>('/admin/collections').then((r) => setRows(r.items));
-  useEffect(() => {
-    void load();
-    get<{ items: { id: string; name: string }[] }>('/admin/products').then((r) => setProducts(r.items));
-  }, []);
+  const [load, listError] = useRemoteList('/admin/collections', setRows);
+  const [, productError] = useRemoteList('/admin/products', setProducts);
   const save = async () => {
     if (!edit) return;
     const body = {
@@ -983,7 +964,8 @@ function Collections() {
           </button>
         }
       />
-      {!rows ? (
+      {productError}
+      {listError || (!rows ? (
         <Spinner />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1021,7 +1003,7 @@ function Collections() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
       <Sheet
         open={!!edit}
         onClose={() => setEdit(null)}
@@ -1255,10 +1237,7 @@ function Categories() {
     { id: string; name: string; slug: string; kind: string; sortOrder: number; showInNav: boolean }[] | null
   >(null);
   const [name, setName] = useState('');
-  const load = () => get<{ items: NonNullable<typeof rows> }>('/admin/categories').then((r) => setRows(r.items));
-  useEffect(() => {
-    void load();
-  }, []);
+  const [load, listError] = useRemoteList('/admin/categories', setRows);
   return (
     <div>
       <PageHead title="Categories" sub="Fabric families used for filters and breadcrumbs." />
@@ -1280,7 +1259,7 @@ function Categories() {
         />
         <button className="btn-primary min-h-[48px] px-5">Add</button>
       </form>
-      {!rows ? (
+      {listError || (!rows ? (
         <Spinner />
       ) : (
         <ul className="card divide-y divide-line">
@@ -1316,7 +1295,7 @@ function Categories() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
     </div>
   );
 }
@@ -1414,15 +1393,14 @@ function Announcement() {
 
 function SettingsPage() {
   const [collections, setCollections] = useState<{ id: string; title: string; isRuleBased: boolean }[]>([]);
-  useEffect(() => {
-    get<{ items: typeof collections }>('/admin/collections').then((r) => setCollections(r.items));
-  }, []);
+  const [, collectionError] = useRemoteList('/admin/collections?summary=1', setCollections);
   const [dates] = useState(() => [new Date().toISOString(), new Date(Date.now() + 86400000).toISOString()]);
   const [s, setS, failed] = useSettings();
   const toast = useUI((t) => t.toast);
   const reloadBoot = useBoot((b) => b.load);
   if (failed) return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;
   if (!s) return <Spinner />;
+  if (collectionError) return collectionError;
   const st = s.store;
   const layout = (st.layout as unknown as string[]) || [];
   const moveSection = (i: number, j: number) => {
@@ -1854,10 +1832,7 @@ function Pages() {
     isNew?: boolean;
   } | null>(null);
   const toast = useUI((s) => s.toast);
-  const load = () => get<{ items: NonNullable<typeof rows> }>('/admin/pages').then((r) => setRows(r.items));
-  useEffect(() => {
-    void load();
-  }, []);
+  const [load, listError] = useRemoteList('/admin/pages', setRows);
   return (
     <div>
       <PageHead
@@ -1872,7 +1847,7 @@ function Pages() {
           </button>
         }
       />
-      {!rows ? (
+      {listError || (!rows ? (
         <Spinner />
       ) : (
         <ul className="card divide-y divide-line">
@@ -1887,7 +1862,7 @@ function Pages() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
       <Sheet
         open={!!edit}
         onClose={() => setEdit(null)}

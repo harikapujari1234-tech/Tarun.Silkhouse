@@ -1,5 +1,5 @@
 import { Gift, LocateFixed, Lock, Minus, Plus, Tag, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FreeShipBar, useQuote } from '@/components/Overlays';
 import { Empty, Framed, Spinner } from '@/components/ui';
@@ -21,8 +21,14 @@ function loadRazorpay(): Promise<void> {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error('Could not load the payment window. Check your connection.'));
+    const fail = () => {
+      clearTimeout(timer);
+      s.remove();
+      reject(new Error('Could not load the payment window. Check your connection.'));
+    };
+    const timer = setTimeout(fail, 20000);
+    s.onload = () => { clearTimeout(timer); if (window.Razorpay) resolve(); else fail(); };
+    s.onerror = fail;
     document.body.appendChild(s);
   });
 }
@@ -82,7 +88,8 @@ export default function Checkout() {
 
   const pinOk = /^[1-9]\d{5}$/.test(addr.pincode);
   const extra = useMemo(() => ({ couponCode: applied, pincode: pinOk ? addr.pincode : undefined, paymentMethod: method, giftWrap: gift }), [applied, pinOk, addr.pincode, method, gift]);
-  const { quote, loading } = useQuote(extra);
+  const addressEdited = useRef(false);
+  const { quote, loading, quoteError, retryQuote } = useQuote(extra);
   const onlineAvailable = !!boot?.razorpayKeyId;
 
   useEffect(() => {
@@ -93,18 +100,22 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    let active = true;
+    setSaved([]);
     if (!user) return;
     if (user.email && !email) setEmail(user.email);
     get<{ items: Address[] }>('/account/addresses')
       .then((r) => {
+        if (!active) return;
         setSaved(r.items);
         const def = r.items.find((a) => a.isDefault) ?? r.items[0];
-        if (def) {
+        if (def && !addressEdited.current) {
           setSavedId(def.id ?? null);
           setAddr({ ...blank, ...def, line2: def.line2 ?? '', landmark: def.landmark ?? '' });
         }
       })
       .catch(() => {});
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -112,12 +123,13 @@ export default function Checkout() {
   useEffect(() => {
     if (!pinOk) return;
     get<{ city?: string; state?: string }>(`/pincode/${addr.pincode}`)
-      .then((r) => setAddr((a) => ({ ...a, city: a.city || r.city || '', state: a.state || r.state || '' })))
+      .then((r) => setAddr((a) => a.pincode !== addr.pincode ? a : ({ ...a, city: a.city || r.city || '', state: a.state || r.state || '' })))
       .catch(() => {});
   }, [addr.pincode, pinOk]);
 
   const useLocation = () => {
     if (!('geolocation' in navigator)) return toast('Location is not available on this device', 'error');
+    addressEdited.current = true;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -247,7 +259,10 @@ export default function Checkout() {
       aria-invalid={!!fieldErr[k]}
       value={(addr[k] as string | undefined) ?? ''}
       onChange={(e) => {
-        setAddr({ ...addr, [k]: e.target.value });
+        addressEdited.current = true;
+        const value = e.target.value;
+        setAddr({ ...addr, ...(k === 'pincode' && pinOk && value !== addr.pincode ?
+          { city: '', state: '', lat: undefined, lng: undefined } : {}), [k]: value });
         setSavedId(null);
       }}
       {...props}
@@ -316,7 +331,7 @@ export default function Checkout() {
               <Field error={fieldErr.city} label="City">{inp('city', { autoComplete: 'address-level2' })}</Field>
               <div className="sm:col-span-2">
                 <Field error={fieldErr.state} label="State">
-                  <select className={`field ${fieldErr.state ? 'border-danger' : ''}`} aria-invalid={!!fieldErr.state} value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })} autoComplete="address-level1">
+                  <select className={`field ${fieldErr.state ? 'border-danger' : ''}`} aria-invalid={!!fieldErr.state} value={addr.state} onChange={(e) => { addressEdited.current = true; setSavedId(null); setAddr({ ...addr, state: e.target.value }); }} autoComplete="address-level1">
                     <option value="">Choose state</option>
                     {STATES.map((s) => (
                       <option key={s}>{s}</option>
@@ -493,6 +508,7 @@ export default function Checkout() {
               </>}
             </dl>
             <p className="mt-3 text-sm">Exchanges only for verified damage. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
+            {quoteError && <p role="alert" className="mt-4 text-danger">{quoteError} <button type="button" className="underline" onClick={retryQuote}>Retry price check</button></p>}
             {error && <p className="mt-4 rounded-xl bg-danger/10 p-3 text-[14px] text-danger" role="alert">{error}</p>}
             <button className="btn-primary mt-5 w-full" onClick={place} disabled={placing || loading || !onlineAvailable || !quote || (method==='COD' && (!quote.cod.available || !quote.dueLater)) || quote.problems.length > 0}>
               {placing ? <Spinner /> : <Lock size={16} />}

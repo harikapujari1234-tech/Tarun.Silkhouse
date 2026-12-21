@@ -49,6 +49,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (url.pathname === '/icons/icon-192.png') {
+    event.respondWith(caches.open(SHELL).then(c => c.match(url.pathname))
+      .catch(() => null).then(icon => icon || fetch(req)));
+    return;
+  }
+
   if (url.pathname.startsWith('/assets/')) {
     // A quota or storage failure must never break a network request.
     const cache = caches.open(ASSETS).catch(() => null);

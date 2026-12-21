@@ -1,10 +1,11 @@
+import { useRemoteList } from '@/lib/useRemoteList';
 import { LogOut, Eye, EyeOff, Star, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { Wordmark } from '@/components/Ornaments';
 import { ProductCard } from '@/components/ProductCard';
 import { Empty, Sheet, Spinner } from '@/components/ui';
-import { del, get, patch, post } from '@/lib/api';
+import { del, patch, post } from '@/lib/api';
 import { prepareSignIn, devSignIn, resetPassword, signInEmail, signInGoogle, signOut } from '@/lib/auth';
 
 import { dateIN, inr, statusLabel } from '@/lib/format';
@@ -169,9 +170,8 @@ function OrdersTab() {
   const [orders, setOrders] = useState<PublicOrder[] | null>(null);
   const [open, setOpen] = useState<PublicOrder | null>(null);
   const [review, setReview] = useState<{ name: string; productId: string } | null>(null);
-  useEffect(() => {
-    get<{ items: PublicOrder[] }>('/account/orders').then((r) => setOrders(r.items)).catch(() => setOrders([]));
-  }, []);
+  const [, failure] = useRemoteList('/account/orders', setOrders);
+  if (failure) return failure;
   if (!orders) return <Spinner />;
   if (!orders.length) return <Empty title="No orders yet" body="When you order, you can follow every step here." action={<Link to="/shop" className="btn-primary">Start shopping</Link>} />;
   return (
@@ -266,10 +266,9 @@ function ReviewSheet({ target, onClose }: { target: { name: string; productId: s
 
 function AddressesTab() {
   const [items, setItems] = useState<Address[] | null>(null);
-  const load = () => get<{ items: Address[] }>('/account/addresses').then((r) => setItems(r.items));
-  useEffect(() => {
-    void load();
-  }, []);
+  const toast = useUI(s => s.toast);
+  const [load, failure] = useRemoteList('/account/addresses', setItems);
+  if (failure) return failure;
   if (!items) return <Spinner />;
   if (!items.length) return <p className="text-muted">Addresses you use at checkout are saved here.</p>;
   return (
@@ -290,8 +289,10 @@ function AddressesTab() {
           <button
             className="mt-3 inline-flex items-center gap-1 text-[14px] text-muted hover:text-danger"
             onClick={async () => {
-              await del(`/account/addresses/${a.id}`);
-              void load();
+              try {
+                await del(`/account/addresses/${a.id}`);
+                load();
+              } catch { toast('Could not remove address. Please retry.', 'error'); }
             }}
           >
             <Trash2 size={14} /> Remove
@@ -385,7 +386,7 @@ export function Account() {
           Profile
         </NavLink>
       </nav>
-      <Routes>
+      <Routes key={user.id}>
         <Route index element={<OrdersTab />} />
         <Route path="addresses" element={<AddressesTab />} />
         <Route path="profile" element={<ProfileTab />} />
@@ -399,14 +400,11 @@ export function Wishlist() {
   const ids = useWish((s) => s.ids);
   const [items, setItems] = useState<Card[] | null>(null);
   const key = ids.join(',');
-  useEffect(() => {
-    if (!key) return setItems([]);
-    get<{ items: Card[] }>(`/products/by-ids?ids=${key}`).then((r) => setItems(r.items)).catch(() => setItems([]));
-  }, [key]);
+  const [, failure] = useRemoteList(key ? `/products/by-ids?ids=${key}` : null, setItems);
   return (
     <div className="page-x py-10 md:py-16">
       <h1 className="mb-8 font-serif text-d-3">Wishlist</h1>
-      {items === null ? (
+      {failure ? failure : items === null ? (
         <Spinner />
       ) : items.length === 0 ? (
         <Empty title="Nothing saved yet" body="Tap the heart on any saree to keep it here." action={<Link to="/shop" className="btn-primary">Browse sarees</Link>} />

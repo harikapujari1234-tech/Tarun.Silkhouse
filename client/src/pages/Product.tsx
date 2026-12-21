@@ -122,18 +122,26 @@ function PincodeCheck() {
 function NotifyMe({ productId, colourId }: { productId: string; colourId: string }) {
   const [email, setEmail] = useState('');
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const notify = useUI(s => s.toast);
   if (done) return <p className="text-[15px] text-sage">We will email you the moment it is back.</p>;
   return (
     <form
       className="flex gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
-        await post('/stock-alerts', { productId, colourId, email }).catch(() => {});
-        setDone(true);
+        if (sending) return;
+        setSending(true);
+        try {
+          await post('/stock-alerts', { productId, colourId, email });
+          setDone(true);
+        } catch {
+          notify('Could not save your stock alert. Please try again.', 'error');
+        } finally { setSending(false); }
       }}
     >
       <input type="email" required className="field" placeholder="Email me when it is back" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <button className="btn-primary">Notify me</button>
+      <button className="btn-primary" disabled={sending}>{sending ? 'Saving…' : 'Notify me'}</button>
     </form>
   );
 }
@@ -404,14 +412,14 @@ function ProductDetail({slug}:{slug:string}) {
               ) : (
                 <div className="w-full">
                   <p className="mb-2 font-medium">{colour.name} is sold out</p>
-                  <NotifyMe productId={p.id} colourId={colour.id} />
+                  <NotifyMe key={p.id + colour.id} productId={p.id} colourId={colour.id} />
                 </div>
               )}
             </div>
             {!colour.inStock && (
               <div className="mt-6 md:hidden">
                 <p className="mb-2 font-medium">{colour.name} is sold out</p>
-                <NotifyMe productId={p.id} colourId={colour.id} />
+                <NotifyMe key={p.id + colour.id} productId={p.id} colourId={colour.id} />
               </div>
             )}
 

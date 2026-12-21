@@ -25,7 +25,7 @@ export function registerUpdates() {
     requested = true;
     waiting.postMessage('skip-waiting');
   });
-  void sw.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+  const connect = () => void sw.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
     function inspect() {
       if (reg.waiting && sw.controller) publish(reg.waiting);
       const next = reg.installing;
@@ -47,6 +47,7 @@ export function registerUpdates() {
     document.addEventListener('visibilitychange', check);
     window.setInterval(check, 3600000);
   }).catch(() => {
-    window.addEventListener('online', () => { void sw.register('/sw.js').catch(() => {}); }, { once: true });
+    window.addEventListener('online', connect, { once: true });
   });
+  connect();
 }

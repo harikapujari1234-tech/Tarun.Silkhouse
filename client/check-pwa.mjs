@@ -18,7 +18,7 @@ runInNewContext(String(read('public/sw.js')), {
   self: { location: { origin }, addEventListener(name, fn) { handlers[name] = fn; } },
   caches: { async open() {
     if (!offline) throw Error('quota');
-    return { match: async path => path === '/offline.html' ? new Response('retry') : null };
+    return { match: async path => path === '/offline.html' ? new Response('retry') : path === '/icons/icon-192.png' ? new Response('icon') : null };
   } },
   fetch: async () => {
     if (offline) throw Error('offline');
@@ -36,6 +36,7 @@ function request(path, fields = {}) {
 for (const path of ['/admin/products', '/account', '/checkout', '/shop']) {
   assert.equal(await (await request(path)).text(), 'retry');
 }
+assert.equal(await (await request('/icons/icon-192.png', {mode:'cors'})).text(), 'icon');
 assert.equal(request('/api/orders'), undefined);
 assert.equal(request('/shop', { method: 'POST' }), undefined);
 assert.equal(request('/assets/video', { headers: new Headers({ range: 'bytes=0-' }) }), undefined);
@@ -67,3 +68,21 @@ sw.dispatchEvent(new Event('controllerchange'));
 sw.dispatchEvent(new Event('controllerchange'));
 assert.equal(reloads, 1);
 console.log('Passed icons, offline fallback, request exclusions, storage failure and update lifecycle');
+
+// A failed first registration must retain the same listeners on reconnect.
+let attempts = 0;
+sw.register = async () => {
+  if (++attempts === 1) throw Error('offline');
+  return reg;
+};
+const recovered = {};
+runInNewContext(transformSync(String(read('src/lib/updates.ts')), { loader: 'ts', format: 'cjs' }).code, {
+  module: recovered, window: win, document: new EventTarget(), navigator: { serviceWorker: sw },
+});
+recovered.exports.registerUpdates();
+await new Promise(resolve => setImmediate(resolve));
+win.dispatchEvent(new Event('online'));
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(attempts, 2);
+assert.equal(recovered.exports.getUpdate(), reg.waiting);
+console.log('Passed offline registration recovery');
