@@ -4,7 +4,7 @@ import { Prisma, prisma } from '../../db.ts';
 import { bump } from '../../lib/cache.ts';
 import { ah, notFound, parse } from '../../lib/errors.ts';
 import { cleanHtml } from '../../lib/sanitize.ts';
-import { getSettings, saveSetting } from '../../lib/settings.ts';
+import { getSettings, saveSetting, saveAllSettings, settingsInput } from '../../lib/settings.ts';
 import { slugify } from './catalog.ts';
 
 export const adminStore = Router();
@@ -74,6 +74,12 @@ adminStore.patch(
 
 // ---- Settings
 adminStore.get('/settings', ah(async (_req, res) => res.json(await getSettings())));
+adminStore.put('/settings', ah(async (req, res) => {
+  const values = parse(settingsInput, req.body);
+  await saveAllSettings(values);
+  bump();
+  res.json({ ok: true });
+}));
 adminStore.put(
   '/settings/:key',
   ah(async (req, res) => {

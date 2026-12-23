@@ -412,20 +412,37 @@ export default function HomeEditor() {
   const [prods, setProds] = useState<Prod[]>([]);
   const toast = useUI((s) => s.toast);
   const reloadBoot = useBoot((b) => b.load);
-  const load = () => get<{ items: Section[] }>('/admin/home').then((r) => {
-    setBand(r.items.find(row=>row.type==='benefits'));
-    setRows(r.items.filter(s=>slots.includes(s.type)).sort((a,b)=>slots.indexOf(a.type)-slots.indexOf(b.type)));
-  });
+  const [attempt, retry] = useState(0);
+  const [failure, fail] = useState('');
   useEffect(() => {
-    void load();
-    get<{ items: Coll[] }>('/admin/collections').then((r) => setColls(r.items));
-    get<{ items: Prod[] }>('/admin/products').then((r) => setProds(r.items));
-  }, []);
-
+    let active = true;
+    fail('');
+    Promise.all([
+      get<{ items: Section[] }>('/admin/home'),
+      get<{ items: Coll[] }>('/admin/collections'),
+      get<{ items: Prod[] }>('/admin/products'),
+    ]).then(([sections, collections, products]) => {
+      if (!active) return;
+      setBand(sections.items.find(row => row.type === 'benefits'));
+      setRows(sections.items.filter(s => slots.includes(s.type)).sort((a,b) => slots.indexOf(a.type)-slots.indexOf(b.type)));
+      setColls(collections.items);
+      setProds(products.items);
+    }).catch(err => { if (active) fail(err.message || 'Could not load homepage'); });
+    return () => { active = false; };
+  }, [attempt]);
   const refresh = () => {
-    void load();
+    retry(n => n + 1);
     void reloadBoot();
   };
+  async function change(action: () => Promise<void>) {
+    if (saving) return;
+    setSaving(true);
+    try { await action(); }
+    catch (err) { toast((err as Error).message, 'error'); }
+    finally { setSaving(false); }
+  }
+  if (failure) return <p role="alert">{failure} <button className="underline" onClick={() => retry(n => n + 1)}>Retry</button></p>;
+  if (!rows) return <Spinner />;
   return (
     <div>
       <PageHead
@@ -470,10 +487,10 @@ export default function HomeEditor() {
                 className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-blush"
                 aria-label={s.isVisible ? 'Hide block' : 'Show block'}
                 title={s.isVisible ? 'Visible — click to hide' : 'Hidden — click to show'}
-                onClick={async () => {
+                disabled={saving} onClick={() => change(async () => {
                   await put(`/admin/home/${s.id}`, { ...s, isVisible: !s.isVisible });
                   refresh();
-                }}
+                })}
               >
                 {s.isVisible ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
@@ -520,13 +537,13 @@ export default function HomeEditor() {
             </button>
             <button
               className="btn-ghost px-4 text-danger"
-              onClick={async () => {
+              onClick={() => change(async () => {
                 if (!edit || !confirm('Delete this block from the homepage?')) return;
                 await del(`/admin/home/${edit.id}`);
                 toast('Block deleted');
                 setEdit(null);
                 refresh();
-              }}
+              })}
               hidden={edit?.type==="benefits"} disabled={saving || edit?.type==="benefits"} aria-label="Delete block"
             >
               <Trash2 size={16} />
@@ -548,12 +565,12 @@ export default function HomeEditor() {
             <li key={type}>
               <button
                 className="card w-full p-4 text-left hover:border-ink"
-                onClick={async () => {
+                disabled={saving} onClick={() => change(async () => {
                   const r = await post<{ section: Section }>('/admin/home', { type, title: b.title ?? null, data: b.data, isVisible: true });
                   setAdding(false);
                   refresh();
                   setEdit(r.section);
-                }}
+                })}
               >
                 <p className="font-medium">{b.label}</p>
                 <p className="text-[13px] text-muted">{b.help}</p>

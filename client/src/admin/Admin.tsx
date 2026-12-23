@@ -169,6 +169,12 @@ export default function Admin() {
   const { user, ready } = useAuth();
   const [menu, setMenu] = useState(false);
   const location = useLocation();
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [menu]);
   const [access, assign] = useState<{user: typeof user; role: string}>();
   const role = access?.user === user ? access?.role : '';
   useEffect(() => {
@@ -209,8 +215,8 @@ export default function Admin() {
     );
   return (
     <div className="min-h-screen md:flex">
-      <aside
-        className={`fixed left-0 top-0 z-50 h-full w-64 overflow-y-auto shrink-0 border-r border-line bg-paper transition-transform md:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}
+      <aside id="admin-menu"
+        className={`fixed left-0 top-0 z-50 h-full w-64 overflow-y-auto shrink-0 border-r border-line bg-paper transition-transform md:translate-x-0 ${menu ? 'translate-x-0' : 'invisible -translate-x-full md:visible'}`}
       >
         <div className="flex h-16 items-center px-5">
           <Link to="/admin">
@@ -254,7 +260,7 @@ export default function Admin() {
       )}
       <div className="min-w-0 flex-1 md:ml-64">
         <div className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-ivory/90 px-4 backdrop-blur md:hidden">
-          <button onClick={() => setMenu(true)} className="chip">
+          <button aria-controls="admin-menu" aria-expanded={menu} onClick={() => setMenu(true)} className="chip">
             Menu
           </button>
         </div>
@@ -262,12 +268,13 @@ export default function Admin() {
           <Suspense fallback={<Spinner />}>
             <Routes>
               <Route index element={<Dashboard />} />
-              <Route path="reports" element={<Reports />} />
+              <Route path="reports" element={<Reports owner={role === 'owner'} />} />
               <Route path="products" element={<Products />} />
               <Route path="products/new" element={<ProductEdit key={location.pathname} />} />
               <Route path="products/:id" element={<ProductEdit key={location.pathname} />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="*" element={<Ops />} />
+              {role !== 'owner' && <Route path="team" element={<Navigate to="/admin" replace />} />}
             </Routes>
           </Suspense>
         </div>

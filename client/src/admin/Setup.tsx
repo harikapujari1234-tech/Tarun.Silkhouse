@@ -1,3 +1,4 @@
+import { useRemoteList } from '@/lib/useRemoteList';
 import { Check, Copy, Download, ExternalLink, Film, Image as ImageIcon, Mail, Trash2, UserPlus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -105,12 +106,18 @@ const STEPS: { key: string; title: string; body: string; to: string; cta: string
 export function SetupChecklist() {
   const [s, setS] = useState<Status | null>(null);
   const [open, setOpen] = useState(true);
+  const [attempt, retry] = useState(0);
+  const [failed, fail] = useState(false);
   useEffect(() => {
+    let active = true;
+    fail(false);
     get<Status>('/admin/setup-status')
-      .then(setS)
-      .catch(() => {});
-  }, []);
-  if (!s) return null;
+      .then(data => { if (active) setS(data); })
+      .catch(() => { if (active) fail(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  if (failed) return <p role="alert">Setup checklist unavailable. <button className="underline" onClick={() => retry(n => n + 1)}>Retry</button></p>;
+  if (!s) return <p role="status">Checking store setup…</p>;
   const done = STEPS.filter((x) => s.checklist[x.key]).length;
   const i = s.integrations;
   const svc = (ok: boolean, name: string, detail: string, fix?: string) => (
@@ -232,14 +239,12 @@ export function MediaLibrary() {
   const [items, setItems] = useState<Media[] | null>(null);
   const [filter, setFilter] = useState<'all' | 'image' | 'video'>('all');
   const toast = useUI((s) => s.toast);
-  const load = () => get<{ items: Media[] }>('/admin/media').then((r) => setItems(r.items));
-  useEffect(() => {
-    void load();
-  }, []);
+  const [load, mediaStatus] = useRemoteList('/admin/media', setItems);
   const copy = async (url: string) => {
-    const full = `${location.origin}${url}`;
-    await navigator.clipboard.writeText(full).catch(() => {});
-    toast('Link copied');
+    try {
+      await navigator.clipboard.writeText(new URL(url, location.origin).href);
+      toast('Link copied');
+    } catch { toast('Could not copy. Open the file and copy its address.', 'error'); }
   };
   const shown = (items ?? []).filter((m) => filter === 'all' || m.mime.startsWith(filter));
   return (
@@ -262,7 +267,7 @@ export function MediaLibrary() {
           </button>
         ))}
       </div>
-      {!items ? (
+      {mediaStatus ? mediaStatus : !items ? (
         <Spinner />
       ) : shown.length === 0 ? (
         <p className="text-muted">Nothing uploaded yet.</p>
@@ -325,59 +330,73 @@ export function MediaLibrary() {
 /* ================================================================ team */
 export function TeamPage() {
   const [roles, setRoles] = useState<Record<string, string>>({});
-  useEffect(() => {
-    get<Record<string, string>>('/admin/access')
-      .then(setRoles)
-      .catch(() => setEmails([]));
-  }, []);
+  const [attempt, retry] = useState(0);
+  const [failed, fail] = useState(false);
+  const [busy, lock] = useState(false);
   const [locked, setLocked] = useState<string[]>([]);
   const [emails, setEmails] = useState<string[] | null>(null);
   const [add, setAdd] = useState('');
   const toast = useUI((s) => s.toast);
   useEffect(() => {
-    get<{ locked: string[]; emails: string[] }>('/admin/team').then((r) => {
-      setLocked(r.locked);
-      setEmails(r.emails);
-    });
-  }, []);
-  const save = async (next: string[]) => {
+    let active = true;
+    fail(false);
+    Promise.all([
+      get<{ locked: string[]; emails: string[] }>('/admin/team'),
+      get<Record<string, string>>('/admin/access'),
+    ]).then(([team, access]) => {
+      if (!active) return;
+      setLocked(team.locked);
+      setEmails(team.emails);
+      setRoles(access);
+    }).catch(() => { if (active) fail(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  const save = async (next: string[], added?: string) => {
+    if (busy) return;
+    lock(true);
     try {
+      if (added) await put('/admin/access', { email: added, role: 'catalogue' });
       const r = await put<{ locked: string[]; emails: string[] }>('/admin/team', { emails: next });
       setEmails(r.emails);
+      if (added) {
+        setRoles(prev => ({ ...prev, [added]: 'catalogue' }));
+        setAdd('');
+      }
       toast('Team updated');
     } catch (e) {
       toast((e as Error).message, 'error');
-    }
+    } finally { lock(false); }
   };
+  if (failed) return <p role="alert">Could not verify team members and roles. <button className="underline" onClick={() => retry(n => n + 1)}>Retry</button></p>;
   if (!emails) return <Spinner />;
   return (
     <div className="max-w-2xl">
       <PageHead
         title="Team"
-        sub="People who can open this admin panel. They sign in on the store with this email (Google, email or phone)."
+        sub="People who can open this admin panel. They sign in on the store with this email (Google or email and password)."
       />
       <Box>
         <ul className="divide-y divide-line">
           {locked.map((e) => (
-            <li key={e} className="flex items-center justify-between py-3 text-[14px]">
+            <li key={e} className="flex flex-wrap items-center justify-between gap-2 break-all py-3 text-[14px]">
               <span>{e}</span>
               <span className="rounded-full bg-gold/20 px-3 py-1 text-[12px]">Owner (server setting)</span>
             </li>
           ))}
           {emails.map((e) => (
-            <li key={e} className="flex items-center justify-between py-3 text-[14px]">
+            <li key={e} className="flex flex-wrap items-center justify-between gap-2 break-all py-3 text-[14px]">
               <span>{e}</span>
               <select
                 className="chip"
+                disabled={busy} aria-label={`Role for ${e}`}
                 value={roles[e] ?? 'manager'}
                 onChange={async (ev) => {
                   const role = ev.target.value;
+                  lock(true);
                   try {
                     await put('/admin/access', { email: e, role });
                     setRoles({ ...roles, [e]: role });
-                  } catch {
-                    toast('Owner access required', 'error');
-                  }
+                  } catch (err) { toast((err as Error).message, 'error'); } finally { lock(false); }
                 }}
               >
                 {['manager', 'catalogue', 'orders', 'payments'].map((v) => (
@@ -386,7 +405,7 @@ export function TeamPage() {
               </select>
               <button
                 className="flex items-center gap-1 text-[13px] text-muted hover:text-danger"
-                onClick={() => confirm(`Remove ${e} from the admin team?`) && save(emails.filter((x) => x !== e))}
+                disabled={busy} onClick={() => confirm(`Remove ${e} from the admin team?`) && save(emails.filter((x) => x !== e))}
               >
                 <Trash2 size={14} /> Remove
               </button>
@@ -401,23 +420,17 @@ export function TeamPage() {
             const v = add.trim().toLowerCase();
             if (!/^\S+@\S+\.\S+$/.test(v)) return toast('Enter a valid email', 'error');
             if (emails.includes(v) || locked.includes(v)) return;
-            void put('/admin/access', { email: v, role: 'catalogue' })
-              .then(() => {
-                setRoles({ ...roles, [v]: 'catalogue' });
-                void save([...emails, v]);
-              })
-              .catch(() => toast('Owner access required', 'error'));
-            setAdd('');
+            void save([...emails, v], v);
           }}
         >
           <input
             className="field"
             type="email"
-            placeholder="staff@example.com"
+            disabled={busy} placeholder="staff@example.com"
             value={add}
             onChange={(e) => setAdd(e.target.value)}
           />
-          <button className="btn-primary min-h-[48px] px-5">
+          <button disabled={busy} className="btn-primary min-h-[48px] px-5">
             <UserPlus size={16} /> Add
           </button>
         </form>
@@ -449,10 +462,8 @@ export function AudiencePage() {
     | null
   >(null);
   const toast = useUI((s) => s.toast);
-  useEffect(() => {
-    get<{ items: NonNullable<typeof subs> }>('/admin/subscribers').then((r) => setSubs(r.items));
-    get<{ items: NonNullable<typeof alerts> }>('/admin/stock-alerts').then((r) => setAlerts(r.items));
-  }, []);
+  const [, subscriptionStatus] = useRemoteList('/admin/subscribers', setSubs);
+  const [, alertStatus] = useRemoteList('/admin/stock-alerts', setAlerts);
   return (
     <div>
       <PageHead
@@ -481,14 +492,14 @@ export function AudiencePage() {
         </button>
       </div>
       {tab === 'subs' &&
-        (!subs ? (
+        (subscriptionStatus ? subscriptionStatus : !subs ? (
           <Spinner />
         ) : subs.length === 0 ? (
           <p className="text-muted">No subscribers yet — the sign-up box is the last block on the homepage.</p>
         ) : (
           <ul className="card divide-y divide-line">
             {subs.map((s) => (
-              <li key={s.id} className="flex items-center justify-between p-3 text-[14px]">
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 break-all p-3 text-[14px]">
                 <span>{s.email}</span>
                 <span className="flex items-center gap-3 text-muted">
                   {dateIN(s.createdAt)}
@@ -497,8 +508,10 @@ export function AudiencePage() {
                     aria-label={`Remove ${s.email}`}
                     onClick={async () => {
                       if (!confirm(`Remove ${s.email}?`)) return;
-                      await del(`/admin/subscribers/${s.id}`);
-                      setSubs(subs.filter((x) => x.id !== s.id));
+                      try {
+                        await del(`/admin/subscribers/${s.id}`);
+                        setSubs(current => current?.filter(x => x.id !== s.id) ?? null);
+                      } catch (err) { toast((err as Error).message, 'error'); }
                     }}
                   >
                     <Trash2 size={14} />
@@ -509,7 +522,7 @@ export function AudiencePage() {
           </ul>
         ))}
       {tab === 'alerts' &&
-        (!alerts ? (
+        (alertStatus ? alertStatus : !alerts ? (
           <Spinner />
         ) : alerts.length === 0 ? (
           <p className="text-muted">

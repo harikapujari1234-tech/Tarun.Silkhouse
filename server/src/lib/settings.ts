@@ -137,6 +137,18 @@ export async function getSettings(): Promise<Settings> {
   return value;
 }
 
+export const settingsInput = z.object(schemas).strict();
+
+export async function saveAllSettings(values: Settings) {
+  await prisma.$transaction(async tx => {
+    for (const key of Object.keys(schemas) as SettingKey[]) {
+      const value = values[key] as object;
+      await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    }
+  });
+  cache = null;
+}
+
 export async function saveSetting<K extends SettingKey>(key: K, value: unknown): Promise<Settings[K]> {
   const parsed = schemas[key].parse(value) as Settings[K];
   await prisma.setting.upsert({

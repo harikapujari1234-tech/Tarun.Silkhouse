@@ -16,7 +16,7 @@ type Data = {
   collections: [string, number][];
   catalog: { name: string; sold: number; views: number; wishes: number; inCarts: number; stock: number }[];
 };
-export default function Reports() {
+export default function Reports({ owner }: { owner: boolean }) {
   const [month, M] = useState(new Date(Date.now() + 19800000).toISOString().slice(0, 7)),
     [data, D] = useState<Data>(),
     [error, E] = useState(''),
@@ -151,7 +151,7 @@ export default function Reports() {
             </p>
           ))}
       </Box>
-      <button
+      {owner && <button
         className="chip mt-4"
         onClick={() =>
           get<NonNullable<typeof log>>('/admin/activity')
@@ -160,7 +160,7 @@ export default function Reports() {
         }
       >
         Owner activity log
-      </button>
+      </button>}
       {error}
       {log?.map((v, i) => (
         <p key={i}>

@@ -1392,6 +1392,7 @@ function Announcement() {
 }
 
 function SettingsPage() {
+  const [saving, setSaving] = useState(false);
   const [collections, setCollections] = useState<{ id: string; title: string; isRuleBased: boolean }[]>([]);
   const [, collectionError] = useRemoteList('/admin/collections?summary=1', setCollections);
   const [dates] = useState(() => [new Date().toISOString(), new Date(Date.now() + 86400000).toISOString()]);
@@ -1425,15 +1426,15 @@ function SettingsPage() {
   const rs = (p: number) => p / 100;
   const ps = (r: string) => Math.round(Number(r || 0) * 100);
   const saveAll = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
-      await put('/admin/settings/store', s.store);
-      await put('/admin/settings/shipping', s.shipping);
-      await put('/admin/settings/cod', s.cod);
+      await put('/admin/settings', { store: s.store, shipping: s.shipping, cod: s.cod });
       toast('Settings saved');
       void reloadBoot();
     } catch (e) {
       toast((e as Error).message, 'error');
-    }
+    } finally { setSaving(false); }
   };
   const field = (k: string, label: string, hint?: string) => (
     <Field label={label} hint={hint}>
@@ -1445,8 +1446,8 @@ function SettingsPage() {
       <PageHead
         title="Settings"
         actions={
-          <button className="btn-primary min-h-[42px] px-6" onClick={saveAll}>
-            Save all
+          <button className="btn-primary min-h-[42px] px-6" disabled={saving} onClick={saveAll}>
+            {saving ? 'Saving…' : 'Save all'}
           </button>
         }
       />
@@ -1759,20 +1760,12 @@ function SettingsPage() {
           <p className="mt-3 text-[13px] text-muted">
             Analytics load only after the visitor accepts the cookie notice.
           </p>
-          <a
-            className="chip mt-4"
-            href="/api/admin/subscribers.csv"
-            onClick={async (e) => {
-              e.preventDefault();
-              const t = await currentToken();
-              const r = await fetch('/api/admin/subscribers.csv', {
-                headers: t ? { Authorization: `Bearer ${t}` } : {},
-              });
-              window.open(URL.createObjectURL(await r.blob()));
-            }}
-          >
+          <button type="button" className="chip mt-4"
+            onClick={() => downloadAdminFile('/subscribers.csv', 'subscribers.csv')
+              .catch(e => toast((e as Error).message, 'error'))}>
             <FileDown size={15} /> Download newsletter subscribers
-          </a>
+          </button>
+
         </Box>
       </div>
     </div>

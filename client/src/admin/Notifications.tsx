@@ -12,9 +12,11 @@ export default function Notifications() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [path, setPath] = useState('/shop');
+  const [failed, fail] = useState(false);
   async function load() {
+    fail(false);
     try { setData(await get<Audience>('/admin/notifications')); }
-    catch { setStatus('Could not load subscriptions. Refresh to retry.'); }
+    catch { fail(true); }
   }
   useEffect(() => { void load(); }, []);
   async function send(test: boolean) {
@@ -30,7 +32,8 @@ export default function Notifications() {
     finally { setBusy(false); }
   }
   return <div className="max-w-3xl space-y-5">
-    <PageHead title="App notifications" sub={data ? data.devices.length + ' subscribed devices' : 'Loading subscriptions…'}/>
+    <PageHead title="App notifications" sub={failed ? 'Subscriptions unavailable' : data ? data.devices.length + ' subscribed devices' : 'Loading subscriptions…'}/>
+    {failed && <p role="alert">Could not refresh subscriptions. <button className="underline" onClick={load}>Retry</button></p>}
     <p role="status" className="font-medium">{status}</p>
     {data && !data.ready && <Box><b>Finish Firebase setup</b>
       <p>Check Firebase Admin, the web app ID and API key. Add FIREBASE_MESSAGING_SENDER_ID and FIREBASE_VAPID_PUBLIC_KEY in Hostinger, then redeploy.</p></Box>}
@@ -44,7 +47,7 @@ export default function Notifications() {
         <div className="min-w-0 break-words"><small>Tarun Silk House · Preview</small><p className="font-semibold">{title || 'Your title'}</p><p>{body || 'Your message'}</p></div>
       </div>
       <p className="text-sm">For a test, sign in with your admin email in the installed app and enable alerts. Tests go only to devices linked to your email.</p>
-      <fieldset disabled={busy || !data?.ready || !title.trim() || !body.trim()} className="flex flex-wrap gap-3 disabled:opacity-50">
+      <fieldset disabled={busy || failed || !data?.ready || !title.trim() || !body.trim()} className="flex flex-wrap gap-3 disabled:opacity-50">
         <button className="btn-ghost px-5" onClick={()=>send(true)}>Send test</button>
         <button className="btn-primary px-5" disabled={!data?.devices.length} onClick={()=>send(false)}>Send to all subscribers</button>
       </fieldset>
