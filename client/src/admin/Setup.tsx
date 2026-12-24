@@ -89,15 +89,15 @@ const STEPS: { key: string; title: string; body: string; to: string; cta: string
   },
   {
     key: 'policies',
-    title: 'Write your policies',
-    body: 'Privacy, terms, shipping and returns pages.',
+    title: 'Review and save your policies',
+    body: 'Review the published defaults for privacy, terms, refunds, shipping and returns. Save each in Pages.',
     to: '/admin/pages',
     cta: 'Edit pages',
   },
   {
     key: 'payments',
     title: 'Turn on online payments',
-    body: 'Add Razorpay keys for prepaid orders and COD advances.',
+    body: 'Configure live keys and the webhook secret for prepaid orders and COD advances.',
     to: '/admin',
     cta: 'See below',
   },
@@ -187,12 +187,12 @@ export function SetupChecklist() {
             'Add the FIREBASE_ values.',
           )}
           {svc(
-            i.payments.ok,
+            i.payments.ok && i.payments.mode === 'live' && i.payments.webhook,
             'Online payments',
             i.payments.ok
-              ? `Razorpay ${i.payments.mode === 'live' ? 'LIVE' : 'test mode'}${i.payments.webhook ? '' : ' — webhook secret missing'}`
+              ? `Razorpay ${i.payments.mode === 'live' ? 'live keys configured' : i.payments.mode === 'test' ? 'test mode' : 'unknown key format'}${i.payments.webhook ? '' : ' — webhook secret missing'}`
               : 'Off — both payment methods need Razorpay',
-            'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.',
+            'Check RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET on the server.',
           )}
           {svc(
             i.email.ok,
@@ -214,6 +214,16 @@ export function SetupChecklist() {
             'Add IDs in Settings → Analytics.',
           )}
         </ul>
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer font-medium">Razorpay website review</summary>
+          <p className="my-2">Check these public pages before submitting the store. Edit contact details in Settings and policy text in Pages.</p>
+          {['/pages/about','/pages/contact','/shop','/pages/terms','/pages/privacy','/pages/refunds','/pages/returns','/pages/shipping'].map(path =>
+            <a key={path} className="block break-all py-1 underline" href={path} target="_blank" rel="noreferrer">{location.origin}{path}</a>)}
+          <p className="mt-3">Webhook URL</p>
+          <code className="break-all">{location.origin}/api/webhooks/razorpay</code>
+          <p>Events: payment.captured, order.paid, payment.failed</p>
+          <p>Configuration checks cannot confirm account approval or successful payments.</p>
+        </details>
         <a href={s.publicUrl} target="_blank" rel="noreferrer" className="chip mt-3">
           <ExternalLink size={14} /> Open the store
         </a>

@@ -92,7 +92,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api', (req, res, next) => {
-  if (setupState() === 'pending') {
+  if (setupState() === 'pending' && !(req.method === 'GET' && req.path.startsWith('/pages/'))) {
     res.status(503).set('Retry-After', '5').json({ error: { message: 'The store is getting ready — please refresh in a few seconds.', code: 'setting_up' } });
     return;
   }

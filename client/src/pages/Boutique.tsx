@@ -470,7 +470,8 @@ export function BoutiqueFooter() {
   const { items } = useCollectionLinks();
   const s = useStore();
 
-  const whatsapp = s.whatsapp.replace(/\D/g, '');
+  const digits = s.whatsapp.replace(/\D/g, '');
+  const whatsapp = digits.length === 10 ? '91' + digits : digits;
   return (
     <footer className="ts ts-foot">
       <div className="columns">
@@ -487,7 +488,7 @@ export function BoutiqueFooter() {
           <h3>Company</h3>
           <Link to="/">Home</Link>
           <Link to="/pages/about">About Us</Link>
-          <Link to="/shop">Shop Now</Link>
+          <Link to="/shop">Shop &amp; Pricing</Link>
           <Link to="/pages/contact">Contact Us</Link>
           <Link to="/journal">Our Blogs</Link>
         </section>
@@ -505,8 +506,9 @@ export function BoutiqueFooter() {
             ['privacy', 'Privacy Policy'],
             ['terms', 'Terms & Conditions'],
             ['returns', 'Returns & Exchanges'],
-            ['faq', 'Cancellation & FAQ'],
-            ['shipping', 'Shipping Policy'],
+            ['refunds', 'Cancellation & Refunds'],
+            ['faq', 'FAQ'],
+            ['shipping', 'Shipping & Delivery'],
           ].map(([k, t]) => (
             <Link key={k} to={'/pages/' + k}>
               {t}

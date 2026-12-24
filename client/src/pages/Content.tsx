@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Draw, Kolam, Peacock, TempleBorder } from '@/components/Ornaments';
 import { Empty, Reveal, RichText, Spinner } from '@/components/ui';
-import { cached } from '@/lib/api';
+import { ApiError, get } from '@/lib/api';
 import { useSeo } from '@/lib/hooks';
 import { useBoot } from '@/store';
 
@@ -12,15 +12,27 @@ export function ContentPage() {
   const { slug = '' } = useParams();
   const [page, setPage] = useState<Page | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const store = useBoot((b) => b.boot?.store);
   useSeo(page?.seoTitle || page?.title);
   useEffect(() => {
     setPage(null);
     setMissing(false);
-    cached<{ page: Page }>(`/pages/${slug}`, 30_000)
-      .then((r) => setPage(r.page))
-      .catch(() => setMissing(true));
-  }, [slug]);
+    let active = true;
+    setFailed(false);
+    get<{ page: Page }>(`/pages/${encodeURIComponent(slug)}`)
+      .then(r => { if (active) setPage(r.page); })
+      .catch(err => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 404) setMissing(true);
+        else setFailed(true);
+      });
+    return () => { active = false; };
+  }, [slug, attempt]);
+  const digits = store?.whatsapp.replace(/\D/g, '') || '';
+  const whatsapp = digits.length === 10 ? '91' + digits : digits;
+  if (failed) return <Empty title="Could not load this page" body="Check your connection and try again." action={<button className="btn-primary" onClick={() => retry(n => n + 1)}>Retry</button>} />;
   if (missing) return <NotFound />;
   if (!page)
     return (
@@ -37,11 +49,13 @@ export function ContentPage() {
         <RichText html={page.body} className="text-[17px] leading-[1.75]" />
         {slug === 'contact' && store && (
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            <a className="card block p-5" href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer">
+            {store.phone && <a className="card block p-5" href={'tel:' + store.phone.replace(/[^+0-9]/g, '')}><p className="font-serif text-xl">Phone</p>{store.phone}</a>}
+            {store.address && <address className="card p-5 not-italic whitespace-pre-line">{store.storeName}<br/>{store.address}</address>}
+            {whatsapp && <a className="card block p-5" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">
               <p className="font-serif text-xl">WhatsApp</p>
-              <p className="text-muted">+{store.whatsapp}</p>
-            </a>
-            <a className="card block p-5" href={`mailto:${store.email}`}>
+              <p className="text-muted">+{whatsapp}</p>
+            </a>}
+            <a className="card block break-all p-5" href={`mailto:${store.email}`}>
               <p className="font-serif text-xl">Email</p>
               <p className="text-muted">{store.email}</p>
             </a>

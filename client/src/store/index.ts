@@ -11,21 +11,20 @@ export const useBoot = create<BootState>((set) => ({
   error: null,
   load: async () => {
     // While the server finishes first-start setup it answers 503 "setting_up": wait and retry quietly.
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; ; attempt++) {
       try {
         set({ boot: await get<Boot>('/bootstrap'), error: null });
         return;
       } catch (e) {
         const err = e as ApiError;
-        if (attempt < 2 && (err.code === 'setting_up' || err.status === 502 || err.status === 503)) {
-          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        if ((err.code === 'setting_up' && attempt < 5) || (attempt < 2 && (err.status === 502 || err.status === 503))) {
+          await new Promise((r) => setTimeout(r, Math.min(5000, 1500 * (attempt + 1))));
           continue;
         }
         set({ error: err.message });
         return;
       }
     }
-    set({ error: 'The store is taking longer than usual to start. Please try again in a minute.' });
   },
 }));
 

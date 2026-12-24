@@ -508,6 +508,13 @@ export default function Checkout() {
               </>}
             </dl>
             <p className="mt-3 text-sm">Exchanges only for verified damage. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
+            <p className="mt-2 flex flex-wrap gap-3 text-sm underline">
+              <Link to="/pages/terms" target="_blank">Terms</Link>
+              <Link to="/pages/privacy" target="_blank">Privacy</Link>
+              <Link to="/pages/shipping" target="_blank">Shipping</Link>
+              <Link to="/pages/refunds" target="_blank">Cancellation &amp; refunds</Link>
+              <Link to="/pages/contact" target="_blank">Contact us</Link>
+            </p>
             {quoteError && <p role="alert" className="mt-4 text-danger">{quoteError} <button type="button" className="underline" onClick={retryQuote}>Retry price check</button></p>}
             {error && <p className="mt-4 rounded-xl bg-danger/10 p-3 text-[14px] text-danger" role="alert">{error}</p>}
             <button className="btn-primary mt-5 w-full" onClick={place} disabled={placing || loading || !onlineAvailable || !quote || (method==='COD' && (!quote.cod.available || !quote.dueLater)) || quote.problems.length > 0}>

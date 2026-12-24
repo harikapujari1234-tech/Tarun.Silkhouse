@@ -28,8 +28,9 @@ adminSetup.get(
       prisma.page.count({ where: { slug: { in: ['privacy', 'terms', 'returns', 'shipping'] }, updatedAt: { gt: new Date(Date.now() - 1000 * 86400 * 3650) } } }),
       prisma.order.count({ where: { status: { not: 'PENDING_PAYMENT' } } }),
     ]);
-    const policyPages = await prisma.page.findMany({ where: { slug: { in: ['privacy', 'terms'] } }, select: { body: true } });
-    const policiesWritten = policyPages.length === 2 && policyPages.every((p) => !/Replace (this|with)/i.test(p.body));
+    const required = ['privacy', 'terms', 'refunds', 'returns', 'shipping'];
+    const policyPages = await prisma.page.findMany({ where: { slug: { in: required } }, select: { body: true } });
+    const policiesWritten = policyPages.length === required.length && policyPages.every((p) => p.body.trim() && !/Replace (this|with)/i.test(p.body));
 
     let uploadsWritable = true;
     try {
@@ -64,7 +65,7 @@ adminSetup.get(
         homepage: homeSections > 0,
         policies: policiesWritten,
         shipping: true,
-        payments: !!(razorKey && env.RAZORPAY_KEY_SECRET),
+        payments: !!(razorKey.startsWith('rzp_live_') && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET),
         firstOrder: orders > 0,
       },
       counts: { totalProducts, sampleProducts, collections, homeSections, orders, pagesEdited },

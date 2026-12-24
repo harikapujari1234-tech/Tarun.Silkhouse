@@ -1,3 +1,4 @@
+import { defaults } from '../../lib/store-pages.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma, prisma } from '../../db.ts';
@@ -137,7 +138,11 @@ adminStore.post(
 
 // ---- Content pages
 const pageInput = z.object({ title: z.string().trim().min(1).max(120), slug: z.string().max(80).optional(), body: z.string().max(200000), seoTitle: z.string().max(70).optional().nullable() });
-adminStore.get('/pages', ah(async (_req, res) => res.json({ items: await prisma.page.findMany({ orderBy: { title: 'asc' } }) })));
+adminStore.get('/pages', ah(async (_req, res) => {
+  const saved = await prisma.page.findMany();
+  const items = [...saved, ...defaults.filter(p => !saved.some(row => row.slug === p.slug))];
+  res.json({ items: items.sort((a,b) => a.title.localeCompare(b.title)) });
+}));
 adminStore.put(
   '/pages/:slug',
   ah(async (req, res) => {

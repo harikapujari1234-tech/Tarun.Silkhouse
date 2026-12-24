@@ -1,3 +1,4 @@
+import { storePage } from '../lib/store-pages.ts';
 import {firebaseStatus} from '../lib/auth.ts';
 import { inventoryKey } from '../lib/meena.ts';
 import { Router } from 'express';
@@ -245,9 +246,9 @@ catalog.get(
 catalog.get(
   '/pages/:slug',
   ah(async (req, res) => {
-    const p = await prisma.page.findUnique({ where: { slug: req.params.slug } });
+    const p = await storePage(req.params.slug);
     if (!p) throw notFound('Page not found');
-    res.json({ page: { slug: p.slug, title: p.title, body: p.body, seoTitle: p.seoTitle, updatedAt: p.updatedAt } });
+    res.json({ page: { slug: p.slug, title: p.title, body: p.body, seoTitle: p.seoTitle, updatedAt: 'updatedAt' in p ? p.updatedAt : null } });
   }),
 );
 

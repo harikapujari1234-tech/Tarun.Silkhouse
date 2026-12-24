@@ -4,7 +4,8 @@ import { Router, type Request } from 'express';
 import { prisma } from '../db.ts';
 import { env } from '../env.ts';
 import { ah } from '../lib/errors.ts';
-import { stripTags } from '../lib/sanitize.ts';
+import { defaults, storePage } from '../lib/store-pages.ts';
+import { cleanHtml, stripTags } from '../lib/sanitize.ts';
 import { getSettings } from '../lib/settings.ts';
 
 export const seo = Router();
@@ -29,6 +30,7 @@ seo.get(
       { loc: '/journal', pri: '0.5' },
       ...collections.map((c) => ({ loc: `/collections/${c.handle}`, pri: '0.8' })),
       ...products.map((p) => ({ loc: `/products/${p.slug}`, pri: '0.8', mod: p.updatedAt })),
+      ...defaults.filter(p => !pages.some(row => row.slug === p.slug)).map(p => ({ loc: '/pages/' + p.slug, pri: '0.4' })),
       ...pages.map((p) => ({ loc: `/pages/${p.slug}`, pri: '0.4', mod: p.updatedAt })),
     ];
     res.type('application/xml').send(
@@ -39,7 +41,7 @@ seo.get(
   }),
 );
 
-type Meta = { title: string; description: string; image?: string; canonical: string; jsonLd: object[]; type?: string };
+type Meta = { preview?: string; title: string; description: string; image?: string; canonical: string; jsonLd: object[]; type?: string };
 
 const abs = (u?: string | null) => (u ? (u.startsWith('http') ? u : env.PUBLIC_URL + u.split('#')[0]) : undefined);
 
@@ -62,6 +64,13 @@ async function metaFor(req: Request): Promise<Meta> {
     jsonLd: [org],
   };
 
+  if (req.path === '/shop' || req.path === '/shop/') {
+    const items = await prisma.product.findMany({ where: { isActive: true, colours: { some: { stock: { gt: 0 } } } },
+      select: { name: true, slug: true, price: true }, take: 12, orderBy: { id: 'asc' } });
+    const prices = items.map(p => '<li><a href="/products/' + encodeURIComponent(p.slug) + '">' + xml(p.name) +
+      '</a> · ₹' + (p.price / 100).toLocaleString('en-IN') + '</li>').join('');
+    return { ...base, title: 'Sarees and prices | ' + brand, preview: '<h1>Sarees and prices</h1><ul>' + prices + '</ul>' };
+  }
   const pm = req.path.match(/^\/products\/([^/]+)/);
   if (pm) {
     const p = await prisma.product.findUnique({ where: { slug: pm[1] }, include: { images: { orderBy: { sortOrder: 'asc' }, take: 3 }, colours: true } });
@@ -112,8 +121,9 @@ async function metaFor(req: Request): Promise<Meta> {
   }
   const pg = req.path.match(/^\/pages\/([^/]+)/);
   if (pg) {
-    const p = await prisma.page.findUnique({ where: { slug: pg[1] } });
-    if (p) return { ...base, title: `${p.seoTitle || p.title} | ${brand}`, description: stripTags(p.body).slice(0, 160) };
+    const p = await storePage(pg[1]);
+    const contact = pg[1] === 'contact' ? [s.store.storeName, s.store.phone, s.store.email, s.store.address].filter(Boolean).map(v => '<p>' + xml(v) + '</p>').join('') : '';
+    if (p) return { ...base, preview: '<h1>' + xml(p.title) + '</h1>' + cleanHtml(p.body) + contact, title: `${p.seoTitle || p.title} | ${brand}`, description: stripTags(p.body).slice(0, 160) };
   }
   return base;
 }
@@ -157,7 +167,11 @@ export function htmlHandler(publicDir: string) {
     const html = template.replace(/<title>[\s\S]*?<\/title>/, '').replace('<!--app-head-->', () => head)
       .replace('<!--welcome-title-->Tarun Silk House', () => xml(greeting?.welcomeTitle || 'Tarun Silk House'))
       .replace('<!--welcome-message-->', () => xml(greeting?.welcomeText || ''));
+    const links = ['/shop', ...defaults.map(p => '/pages/' + p.slug)].map((url,i) =>
+      '<a href="' + url + '">' + xml(i ? defaults[i-1].title : 'Shop sarees and prices') + '</a>').join(' · ');
+    const preview = meta.preview || req.path === '/' ? '<main style="max-width:720px;margin:3rem auto;padding:1rem;line-height:1.6">' +
+      (meta.preview || '<h1>' + xml(meta.title) + '</h1>') + '<nav>' + links + '</nav></main>' : '';
     res.set('Cache-Control', 'no-cache');
-    res.type('html').send(html);
+    res.type('html').send(html.replace('<div id="root"></div>', () => '<div id="root">' + preview + '</div>'));
   });
 }

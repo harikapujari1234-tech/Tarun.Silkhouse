@@ -508,7 +508,7 @@ function OrderDetail() {
                     return;
                   try {
                     await post(`/admin/orders/${id}/refund`, refund ? { amount: Number(refund) } : {});
-                    toast('Refund started — Razorpay will credit it in 5–7 days');
+                    toast('Refund initiated. Check Razorpay for processing and bank credit status.');
                     setRefund('');
                     await load();
                   } catch (err) {
