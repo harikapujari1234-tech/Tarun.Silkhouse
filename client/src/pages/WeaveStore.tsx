@@ -1,3 +1,4 @@
+import { InstagramShowcase } from '@/components/InstagramShowcase';
 import { ProductCard } from '@/components/ProductCard';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import { designs, photosFor, designSlug, designPath, type Design } from '@/lib/m
 import { useCollectionLinks } from './CollectionGuide';
 import { api, cached, get } from '@/lib/api';
 import type { Card } from '@/lib/types';
-import { useBoot } from '@/store';
 
 export function StoreSearch(){
   const [q,setQ]=useState(''),[active,setActive]=useState(false);
@@ -130,14 +130,14 @@ export function ExploreSarees(){
 }
 
 export function Community(){
-  const store=useBoot(s=>s.boot!.store);
   const [reviews,set]=useState<{body:string;name:string;rating:number;slug:string}[]>([]);
   useEffect(()=>{cached<{items:typeof reviews}>('/reviews').then(r=>set(r.items.slice(0,3))).catch(()=>{})},[]);
-  return <section className="weave-community">
-    {store.instagram && <><h2><a href={'https://instagram.com/'+encodeURIComponent(store.instagram.replace(/^@/,''))}>Follow us on Instagram ↗</a></h2>
-      <div>{[6719,6725,6749,6754,6770,6782].map(n=><Link key={n} to={designPath(designs[Math.floor((n-6717)/3)])}><img loading="lazy" src={'/meena/'+n+'.webp'} alt="Explore this saree"/></Link>)}</div></>}
-    <h2>Real customer stories</h2>
-    {!!reviews.length && <div>{reviews.map((r,i)=><Link key={i} to={'/products/'+r.slug}><b>{'★'.repeat(r.rating)}</b><p>{r.body}</p>{r.name}</Link>)}</div>}
-    <Link to="/reviews">Customer reviews →</Link>
-  </section>
+  return <>
+    <InstagramShowcase />
+    <section className="weave-community">
+      <h2>Real customer stories</h2>
+      {!!reviews.length && <div>{reviews.map((r,i)=><Link key={i} to={'/products/'+r.slug}><b>{'★'.repeat(r.rating)}</b><p>{r.body}</p>{r.name}</Link>)}</div>}
+      <Link to="/reviews">Customer reviews →</Link>
+    </section>
+  </>;
 }

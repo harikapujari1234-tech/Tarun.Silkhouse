@@ -177,6 +177,7 @@ adminStore.get(
 
 import {banners} from '../../lib/banners.ts';
 import {getTrendingConfig, TRENDING_KEY, trendingSchema} from '../../lib/trending.ts';
+import {getInstagramConfig, INSTAGRAM_KEY, instagramSchema} from '../../lib/instagram.ts';
 adminStore.get('/banners',ah(async(_req,res)=>{
  const row=await prisma.homeSection.findUnique({where:{id:'store-banners'}});
  res.json({items:row?.data??[]});
@@ -201,6 +202,21 @@ adminStore.put('/trending', ah(async (req, res) => {
   await prisma.setting.upsert({
     where: { key: TRENDING_KEY },
     create: { key: TRENDING_KEY, value: data },
+    update: { value: data },
+  });
+  bump();
+  res.json(data);
+}));
+
+// ---- Instagram gallery & reels (homepage curved showcase)
+adminStore.get('/instagram', ah(async (_req, res) => {
+  res.json(await getInstagramConfig());
+}));
+adminStore.put('/instagram', ah(async (req, res) => {
+  const data = parse(instagramSchema, req.body);
+  await prisma.setting.upsert({
+    where: { key: INSTAGRAM_KEY },
+    create: { key: INSTAGRAM_KEY, value: data },
     update: { value: data },
   });
   bump();

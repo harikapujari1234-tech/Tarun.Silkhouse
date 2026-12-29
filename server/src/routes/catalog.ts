@@ -293,6 +293,7 @@ catalog.get('/reviews', ah(async (_req, res) => {
 
 import {activeBanners} from '../lib/banners.ts';
 import {getPublicTrending} from '../lib/trending.ts';
+import {adjustInstagramLike, getPublicInstagram} from '../lib/instagram.ts';
 catalog.get('/banners',ah(async(_req,res)=>{
  res.set('Cache-Control','no-store');
  res.json({items:await activeBanners()});
@@ -300,4 +301,14 @@ catalog.get('/banners',ah(async(_req,res)=>{
 catalog.get('/trending',ah(async(_req,res)=>{
  res.set('Cache-Control','no-store');
  res.json(await getPublicTrending());
+}));
+catalog.get('/instagram',ah(async(_req,res)=>{
+ res.set('Cache-Control','no-store');
+ res.json(await getPublicInstagram());
+}));
+catalog.post('/instagram/:id/like',ah(async(req,res)=>{
+ const b=parse(z.object({action:z.enum(['like','unlike']).default('like')}),req.body??{});
+ const result=await adjustInstagramLike(req.params.id,b.action==='like'?1:-1);
+ if(!result) throw notFound('Post not found');
+ res.json(result);
 }));

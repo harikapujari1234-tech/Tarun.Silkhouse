@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Camera,
   FileText,
   Flame,
   Home,
@@ -51,6 +52,7 @@ const NAV: [string, string, typeof Home][] = [
   ['/admin/reviews', 'Reviews', Star],
   ['/admin/homepage', 'Homepage', Home],
   ['/admin/trending', 'Most Trending', Flame],
+  ['/admin/instagram', 'Instagram', Camera],
   ['/admin/banners', 'Banner Management', ImageIcon],
   ['/admin/announcement', 'Announcement', Megaphone],
   ['/admin/notifications', 'App notifications', Megaphone],
@@ -189,7 +191,7 @@ export default function Admin() {
   }, [user]);
   const pages =
     role === 'catalogue'
-      ? ['products', 'collections', 'categories', 'media', 'trending']
+      ? ['products', 'collections', 'categories', 'media', 'trending', 'instagram']
       : ['orders', 'payments'].includes(role || '')
         ? ['orders']
         : null;
