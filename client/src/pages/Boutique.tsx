@@ -47,42 +47,30 @@ function Logo() {
     </Link>
   );
 }
-function Social({ rail = false }: { rail?: boolean }) {
+function Social() {
   const s = useStore();
-  const url = encodeURIComponent(location.origin + '/');
-  const links = rail
-    ? [
-        ['Facebook', 'f', s.facebook || 'https://www.facebook.com/sharer/sharer.php?u=' + url],
-        [
-          'Instagram',
-          '◎',
-          s.instagram ? 'https://instagram.com/' + encodeURIComponent(s.instagram.replace(/^@/, '')) : '',
-        ],
-        ['YouTube', '▶', s.youtube],
-      ]
-    : [
-        ['Facebook', 'f', 'https://www.facebook.com/sharer/sharer.php?u=' + url],
-        ['X', '𝕏', 'https://twitter.com/intent/tweet?url=' + url],
-        ['Pinterest', 'ⓟ', 'https://pinterest.com/pin/create/button/?url=' + url],
-        ['LinkedIn', 'in', 'https://www.linkedin.com/sharing/share-offsite/?url=' + url],
-        ['Telegram', '➤', 'https://t.me/share/url?url=' + url],
-      ];
+  const digits = s.whatsapp.replace(/\D/g, '');
+  const whatsapp = digits.length === 10 ? '91' + digits : digits;
+  const igUrl = s.instagram ? 'https://instagram.com/' + encodeURIComponent(s.instagram.replace(/^@/, '')) : '';
+  const waUrl = whatsapp && whatsapp !== '919999999999' ? 'https://wa.me/' + whatsapp : '';
+  if (!igUrl && !waUrl) return null;
   return (
-    <div className={rail ? 'rail' : 'share'}>
-      {links.map(
-        ([name, icon, href]) =>
-          /^https?:\/\//i.test(href) && (
-            <a
-              key={name}
-              title={(rail ? '' : 'Share on ') + name}
-              aria-label={(rail ? '' : 'Share on ') + name}
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {icon}
-            </a>
-          ),
+    <div className="share">
+      {igUrl && (
+        <a title="Instagram" aria-label="Instagram" href={igUrl} target="_blank" rel="noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </a>
+      )}
+      {waUrl && (
+        <a title="WhatsApp" aria-label="WhatsApp" href={waUrl} target="_blank" rel="noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+        </a>
       )}
     </div>
   );
@@ -488,7 +476,6 @@ export function BoutiqueFooter() {
             rich silk drapes for weddings and festivals.
           </p>
           <Social />
-          <Social rail />
         </section>
         <section>
           <h3>Company</h3>
