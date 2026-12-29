@@ -47,7 +47,8 @@ export function publishLocalChange() {
   } catch {
     /* ignore */
   }
-  emit(v);
+  // Defer so the caller's await/state update completes before live subscribers refresh.
+  window.setTimeout(() => emit(v), 0);
 }
 
 export const getLiveVersion = () => liveVersion;
