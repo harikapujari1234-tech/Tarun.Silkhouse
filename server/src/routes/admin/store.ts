@@ -176,6 +176,7 @@ adminStore.get(
 );
 
 import {banners} from '../../lib/banners.ts';
+import {getTrendingConfig, TRENDING_KEY, trendingSchema} from '../../lib/trending.ts';
 adminStore.get('/banners',ah(async(_req,res)=>{
  const row=await prisma.homeSection.findUnique({where:{id:'store-banners'}});
  res.json({items:row?.data??[]});
@@ -184,4 +185,24 @@ adminStore.put('/banners',ah(async(req,res)=>{
  const data=parse(banners,req.body.items);
  await prisma.homeSection.upsert({where:{id:'store-banners'},create:{id:'store-banners',type:'banner-list',isVisible:false,data},update:{data,isVisible:false}});
  bump();res.json({ok:true});
+}));
+
+// ---- Most Trending sarees (homepage curated section)
+adminStore.get('/trending', ah(async (_req, res) => {
+  res.json(await getTrendingConfig());
+}));
+adminStore.put('/trending', ah(async (req, res) => {
+  const input = parse(trendingSchema, req.body);
+  const existing = input.productIds.length
+    ? await prisma.product.findMany({ where: { id: { in: input.productIds } }, select: { id: true } })
+    : [];
+  const valid = new Set(existing.map((p) => p.id));
+  const data = { ...input, productIds: input.productIds.filter((id) => valid.has(id)) };
+  await prisma.setting.upsert({
+    where: { key: TRENDING_KEY },
+    create: { key: TRENDING_KEY, value: data },
+    update: { value: data },
+  });
+  bump();
+  res.json(data);
 }));

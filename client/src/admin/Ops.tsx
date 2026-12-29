@@ -1,6 +1,7 @@
 import { useRemoteList } from '@/lib/useRemoteList';
 import Exchange from './Exchange';
 import BannerManager from './BannerManager';
+import Trending from './Trending';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -1922,6 +1923,7 @@ export default function Ops() {
       <Route path="collections" element={<Collections />} />
       <Route path="categories" element={<Categories />} />
       <Route path="homepage" element={<HomeEditor />} />
+      <Route path="trending" element={<Trending />} />
       <Route path="banners" element={<BannerManager />} />
       <Route path="media" element={<MediaLibrary />} />
       <Route path="team" element={<TeamPage />} />

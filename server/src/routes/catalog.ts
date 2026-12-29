@@ -292,7 +292,12 @@ catalog.get('/reviews', ah(async (_req, res) => {
 }));
 
 import {activeBanners} from '../lib/banners.ts';
+import {getPublicTrending} from '../lib/trending.ts';
 catalog.get('/banners',ah(async(_req,res)=>{
  res.set('Cache-Control','no-store');
  res.json({items:await activeBanners()});
+}));
+catalog.get('/trending',ah(async(_req,res)=>{
+ res.set('Cache-Control','no-store');
+ res.json(await getPublicTrending());
 }));
