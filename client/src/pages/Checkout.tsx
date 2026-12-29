@@ -1,4 +1,4 @@
-import { Gift, LocateFixed, Lock, Minus, Plus, Tag, Trash2 } from 'lucide-react';
+import { LocateFixed, Lock, Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FreeShipBar, useQuote } from '@/components/Overlays';
@@ -79,15 +79,13 @@ export default function Checkout() {
   const [applied, setApplied] = useState<string | undefined>(coupon||undefined);
   useEffect(()=>{sessionStorage.removeItem('ts-promo')},[]);
   const [method, setMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
-  const [gift, setGift] = useState(false);
-  const [giftMsg, setGiftMsg] = useState('');
   const [locating, setLocating] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
 
   const pinOk = /^[1-9]\d{5}$/.test(addr.pincode);
-  const extra = useMemo(() => ({ couponCode: applied, pincode: pinOk ? addr.pincode : undefined, paymentMethod: method, giftWrap: gift }), [applied, pinOk, addr.pincode, method, gift]);
+  const extra = useMemo(() => ({ couponCode: applied, pincode: pinOk ? addr.pincode : undefined, paymentMethod: method }), [applied, pinOk, addr.pincode, method]);
   const addressEdited = useRef(false);
   const { quote, loading, quoteError, retryQuote } = useQuote(extra);
   const onlineAvailable = !!boot?.razorpayKeyId;
@@ -179,7 +177,7 @@ export default function Checkout() {
     try {
     setBagEmail(email);
     const lines = items.map(({ productId, colourId, qty, options }) => ({ productId, colourId, qty, options }));
-    const payload=JSON.stringify([lines,method,addr,email,applied,gift,giftMsg,quote.total,quote.dueNow]);
+    const payload=JSON.stringify([lines,method,addr,email,applied,quote.total,quote.dueNow]);
     const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)))).join('-');
     const key=idemKey(signature);
       const r = await post<{ order: { number: string; total: number }; razorpay?: { keyId: string; orderId: string; amount: number; currency: string } }>('/checkout/place', {
@@ -189,8 +187,6 @@ export default function Checkout() {
         items: lines,
         couponCode: applied,
         paymentMethod: method,
-        giftWrap: gift,
-        giftMessage: gift && giftMsg ? giftMsg : undefined,
         saveAddress: !!user && !savedId && saveAddress,
         ship: {
           name: addr.name,
@@ -347,18 +343,6 @@ export default function Checkout() {
               </label>
             )}
             {quote?.delivery && <p className="mt-4 text-[14px]">Estimated delivery in {method==='COD'?'8':'2–3'} days.</p>}
-          </section>
-
-          {/* gift */}
-          <section>
-            <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-card border border-line px-4">
-              <span className="flex items-center gap-3">
-                <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--maroon))]" checked={gift} onChange={(e) => setGift(e.target.checked)} />
-                <Gift size={18} /> Gift wrap with a handwritten note
-              </span>
-              <span className="text-[14px] text-muted">+{inr(boot?.shipping.giftWrapPrice ?? 9900)}</span>
-            </label>
-            {gift && <textarea className="field mt-3" rows={3} maxLength={300} placeholder="Your message (we write it by hand)" value={giftMsg} onChange={(e) => setGiftMsg(e.target.value)} />}
           </section>
 
           {/* payment */}

@@ -1,24 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Box, Check, MessageCircle, Share2, Star, Truck } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Share2, Star, Truck } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PaymentTerms } from '@/components/CardBuy';
 import { CatalogueSaree, SareePhotos, SareeFacts } from './SareeShowcase';
 import { designs, designSlug } from '@/lib/meenaDesigns';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Draw, Kalga } from '@/components/Ornaments';
 import { flyToBag, ProductCard, WishHeart } from '@/components/ProductCard';
-import { EASE, Empty, Framed, RichText, Sheet, Spinner } from '@/components/ui';
+import { EASE, Empty, RichText, Sheet, Spinner } from '@/components/ui';
 import { ApiError, cached, get, post } from '@/lib/api';
 import { useLiveVersion } from '@/lib/live';
 import { track } from '@/lib/analytics';
-import { gpuTier } from '@/lib/device';
-import { dateIN, inr, occasionLabel, pctOff, waLink } from '@/lib/format';
+import { dateIN, inr, occasionLabel, pctOff } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
-import { parseFrame, variant } from '@/lib/image';
 import type { Card, Product as P, Review, Stitching } from '@/lib/types';
-import { useBag, useBoot, useRecent, useUI } from '@/store';
-
-const DrapeViewer = lazy(() => import('@/three/DrapeViewer'));
+import { useBag, useRecent, useUI } from '@/store';
 
 type Data = { product: P; related: Card[]; completeTheLook: Card[]; reviews: Review[]; rating: { avg: number | null; count: number } };
 
@@ -191,10 +187,7 @@ function ProductDetail({slug}:{slug:string}) {
   const [fallPico, setFallPico] = useState(false);
   const [stitch, setStitch] = useState<Stitching | undefined>();
   const [stitchOpen, setStitchOpen] = useState(false);
-  const [drape, setDrape] = useState(false);
-  const [canDrape, setCanDrape] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
-  const store = useBoot((b) => b.boot?.store);
   const add = useBag((s) => s.add);
   const openBag = useBag((s) => s.setOpen);
   const toast = useUI((s) => s.toast);
@@ -223,7 +216,6 @@ function ProductDetail({slug}:{slug:string}) {
         setColourId((c) => (c && r.product.colours.some((x) => x.id === c) ? c : (r.product.colours.find((x) => x.inStock) ?? r.product.colours[0])?.id ?? null));
       })
       .catch((e) => alive && !sameSlug && setErr(e instanceof ApiError && e.status === 404 ? 'not-found' : (e as Error).message));
-    if (!sameSlug) void gpuTier().then((t) => setCanDrape(t === 'high'));
     return () => {
       alive = false;
     };
@@ -289,21 +281,7 @@ function ProductDetail({slug}:{slug:string}) {
       <div className="page-x grid gap-8 py-4 md:py-8 lg:grid-cols-12 lg:gap-12">
         {/* ------------- gallery */}
         <div className="lg:col-span-12" ref={addRef}>
-          {drape && images[0] ? (
-            <div className="frame mx-auto max-w-xl rounded-card bg-blush !pb-[min(120%,680px)]">
-              <Suspense fallback={<div className="frame-fill skeleton" />}>
-                <DrapeViewer url={variant(parseFrame(images[0].url).src, 'main', 'jpg')} />
-              </Suspense>
-              <p className="pointer-events-none absolute bottom-3 left-0 w-full text-center text-[13px] text-muted">Drag to tilt · pinch or scroll to zoom</p>
-            </div>
-          ) : (
-            <SareePhotos key={colour.id} photos={images} />
-          )}
-          {canDrape && images[0] && (
-            <button className="chip mt-4" onClick={() => setDrape(!drape)} aria-pressed={drape}>
-              <Box size={16} /> {drape ? 'Back to photos' : 'Drape view'}
-            </button>
-          )}
+          <SareePhotos key={colour.id} photos={images} />
         </div>
         <div className="lg:col-span-7 lg:row-start-2 textile-live-facts">
           <SareeFacts facts={[
@@ -434,12 +412,7 @@ function ProductDetail({slug}:{slug:string}) {
             )}
 
             <div className="mt-4 flex gap-2">
-              {store?.whatsapp && (
-                <a className="chip flex-1 justify-center" href={waLink(store.whatsapp, `Hi! I have a question about ${p.name} (${colour.name}): ${pageUrl}`)} target="_blank" rel="noreferrer">
-                  <MessageCircle size={16} /> Ask about this saree
-                </a>
-              )}
-              <button className="chip" onClick={share} aria-label="Share">
+              <button className="chip flex-1 justify-center" onClick={share} aria-label="Share">
                 <Share2 size={16} /> Share
               </button>
             </div>
