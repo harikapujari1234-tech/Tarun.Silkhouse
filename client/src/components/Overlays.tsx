@@ -1,6 +1,3 @@
-import { useSyncExternalStore } from 'react';
-import { useLocation } from 'react-router-dom';
-import { watchUpdate, getUpdate } from '@/lib/updates';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -323,18 +320,7 @@ export function ConsentBanner() {
   );
 }
 
-/** Asks to refresh when a new service-worker version is ready. */
+/** Updates activate silently in the background without interrupting shoppers with a refresh banner. */
 export function UpdatePrompt() {
-  const waiting = useSyncExternalStore(watchUpdate, getUpdate);
-  const [later, setLater] = useState<ServiceWorker | null>(null);
-  const { pathname } = useLocation();
-  if (!waiting || waiting === later || !/^\/(?:$|shop\/?$|collections\/|products\/)/.test(pathname)) return null;
-  return (
-    <div role="status" data-app-update className="fixed inset-x-3 bottom-6 z-[99] mx-auto flex max-w-md flex-wrap items-center justify-center gap-3 rounded-2xl bg-ink p-3 text-sm text-ivory">
-      A new version is ready
-      <button onClick={() => setLater(waiting)}>Later</button>
-      <button className="rounded-full bg-gold px-4 py-2 text-[#1B1612]"
-        onClick={() => window.dispatchEvent(new Event('ts-apply-update'))}>Refresh</button>
-    </div>
-  );
+  return null;
 }

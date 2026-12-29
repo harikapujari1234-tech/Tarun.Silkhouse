@@ -1,4 +1,4 @@
-// Keep waiting updates available when registration finishes before React mounts.
+// Silently keeps the service worker up to date in the background — no refresh popup needed.
 let waiting: ServiceWorker | null = null;
 const listeners = new Set<() => void>();
 export const getUpdate = () => waiting;
@@ -14,24 +14,25 @@ function publish(worker: ServiceWorker | null) {
 export function registerUpdates() {
   if (!('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
-  let requested = false;
   sw.addEventListener('controllerchange', () => {
     publish(null);
-    // Another tab may update while this one contains an unsaved form or payment.
-    if (requested) { requested = false; location.reload(); }
   });
-  window.addEventListener('ts-apply-update', () => {
-    if (!waiting) return;
-    requested = true;
-    waiting.postMessage('skip-waiting');
-  });
+  const activate = (worker: ServiceWorker) => {
+    worker.postMessage('skip-waiting');
+  };
   const connect = () => void sw.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
     function inspect() {
-      if (reg.waiting && sw.controller) publish(reg.waiting);
+      if (reg.waiting && sw.controller) {
+        publish(null);
+        activate(reg.waiting);
+      }
       const next = reg.installing;
       if (!next) return;
       next.addEventListener('statechange', () => {
-        if (next.state === 'installed' && sw.controller) publish(next);
+        if (next.state === 'installed' && sw.controller) {
+          publish(null);
+          activate(next);
+        }
         if (next.state === 'redundant' && waiting === next) publish(null);
       });
     }
@@ -39,13 +40,13 @@ export function registerUpdates() {
     reg.addEventListener('updatefound', inspect);
     let last = Date.now();
     function check() {
-      if (document.hidden || !navigator.onLine || Date.now() - last < 60000) return;
+      if (document.hidden || !navigator.onLine || Date.now() - last < 30000) return;
       last = Date.now();
       void reg.update().catch(() => { last = 0; });
     }
     window.addEventListener('online', check);
     document.addEventListener('visibilitychange', check);
-    window.setInterval(check, 3600000);
+    window.setInterval(check, 5 * 60_000);
   }).catch(() => {
     window.addEventListener('online', connect, { once: true });
   });

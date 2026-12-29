@@ -6,12 +6,13 @@ import { FabricCard } from './WeaveStore';
 import { designs } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DoorArch, DoorRings } from '@/components/Arch';
 import { CardSkeleton, ProductCard } from '@/components/ProductCard';
 import { EASE, Empty, RichText, Sheet } from '@/components/ui';
 import { cached, get } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
 import { colourFamilies, occasionLabel, workLabel } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
 import type { Card } from '@/lib/types';
@@ -150,21 +151,28 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
     return q;
   }, [params, handle]);
 
+  const liveVersion = useLiveVersion();
+  const lastQuery = useRef('');
   useEffect(() => {
     let alive = true;
-    setItems(null);
-    setErr(null);
-    get<Page>(`/products?${query.toString()}`)
+    const qs = query.toString();
+    const sameQuery = qs === lastQuery.current && liveVersion > 0;
+    lastQuery.current = qs;
+    if (!sameQuery) {
+      setItems(null);
+      setErr(null);
+    }
+    get<Page>(`/products?${qs}`)
       .then((r) => {
         if (!alive) return;
         setItems(r.items);
         setMeta(r);
       })
-      .catch((e) => alive && setErr((e as Error).message));
+      .catch((e) => alive && !sameQuery && setErr((e as Error).message));
     return () => {
       alive = false;
     };
-  }, [query]);
+  }, [query, liveVersion]);
 
   const loadMore = async () => {
     setLoadingMore(true);

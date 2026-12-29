@@ -1,11 +1,12 @@
 import { InstagramShowcase } from '@/components/InstagramShowcase';
 import { ProductCard } from '@/components/ProductCard';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { designs, photosFor, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { api, cached, get } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
 import type { Card } from '@/lib/types';
 
 export function StoreSearch(){
@@ -58,13 +59,19 @@ export function ExploreSarees(){
   const [loadMoreError,setLoadMoreError]=useState(false);
   const [failed,setFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
+  const liveVersion=useLiveVersion();
+  const prevAttempt=useRef(0);
 
   useEffect(()=>{
     let alive=true;
-    setFailed(false);
-    setLoadMoreError(false);
-    setItems(null);
-    setPage(1);
+    const isLiveRefresh=liveVersion>0 && attempt===prevAttempt.current;
+    prevAttempt.current=attempt;
+    if(!isLiveRefresh){
+      setFailed(false);
+      setLoadMoreError(false);
+      setItems(null);
+      setPage(1);
+    }
     (async()=>{
       const trend=await api<TrendingResponse>('/trending',{cache:'no-store'});
       if(!alive) return;
@@ -86,10 +93,10 @@ export function ExploreSarees(){
       setPage(data.page);
       setPages(data.pages);
     })().catch(()=>{
-      if(alive) setFailed(true);
+      if(alive && !isLiveRefresh) setFailed(true);
     });
     return ()=>{ alive=false; };
-  },[attempt]);
+  },[attempt,liveVersion]);
 
   const loadMore=()=>{
     if(loadingMore || configured || page>=pages) return;

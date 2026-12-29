@@ -9,6 +9,7 @@ import { Draw, Kalga } from '@/components/Ornaments';
 import { flyToBag, ProductCard, WishHeart } from '@/components/ProductCard';
 import { EASE, Empty, Framed, RichText, Sheet, Spinner } from '@/components/ui';
 import { ApiError, cached, get, post } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
 import { track } from '@/lib/analytics';
 import { gpuTier } from '@/lib/device';
 import { dateIN, inr, occasionLabel, pctOff, waLink } from '@/lib/format';
@@ -200,24 +201,33 @@ function ProductDetail({slug}:{slug:string}) {
   const pushRecent = useRecent((s) => s.push);
   const nav = useNavigate();
 
+  const liveVersion = useLiveVersion();
+  const lastSlug = useRef<string | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    setD(null);
-    setErr(null);
-    cached<Data>(`/products/${slug}`, 20_000)
+    const sameSlug = slug === lastSlug.current && liveVersion > 0;
+    lastSlug.current = slug;
+    if (!sameSlug) {
+      setD(null);
+      setErr(null);
+    }
+    const req = sameSlug ? get<Data>(`/products/${slug}`) : cached<Data>(`/products/${slug}`, 20_000);
+    req
       .then((r) => {
         if (!alive) return;
         setD(r);
-        pushRecent(r.product.id);
+        if (!sameSlug) {
+          pushRecent(r.product.id);
+          track('view_item', { value: r.product.price / 100, items: [{ item_id: r.product.id, item_name: r.product.name }] });
+        }
         setColourId((c) => (c && r.product.colours.some((x) => x.id === c) ? c : (r.product.colours.find((x) => x.inStock) ?? r.product.colours[0])?.id ?? null));
-        track('view_item', { value: r.product.price / 100, items: [{ item_id: r.product.id, item_name: r.product.name }] });
       })
-      .catch((e) => alive && setErr(e instanceof ApiError && e.status === 404 ? 'not-found' : (e as Error).message));
-    void gpuTier().then((t) => setCanDrape(t === 'high'));
+      .catch((e) => alive && !sameSlug && setErr(e instanceof ApiError && e.status === 404 ? 'not-found' : (e as Error).message));
+    if (!sameSlug) void gpuTier().then((t) => setCanDrape(t === 'high'));
     return () => {
       alive = false;
     };
-  }, [slug, pushRecent]);
+  }, [slug, pushRecent, liveVersion]);
 
   const p = d?.product;
   const design = params.get('catalogue') === '1' ? designs.find(d=>designSlug(d)===slug) : undefined;

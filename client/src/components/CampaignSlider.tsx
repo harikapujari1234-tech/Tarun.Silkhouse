@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { get } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
 import './campaign.css';
 
 export function blankBanner() {
@@ -61,6 +62,7 @@ export default function CampaignSlider({ fallback, fallbackCount=3 }: { fallback
   const [mobile, resize] = useState(() => innerWidth < 700);
   const start = useRef([0, 0]),
     swiped = useRef(false);
+  const liveVersion = useLiveVersion();
   useEffect(() => {
     let live = true;
     const load = () =>
@@ -82,7 +84,7 @@ export default function CampaignSlider({ fallback, fallbackCount=3 }: { fallback
       window.removeEventListener('resize', onResize);
       window.removeEventListener('focus', load);
     };
-  }, []);
+  }, [liveVersion]);
   const stage = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const n = slides.length || (fallback?fallbackCount:0);

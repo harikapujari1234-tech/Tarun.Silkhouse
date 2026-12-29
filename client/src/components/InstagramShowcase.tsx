@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
 import { frameStyle, parseFrame, variant } from '@/lib/image';
 import { useBoot } from '@/store';
 import './instagram-showcase.css';
@@ -95,6 +96,8 @@ export function InstagramShowcase() {
     moved: false,
   });
 
+  const liveVersion = useLiveVersion();
+
   useEffect(() => {
     let alive = true;
     api<FeedResponse>('/instagram', { cache: 'no-store' })
@@ -116,7 +119,7 @@ export function InstagramShowcase() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [liveVersion]);
 
   const fallbackProfile = handle
     ? `https://instagram.com/${encodeURIComponent(handle.replace(/^@/, ''))}`

@@ -1,3 +1,5 @@
+import { noteServerVersion, onLiveInvalidation, publishLocalChange } from './live';
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -50,6 +52,8 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     const e = (data as { error?: { message?: string; code?: string; details?: unknown } } | null)?.error;
     throw new ApiError(res.status, e?.message ?? 'Something went wrong. Please try again.', e?.code ?? 'error', e?.details);
   }
+  noteServerVersion(res.headers.get('X-Content-Version'));
+  if (!read && path.startsWith('/admin/')) publishLocalChange();
   return data as T;
 }
 
@@ -61,7 +65,7 @@ export const del = <T,>(path: string) => api<T>(path, { method: 'DELETE' });
 
 /** Tiny SWR-style cache so going back to a page is instant. */
 const cache = new Map<string, { at: number; data: unknown }>();
-export async function cached<T>(path: string, maxAgeMs = 60_000): Promise<T> {
+export async function cached<T>(path: string, maxAgeMs = 10_000): Promise<T> {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < maxAgeMs) return hit.data as T;
   const data = await get<T>(path);
@@ -70,3 +74,4 @@ export async function cached<T>(path: string, maxAgeMs = 60_000): Promise<T> {
 }
 export const peek = <T,>(path: string) => cache.get(path)?.data as T | undefined;
 export const clearCache = () => cache.clear();
+onLiveInvalidation(clearCache);

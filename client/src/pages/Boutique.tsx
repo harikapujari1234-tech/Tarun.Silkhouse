@@ -21,7 +21,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useBag, useBoot, useAuth, useUI, useWish } from '@/store';
-import { cached, post } from '@/lib/api';
+import { useLiveVersion } from '@/lib/live';
+import { cached, get, post } from '@/lib/api';
 
 import { useSeo } from '@/lib/hooks';
 import type { Card } from '@/lib/types';
@@ -170,20 +171,25 @@ function Arrivals({ best = false }: { best?: boolean }) {
   const [items, setItems] = useState<Card[] | null>(null);
   const [failed, setFailed] = useState(false);
   const section = useSection('new');
+  const liveVersion = useLiveVersion();
   useEffect(() => {
     let alive = true;
-    setFailed(false);
-    cached<{ items: Card[] }>(best ? '/best-sellers' : '/products?sort=new&limit=8')
+    const url = best ? '/best-sellers' : '/products?sort=new&limit=8';
+    const req = liveVersion > 0 ? get<{ items: Card[] }>(url) : cached<{ items: Card[] }>(url);
+    req
       .then((r) => {
-        if (alive) setItems(r.items);
+        if (alive) {
+          setFailed(false);
+          setItems(r.items);
+        }
       })
       .catch(() => {
-        if (alive) setFailed(true);
+        if (alive && liveVersion === 0) setFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [best, liveVersion]);
   if (failed || items?.length === 0) return best ? null : <ExploreSarees />;
   return (
     <section className="arrivals">

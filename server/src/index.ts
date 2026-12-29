@@ -12,7 +12,7 @@ import { prisma } from './db.ts';
 import { env, isProd } from './env.ts';
 import { startJobs } from './jobs.ts';
 import { attachUser, requireAdmin, firebaseStatus } from './lib/auth.ts';
-import { contentVersion } from './lib/cache.ts';
+import { contentVersion, subscribeLive } from './lib/cache.ts';
 import { errorHandler } from './lib/errors.ts';
 import { log } from './lib/log.ts';
 import { uploadRoot } from './lib/storage.ts';
@@ -55,7 +55,11 @@ app.use(
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }, // Google sign-in popup
   }),
 );
-app.use(compression());
+app.use(
+  compression({
+    filter: (req, res) => (req.path === '/api/live' ? false : compression.filter(req, res)),
+  }),
+);
 
 const allowed = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
 app.use(
@@ -69,6 +73,9 @@ app.use(
 // Webhook needs the raw body, so it goes before express.json()
 app.use('/api/webhooks', razorpayWebhook);
 app.use(express.json({ limit: '1mb' }));
+
+// Instant live updates (SSE) — mounted before rate limits so persistent streams never burn quota.
+app.get('/api/live', subscribeLive);
 
 // Rate limits on sensitive endpoints
 const limit = (windowMin: number, max: number) => rateLimit({ windowMs: windowMin * 60_000, max, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { message: 'Too many requests — please wait a minute.', code: 'rate_limited' } } });

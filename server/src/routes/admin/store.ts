@@ -36,15 +36,24 @@ function couponData(b: z.infer<typeof couponInput>) {
   };
 }
 adminStore.get('/coupons', ah(async (_req, res) => res.json({ items: await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } }) })));
-adminStore.post('/coupons', ah(async (req, res) => res.json({ coupon: await prisma.coupon.create({ data: couponData(parse(couponInput, req.body)) }) })));
+adminStore.post('/coupons', ah(async (req, res) => {
+  const coupon = await prisma.coupon.create({ data: couponData(parse(couponInput, req.body)) });
+  bump();
+  res.json({ coupon });
+}));
 adminStore.put(
   '/coupons/:id',
-  ah(async (req, res) => res.json({ coupon: await prisma.coupon.update({ where: { id: req.params.id }, data: couponData(parse(couponInput, req.body)) }) })),
+  ah(async (req, res) => {
+    const coupon = await prisma.coupon.update({ where: { id: req.params.id }, data: couponData(parse(couponInput, req.body)) });
+    bump();
+    res.json({ coupon });
+  }),
 );
 adminStore.delete(
   '/coupons/:id',
   ah(async (req, res) => {
     await prisma.coupon.delete({ where: { id: req.params.id } });
+    bump();
     res.json({ ok: true });
   }),
 );

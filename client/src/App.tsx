@@ -7,6 +7,7 @@ import { BagDrawer, ConsentBanner, SearchOverlay, UpdatePrompt } from '@/compone
 import { EASE, Spinner, Toasts } from '@/components/ui';
 import { pageview } from '@/lib/analytics';
 import { initAuth } from '@/lib/auth';
+import { startLiveSync, useLiveVersion } from '@/lib/live';
 import { useBoot } from '@/store';
 import Home, { BoutiqueHeader, BoutiqueFooter, CustomerReviews } from '@/pages/Boutique';
 
@@ -137,13 +138,19 @@ export default function App() {
     };
   }, [boot, error]);
   const location = useLocation();
+  const liveVersion = useLiveVersion();
+  const bootReady = Boolean(boot);
 
   useEffect(() => {
     void load();
+    startLiveSync();
   }, [load]);
   useEffect(() => {
-    if (boot) void initAuth();
-  }, [boot]);
+    if (liveVersion > 0) void load();
+  }, [liveVersion, load]);
+  useEffect(() => {
+    if (bootReady) void initAuth();
+  }, [bootReady]);
   useEffect(() => {
     pageview(location.pathname);
   }, [location.pathname]);

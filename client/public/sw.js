@@ -10,10 +10,15 @@ const ASSETS = `${VERSION}-assets`;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(SHELL).then((c) => Promise.all([
-      c.addAll(['/offline.html', '/offline-retry.js']),
-      c.add('/icons/icon-192.png').catch(() => {}),
-    ])),
+    caches
+      .open(SHELL)
+      .then((c) =>
+        Promise.all([
+          c.addAll(['/offline.html', '/offline-retry.js']),
+          c.add('/icons/icon-192.png').catch(() => {}),
+        ]),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
 
