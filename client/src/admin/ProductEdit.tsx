@@ -108,6 +108,23 @@ const FABRICS = [
   'Mysore Silk',
 ];
 
+type NullableTextKeys = 'weave' | 'work' | 'border' | 'pallu' | 'origin' | 'care' | 'seoTitle' | 'seoDescription';
+
+const normalizeProduct = (
+  p: Omit<Partial<Form>, NullableTextKeys> & { [K in NullableTextKeys]?: string | null },
+): Form => ({
+  ...empty,
+  ...p,
+  weave: p.weave ?? '',
+  border: p.border ?? '',
+  pallu: p.pallu ?? '',
+  origin: p.origin ?? '',
+  care: p.care ?? '',
+  work: p.work ?? '',
+  seoTitle: p.seoTitle ?? '',
+  seoDescription: p.seoDescription ?? '',
+});
+
 export default function ProductEdit() {
   const [failed, setFailed] = useState(false);
   const [loaded, markLoaded] = useState(false);
@@ -128,19 +145,7 @@ export default function ProductEdit() {
     )]).then(() => markLoaded(true)).catch(() => setFailed(true));
     if (id)
       get<{ product: Form & { weave: string | null } }>(`/admin/products/${id}`).then((r) => {
-        const p = r.product;
-        setF({
-          ...empty,
-          ...p,
-          weave: p.weave ?? '',
-          border: p.border ?? '',
-          pallu: p.pallu ?? '',
-          origin: p.origin ?? '',
-          care: p.care ?? '',
-          work: p.work ?? '',
-          seoTitle: p.seoTitle ?? '',
-          seoDescription: p.seoDescription ?? '',
-        });
+        setF(normalizeProduct(r.product));
       }).catch(() => setFailed(true));
   }, [id]);
 
@@ -179,7 +184,7 @@ export default function ProductEdit() {
         : await post<{ product: Form }>('/admin/products', body);
       toast('Saved — live on the site now');
       if (!id) nav(`/admin/products/${r.product.id}`, { replace: true });
-      else setF({ ...f, ...r.product });
+      else setF(normalizeProduct({ ...f, ...r.product }));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -620,21 +625,21 @@ export default function ProductEdit() {
             </div>
           </Box>
           <Box title="Search engines">
-            <Field label="SEO title" hint={`${f.seoTitle.length}/70`}>
+            <Field label="SEO title" hint={`${(f.seoTitle ?? '').length}/70`}>
               <input
                 className="field"
                 maxLength={70}
-                value={f.seoTitle}
+                value={f.seoTitle ?? ''}
                 onChange={(e) => set('seoTitle', e.target.value)}
               />
             </Field>
             <div className="mt-3">
-              <Field label="SEO description" hint={`${f.seoDescription.length}/170`}>
+              <Field label="SEO description" hint={`${(f.seoDescription ?? '').length}/170`}>
                 <textarea
                   className="field"
                   rows={3}
                   maxLength={170}
-                  value={f.seoDescription}
+                  value={f.seoDescription ?? ''}
                   onChange={(e) => set('seoDescription', e.target.value)}
                 />
               </Field>
