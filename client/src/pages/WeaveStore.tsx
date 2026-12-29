@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { designs, photosFor, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
-import { cached } from '@/lib/api';
+import { ApiError, cached, get } from '@/lib/api';
+import type { Card } from '@/lib/types';
 import { useBoot } from '@/store';
 
 export function StoreSearch(){
@@ -40,11 +41,101 @@ export function FabricCard({d}:{d:Design}){
   }}/>
 }
 
+type ProductPage = { items: Card[]; total: number; page: number; pages: number };
+
+const EXPLORE_PAGE_SIZE = 12;
+
+function exploreUrl(src: 'meenakari' | 'all', page: number) {
+  return src === 'meenakari'
+    ? `/products?collection=meenakari&page=${page}&limit=${EXPLORE_PAGE_SIZE}`
+    : `/products?sort=featured&page=${page}&limit=${EXPLORE_PAGE_SIZE}`;
+}
+
 export function ExploreSarees(){
-  const [count,more]=useState(12);
-  return <section className="explore-weaves"><h2>Explore Our Sarees</h2><p>Meenakari · Discover the colours, borders and pallus</p>
-    <div className="fabric-grid">{designs.slice(0,count).map(d=><FabricCard key={d[0]} d={d}/>)}</div>
-    {count<designs.length?<button onClick={()=>more(designs.length)}>View all {designs.length} sarees</button>:<Link to="/collections/meenakari">Browse by colour</Link>}
+  const [items,setItems]=useState<Card[]|null>(null);
+  const [total,setTotal]=useState(0);
+  const [page,setPage]=useState(1);
+  const [pages,setPages]=useState(1);
+  const [source,setSource]=useState<'meenakari'|'all'>('meenakari');
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [loadMoreError,setLoadMoreError]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+
+  useEffect(()=>{
+    let alive=true;
+    setFailed(false);
+    setLoadMoreError(false);
+    setItems(null);
+    setPage(1);
+    (async()=>{
+      let src:'meenakari'|'all'='meenakari';
+      let data:ProductPage;
+      try{
+        data=await get<ProductPage>(exploreUrl('meenakari',1));
+        if(!data.items.length){
+          src='all';
+          data=await get<ProductPage>(exploreUrl('all',1));
+        }
+      }catch(e){
+        if(e instanceof ApiError && e.status===404){
+          src='all';
+          data=await get<ProductPage>(exploreUrl('all',1));
+        }else{
+          throw e;
+        }
+      }
+      if(!alive) return;
+      setSource(src);
+      setItems(data.items);
+      setTotal(data.total);
+      setPage(data.page);
+      setPages(data.pages);
+    })().catch(()=>{
+      if(alive) setFailed(true);
+    });
+    return ()=>{ alive=false; };
+  },[attempt]);
+
+  const loadMore=()=>{
+    if(loadingMore || page>=pages) return;
+    const next=page+1;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    get<ProductPage>(exploreUrl(source,next))
+      .then(data=>{
+        setItems(prev=>prev?[...prev,...data.items.filter(n=>!prev.some(o=>o.id===n.id))]:data.items);
+        setTotal(data.total);
+        setPage(data.page);
+        setPages(data.pages);
+      })
+      .catch(()=>setLoadMoreError(true))
+      .finally(()=>setLoadingMore(false));
+  };
+
+  const subtitle=source==='meenakari'
+    ?'Meenakari · Discover the colours, borders and pallus'
+    :'Discover the colours, borders and pallus';
+
+  return <section className="explore-weaves"><h2>Explore Our Sarees</h2><p>{subtitle}</p>
+    {failed ? (
+      <>
+        <p>Couldn’t load live prices right now. Please try again.</p>
+        <button type="button" onClick={()=>setAttempt(a=>a+1)}>Retry</button>
+      </>
+    ) : !items ? (
+      <p>Loading sarees…</p>
+    ) : !items.length ? (
+      <Link to="/shop">Browse sarees</Link>
+    ) : (
+      <>
+        <div className="fabric-grid">{items.map(p=><ProductCard key={p.id} p={p}/>)}</div>
+        {loadMoreError && <p role="alert">Couldn’t load more sarees. Please try again.</p>}
+        {page<pages
+          ? <button type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Loading…':loadMoreError?'Retry loading more':`View more sarees (${items.length} of ${total})`}</button>
+          : <Link to={source==='meenakari'?'/collections/meenakari':'/shop'}>{source==='meenakari'?'Browse by colour':'Browse all sarees'}</Link>}
+      </>
+    )}
   </section>
 }
 
