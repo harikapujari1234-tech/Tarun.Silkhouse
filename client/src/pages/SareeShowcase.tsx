@@ -103,7 +103,7 @@ export function CatalogueSaree({design}:{design:Design}){
           {whatsapp && whatsapp!=='919999999999' ? <a href={waLink(whatsapp,enquiry)}>Enquire on WhatsApp <ArrowUpRight/></a> : <Link to="/pages/contact">Contact Tarun Silks <ArrowUpRight/></Link>}
         </section>
         <div>
-          <SareeFacts facts={[[ 'Collection','Meenakari'],['Design reference','TS-'+first],['Body colour',colour],['Border',border],['Length','Confirm with store'],['Blouse piece','Confirm with store']]}/>
+          <SareeFacts facts={[[ 'Collection','Meenakari'],['Design reference','TS-'+first],['Body colour',colour],['Border',border]]}/>
           <details><summary>Care &amp; storage</summary><p>Store away from direct sunlight. Confirm the fabric and cleaning instructions with the store before washing.</p></details>
           <details><summary>Delivery &amp; returns</summary><p><Link to="/pages/shipping">Shipping policy ↗</Link> · <Link to="/pages/returns">Returns policy ↗</Link></p></details>
         </div>

@@ -252,6 +252,7 @@ function ProductDetail({slug}:{slug:string}) {
   const mrp = p.mrp + (colour.priceDelta ?? 0);
   const services = (fallPico ? p.falloPicoPrice : 0) + (stitch ? p.stitchingPrice : 0);
   const off = pctOff(price, mrp);
+  const unconfirmedLength = /confirm length and blouse/i.test(p.lengthInfo);
   const pageUrl = typeof location !== 'undefined' ? location.href : '';
 
   const addToBag = (buyNow = false) => {
@@ -286,8 +287,8 @@ function ProductDetail({slug}:{slug:string}) {
         <div className="lg:col-span-7 lg:row-start-2 textile-live-facts">
           <SareeFacts facts={[
             ['Fabric',p.fabric],['Colour',colour.name],['Weave',p.weave],['Work',p.work],
-            ['Border',p.border],['Pallu',p.pallu],['Origin',p.origin],['Length',p.lengthInfo],
-            ['Blouse piece',p.blouseIncluded ? 'Unstitched piece included' : p.lengthInfo === 'Please confirm length and blouse details with the store.' ? 'Confirm with store' : 'Not included'],
+            ['Border',p.border],['Pallu',p.pallu],['Origin',p.origin],['Length',unconfirmedLength ? null : p.lengthInfo],
+            ['Blouse piece',p.blouseIncluded ? 'Unstitched piece included' : unconfirmedLength ? null : 'Not included'],
             ['Occasion',p.occasions.map(o=>occasionLabel[o]??o).join(', ')],
           ]}/>
           <RichText html={p.description} className="mt-6 leading-relaxed" />
@@ -355,7 +356,7 @@ function ProductDetail({slug}:{slug:string}) {
             {p.specs?.badge&&<span className="chip">{p.specs.badge}</span>}
             {p.specs&&<dl className="mt-4">{Object.entries({width:'Width',weight:'Weight',zari:'Zari',blouseLength:'Blouse length'}).map(([k,v])=>p.specs?.[k]&&<div className="flex justify-between border-b py-2" key={k}><dt>{v}</dt><dd>{p.specs[k]}</dd></div>)}</dl>}
             {p.specs?.video&&<video className="mt-4 w-full" controls playsInline preload="none" src={p.specs.video}/>}
-            <p className="mt-6 rounded-xl bg-blush px-4 py-3 text-[14px]">{p.lengthInfo}</p>
+            {p.lengthInfo && !unconfirmedLength && <p className="mt-6 rounded-xl bg-blush px-4 py-3 text-[14px]">{p.lengthInfo}</p>}
 
             {(p.falloPicoPrice > 0 || p.stitchingPrice > 0) && (
               <div className="mt-4 space-y-2">
