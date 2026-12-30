@@ -5,7 +5,7 @@ import { useBoot } from '@/store';
 import { FabricCard } from './WeaveStore';
 import { designs } from '@/lib/meenaDesigns';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DoorArch, DoorRings } from '@/components/Arch';
@@ -254,20 +254,37 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
 
       {gallery ? <MeenaGallery query={params.get("q")||""} /> : emptyCollection ? null : <>
       <div className="page-x py-8">
-        <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none lg:justify-end">
-          <button className="chip lg:hidden" onClick={() => setSheet(true)}>
-            <SlidersHorizontal size={16} /> Filters {active.length > 0 && `(${active.length})`}
+        <div className="mb-6 grid grid-cols-2 items-center gap-3 border-b border-line pb-4 lg:flex lg:items-center lg:justify-end lg:border-0 lg:pb-0">
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 text-[14px] font-medium text-ink transition-colors hover:border-ink/40 lg:hidden"
+          >
+            <SlidersHorizontal size={16} className="shrink-0" />
+            <span>Filters{active.length > 0 ? ` (${active.length})` : ''}</span>
           </button>
-          <label className="flex items-center gap-2 text-[14px]">
-            <span className="hidden sm:inline">Sort</span>
-            <select className="rounded-full border border-line bg-paper px-4 py-2" value={params.get('sort') ?? 'featured'} onChange={(e) => set('sort', e.target.value === 'featured' ? null : e.target.value)}>
-              {SORTS.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="relative flex w-full items-center lg:w-auto lg:gap-2.5">
+            <span className="hidden text-[14px] text-muted lg:inline">Sort</span>
+            <div className="relative w-full lg:w-auto">
+              <select
+                aria-label="Sort sarees"
+                className="h-11 w-full appearance-none rounded-full border border-line bg-paper pl-4 pr-10 text-center text-[14px] font-medium text-ink outline-none transition-colors hover:border-ink/40 focus:border-gold lg:min-w-[190px] lg:text-left"
+                value={params.get('sort') ?? 'featured'}
+                onChange={(e) => set('sort', e.target.value === 'featured' ? null : e.target.value)}
+              >
+                {SORTS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted"
+              />
+            </div>
+          </div>
         </div>
 
         {active.length > 0 && (
