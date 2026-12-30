@@ -29,7 +29,17 @@ async function messaging() {
   const fbApp = getApps().length ? getApp() : initializeApp(b.firebase!);
   return { sdk, client: sdk.getMessaging(fbApp), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
 }
-async function register() {
+function detectBrowser() {
+  const ua = navigator.userAgent;
+  if (/EdgA?|EdgiOS/i.test(ua)) return 'Edge';
+  if (/OPR|Opera/i.test(ua)) return 'Opera';
+  if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
+  if (/CriOS|Chrome/i.test(ua) && !/Chromium/i.test(ua)) return 'Chrome';
+  if (/FxiOS|Firefox/i.test(ua)) return 'Firefox';
+  if (/Safari/i.test(ua)) return 'Safari';
+  return 'Other';
+}
+async function register(mode: 'app' | 'browser') {
   const { sdk, client, options } = await messaging();
   const token = await sdk.getToken(client, options);
   if (!token) throw Error('Could not get notification token from Firebase.');
@@ -37,6 +47,8 @@ async function register() {
   await post('/push/subscribe', {
     token,
     platform: isIOS() ? 'iPhone or iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop',
+    mode,
+    browser: detectBrowser(),
   });
   save(key, token);
   if (previous && previous !== token) await post('/push/unsubscribe', { token: previous }).catch(() => {});
@@ -77,12 +89,12 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
     if (!ready || !supported) return;
     if (Notification.permission === 'granted') {
       // Automatically register (or refresh token) whenever permission is granted — even if storage was cleared.
-      void register().then(() => setSubscribed(true)).catch(() => {});
+      void register(app ? 'app' : 'browser').then(() => setSubscribed(true)).catch(() => {});
     } else if (saved(key)) {
       setSubscribed(false);
       void post('/push/unsubscribe', { token: saved(key) }).then(() => save(key, '')).catch(() => {});
     }
-  }, [ready, supported, account]);
+  }, [ready, supported, account, app]);
 
   useEffect(() => {
     show(false);
@@ -119,7 +131,7 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
           setNote('Alerts are blocked. Allow notifications in your browser or phone settings to enable them.');
           return;
         }
-        await register();
+        await register(app ? 'app' : 'browser');
         setSubscribed(true);
         setNote('Alerts enabled for this device.');
         dismiss();

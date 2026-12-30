@@ -11,18 +11,32 @@ export const devices = Router();
 export const broadcasts = Router();
 const token = z.string().min(30).max(4096).regex(/^[a-zA-Z0-9:_-]+$/);
 const deviceKey = (value: string) => 'push:' + createHash('sha256').update(value).digest('hex');
+const platform = z.enum(['Android', 'iPhone or iPad', 'Desktop']);
+const mode = z.enum(['app', 'browser']);
 const subscription = z.object({
-  token, platform: z.enum(['Android', 'iPhone or iPad', 'Desktop']),
-  email: z.string().nullable(), at: z.string(),
+  token,
+  platform,
+  email: z.string().nullable(),
+  at: z.string(),
+  mode: mode.optional(),
+  browser: z.string().trim().max(40).optional(),
 });
+type Subscription = z.infer<typeof subscription>;
 const ready = () => firebaseStatus === 'initialized' && !!(env.FIREBASE_APP_ID && env.FIREBASE_WEB_API_KEY &&
   env.FIREBASE_MESSAGING_SENDER_ID && env.FIREBASE_VAPID_PUBLIC_KEY);
 
 devices.post('/subscribe', ah(async (req, res) => {
   if (!ready()) throw badRequest('App alerts are not configured yet.');
-  const b = parse(subscription.pick({ token: true, platform: true }), req.body);
+  const b = parse(subscription.pick({ token: true, platform: true, mode: true, browser: true }), req.body);
   const key = deviceKey(b.token);
-  const value = { ...b, email: req.user?.email ?? null, at: new Date().toISOString() };
+  const value = {
+    token: b.token,
+    platform: b.platform,
+    ...(b.mode ? { mode: b.mode } : {}),
+    ...(b.browser ? { browser: b.browser } : {}),
+    email: req.user?.email ?? null,
+    at: new Date().toISOString(),
+  };
   await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
   res.json({ ok: true });
 }));
@@ -32,17 +46,61 @@ devices.post('/unsubscribe', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-async function audience() {
+async function audience(): Promise<Subscription[]> {
   const rows = await prisma.setting.findMany({ where: { key: { gte: 'push:', lt: 'push;' } } });
   return rows.flatMap(row => {
     const v = subscription.safeParse(row.value);
     return v.success && deviceKey(v.data.token) === row.key ? [v.data] : [];
   });
 }
+
+function buildStats(rows: Subscription[]) {
+  const weekAgo = Date.now() - 7 * 86400000;
+  const stats = {
+    total: rows.length,
+    android: 0,
+    ios: 0,
+    desktop: 0,
+    signedIn: 0,
+    guest: 0,
+    installedApp: 0,
+    browserTab: 0,
+    unknownMode: 0,
+    addedLast7Days: 0,
+    browsers: {} as Record<string, number>,
+  };
+  for (const d of rows) {
+    if (d.platform === 'Android') stats.android++;
+    else if (d.platform === 'iPhone or iPad') stats.ios++;
+    else stats.desktop++;
+    if (d.email) stats.signedIn++;
+    else stats.guest++;
+    if (d.mode === 'app') stats.installedApp++;
+    else if (d.mode === 'browser') stats.browserTab++;
+    else stats.unknownMode++;
+    const ts = Date.parse(d.at);
+    if (Number.isFinite(ts) && ts >= weekAgo) stats.addedLast7Days++;
+    const br = d.browser?.trim() || 'Unknown';
+    stats.browsers[br] = (stats.browsers[br] || 0) + 1;
+  }
+  return stats;
+}
+
 broadcasts.get('/notifications', ah(async (_req, res) => {
-  const rows = await audience();
+  const rows = (await audience()).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
   const last = await prisma.setting.findUnique({ where: { key: 'last-broadcast' } });
-  res.json({ ready: ready(), last: last?.value, devices: rows.map(({ email, platform, at }) => ({ email, platform, at })) });
+  res.json({
+    ready: ready(),
+    last: last?.value,
+    stats: buildStats(rows),
+    devices: rows.map(({ email, platform: p, mode: m, browser, at }) => ({
+      email,
+      platform: p,
+      mode: m ?? null,
+      browser: browser ?? null,
+      at,
+    })),
+  });
 }));
 
 const message = z.object({
@@ -50,17 +108,29 @@ const message = z.object({
   body: z.string().trim().min(1).max(180),
   path: z.string().regex(/^\/(?:shop|track|collections\/[a-z0-9-]+|products\/[a-z0-9-]+)?$/).max(220),
   test: z.boolean(),
+  target: z.enum(['all', 'Android', 'iPhone or iPad', 'Desktop']).optional(),
 });
 let sending = false;
 broadcasts.post('/notifications', ah(async (req, res) => {
   if (!ready()) throw badRequest('Complete Firebase Cloud Messaging setup first.');
-  const { test, ...data } = parse(message, req.body);
+  const { test, target, ...data } = parse(message, req.body);
   if (test && !req.user?.email) throw forbidden('Sign in with an admin email to test.');
   if (sending) throw badRequest('A send is already in progress.');
   sending = true;
   try {
-    const tokens = (await audience()).filter(d => !test || d.email === req.user?.email).map(d => d.token);
-    if (!tokens.length) throw badRequest(test ? 'Enable alerts while signed in with this admin email in the installed app.' : 'No subscribed devices.');
+    const scope = target ?? 'all';
+    const tokens = (await audience())
+      .filter(d => test ? d.email === req.user?.email : scope === 'all' || d.platform === scope)
+      .map(d => d.token);
+    if (!tokens.length) {
+      throw badRequest(
+        test
+          ? 'Enable alerts while signed in with this admin email in the installed app or browser.'
+          : scope === 'all'
+            ? 'No subscribed devices.'
+            : `No ${scope} devices subscribed.`,
+      );
+    }
     let accepted = 0, expired = 0;
     for (let i = 0; i < tokens.length; i += 50) {
       const batch = tokens.slice(i, i + 50);
@@ -72,7 +142,7 @@ broadcasts.post('/notifications', ah(async (req, res) => {
       if (stale.length) await prisma.setting.deleteMany({ where: { key: { in: stale } } });
       expired += stale.length;
     }
-    const value = { ...data, accepted, failed: tokens.length - accepted, expired, at: new Date().toISOString() };
+    const value = { ...data, target: test ? 'test' : scope, accepted, failed: tokens.length - accepted, expired, at: new Date().toISOString() };
     if (!test) await prisma.setting.upsert({ where: { key: 'last-broadcast' }, create: { key: 'last-broadcast', value }, update: { value } });
     res.json(value);
   } finally { sending = false; }
