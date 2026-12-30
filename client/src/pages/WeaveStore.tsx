@@ -6,17 +6,37 @@ import { Search } from 'lucide-react';
 import { designs, photosFor, designSlug, designPath, type Design } from '@/lib/meenaDesigns';
 import { useCollectionLinks } from './CollectionGuide';
 import { api, cached, get } from '@/lib/api';
+import { variant } from '@/lib/image';
 import { useLiveVersion } from '@/lib/live';
 import type { Card } from '@/lib/types';
 
+type SuggestHit = { slug: string; name: string; price: number; fabric: string; image: string | null };
+
 export function StoreSearch(){
   const [q,setQ]=useState(''),[active,setActive]=useState(false);
+  const [liveHits,setLiveHits]=useState<SuggestHit[]>([]);
   const nav=useNavigate();
   const {items}=useCollectionLinks();
   const term=q.trim().toLowerCase();
   const collections=items.filter(i=>i.title.toLowerCase().includes(term));
   const matches=designs.filter(d=>[d[1],d[2],d[3],'meenakari','TS-'+d[0]].join(' ').toLowerCase().includes(term));
-  const close=()=>{setActive(false);setQ('')};
+  const close=()=>{setActive(false);setQ('');setLiveHits([])};
+
+  useEffect(()=>{
+    const raw=q.trim();
+    if(!active || raw.length<2){setLiveHits([]);return;}
+    let alive=true;
+    const t=setTimeout(()=>{
+      get<{products:SuggestHit[]}>('/search/suggest?q='+encodeURIComponent(raw))
+        .then(r=>{if(alive)setLiveHits(r.products||[])})
+        .catch(()=>{if(alive)setLiveHits([])});
+    },180);
+    return ()=>{alive=false;clearTimeout(t)};
+  },[q,active]);
+
+  const seenSlugs=new Set(liveHits.map(p=>p.slug));
+  const fallbackMatches=matches.filter(d=>!seenSlugs.has(designSlug(d)));
+
   return <form className="store-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setActive(false)}}
     onKeyDown={e=>{if(e.key==='Escape')close()}}
     onSubmit={e=>{e.preventDefault();if(!term)return;
@@ -25,8 +45,9 @@ export function StoreSearch(){
     <button aria-label="Search"><Search/></button>
     {active && term && <div className="store-hits" onClick={close}>
       {collections.slice(0,3).map(i=><Link to={i.to} key={i.to}>{i.title} collection ↗</Link>)}
-      {matches.slice(0,4).map(d=><Link to={designPath(d)} key={d[0]}><img alt="" src={photosFor(d)[0].url}/>{d[1]} Meenakari · {d[2]} border</Link>)}
-      <Link to={'/shop?q='+encodeURIComponent(q.trim())}>Search for “{q.trim()}” →</Link>
+      {liveHits.slice(0,5).map(p=><Link to={'/products/'+p.slug} key={p.slug}>{p.image && <img alt="" src={variant(p.image,'thumb')}/>}{p.name}</Link>)}
+      {fallbackMatches.slice(0,Math.max(0,5-liveHits.length)).map(d=><Link to={designPath(d)} key={d[0]}><img alt="" src={photosFor(d)[0].url}/>{d[1]} Meenakari · {d[2]} border</Link>)}
+      <Link to={'/shop?q='+encodeURIComponent(q.trim())}>See all results for “{q.trim()}” →</Link>
     </div>}
   </form>;
 }

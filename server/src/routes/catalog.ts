@@ -60,6 +60,267 @@ async function collectionWhere(handle: string): Promise<Prisma.ProductWhereInput
   return { AND: and };
 }
 
+const SEARCH_STOP_WORDS = new Set([
+  'saree', 'sarees', 'sari', 'saris', 'colour', 'colours', 'color', 'colors',
+  'in', 'for', 'with', 'and', 'the', 'of', 'a', 'an', 'shade', 'shades', 'tone', 'tones',
+]);
+
+const SINGULAR_TOKEN: Record<string, string> = {
+  reds: 'red', pinks: 'pink', blues: 'blue', greens: 'green', yellows: 'yellow',
+  golds: 'gold', oranges: 'orange', purples: 'purple', violets: 'violet', whites: 'white',
+  blacks: 'black', browns: 'brown', greys: 'grey', grays: 'grey', corals: 'coral',
+  silks: 'silk', pastels: 'pastel', maroons: 'maroon', peaches: 'peach', borders: 'border',
+  weddings: 'wedding',
+};
+
+const COLOUR_SYNONYMS: Record<string, { families: string[]; terms: string[] }> = {
+  red: {
+    families: ['red'],
+    terms: ['red', 'maroon', 'crimson', 'ruby', 'scarlet', 'sindoor', 'vermilion', 'kumkum', 'brick', 'burgundy', 'garnet', 'cherry', 'chilli', 'wine', 'mehroon', 'meroon', 'mahroon'],
+  },
+  maroon: {
+    families: ['red'],
+    terms: ['maroon', 'wine', 'burgundy', 'crimson', 'ruby', 'plum', 'mehroon', 'meroon', 'mahroon'],
+  },
+  crimson: {
+    families: ['red'],
+    terms: ['crimson', 'red', 'ruby', 'maroon', 'scarlet'],
+  },
+  pink: {
+    families: ['pink'],
+    terms: ['pink', 'rose', 'rani', 'magenta', 'fuchsia', 'blush', 'lotus', 'salmon', 'gulabi', 'onion', 'plum pink', 'baby pink', 'hot pink'],
+  },
+  rose: {
+    families: ['pink'],
+    terms: ['rose', 'pink', 'blush', 'rani', 'dusty pink', 'salmon'],
+  },
+  rani: {
+    families: ['pink'],
+    terms: ['rani', 'magenta', 'pink', 'fuchsia', 'hot pink'],
+  },
+  magenta: {
+    families: ['pink', 'purple'],
+    terms: ['magenta', 'rani', 'fuchsia', 'pink', 'plum'],
+  },
+  blue: {
+    families: ['blue'],
+    terms: ['blue', 'navy', 'royal', 'cobalt', 'sapphire', 'indigo', 'teal', 'peacock', 'aqua', 'turquoise', 'sky', 'cyan', 'cerulean', 'powder', 'denim', 'prussian'],
+  },
+  navy: {
+    families: ['blue'],
+    terms: ['navy', 'blue', 'indigo', 'royal', 'midnight'],
+  },
+  turquoise: {
+    families: ['blue', 'green'],
+    terms: ['turquoise', 'aqua', 'teal', 'peacock', 'rama', 'sea green'],
+  },
+  aqua: {
+    families: ['blue', 'green'],
+    terms: ['aqua', 'turquoise', 'teal', 'powder', 'sky', 'sea green'],
+  },
+  teal: {
+    families: ['blue', 'green'],
+    terms: ['teal', 'peacock', 'rama', 'aqua', 'turquoise', 'sea green'],
+  },
+  peacock: {
+    families: ['blue', 'green'],
+    terms: ['peacock', 'teal', 'rama', 'turquoise', 'royal blue'],
+  },
+  green: {
+    families: ['green'],
+    terms: ['green', 'emerald', 'olive', 'pistachio', 'pista', 'mint', 'bottle', 'mehendi', 'mehndi', 'sage', 'jade', 'rama', 'parrot', 'leaf', 'lime', 'moss', 'forest', 'sea green'],
+  },
+  pista: {
+    families: ['green'],
+    terms: ['pista', 'pistachio', 'mint', 'sage', 'green'],
+  },
+  pistachio: {
+    families: ['green'],
+    terms: ['pistachio', 'pista', 'mint', 'sage', 'green'],
+  },
+  emerald: {
+    families: ['green'],
+    terms: ['emerald', 'green', 'bottle', 'jade'],
+  },
+  yellow: {
+    families: ['gold'],
+    terms: ['yellow', 'mustard', 'haldi', 'lemon', 'turmeric', 'marigold', 'sunflower', 'ochre', 'amber', 'gold', 'golden', 'mango', 'canary', 'butter'],
+  },
+  gold: {
+    families: ['gold'],
+    terms: ['gold', 'golden', 'mustard', 'yellow', 'ochre', 'amber', 'champagne', 'bronze', 'copper'],
+  },
+  golden: {
+    families: ['gold'],
+    terms: ['golden', 'gold', 'mustard', 'yellow', 'champagne'],
+  },
+  mustard: {
+    families: ['gold'],
+    terms: ['mustard', 'yellow', 'haldi', 'gold', 'ochre', 'turmeric', 'amber'],
+  },
+  haldi: {
+    families: ['gold'],
+    terms: ['haldi', 'yellow', 'mustard', 'turmeric', 'marigold', 'gold'],
+  },
+  orange: {
+    families: ['orange'],
+    terms: ['orange', 'coral', 'terracotta', 'rust', 'tangerine', 'saffron', 'kesar', 'peach', 'apricot', 'salmon', 'copper', 'sindoori'],
+  },
+  coral: {
+    families: ['orange', 'pink'],
+    terms: ['coral', 'peach', 'salmon', 'terracotta', 'orange', 'pink'],
+  },
+  peach: {
+    families: ['orange', 'pink'],
+    terms: ['peach', 'coral', 'apricot', 'salmon', 'blush'],
+  },
+  rust: {
+    families: ['orange', 'red'],
+    terms: ['rust', 'terracotta', 'copper', 'orange', 'brick', 'brown'],
+  },
+  purple: {
+    families: ['purple'],
+    terms: ['purple', 'violet', 'lavender', 'lilac', 'mauve', 'plum', 'wine', 'jamun', 'brinjal', 'grape', 'magenta', 'amethyst', 'mulberry', 'berry', 'orchid'],
+  },
+  violet: {
+    families: ['purple'],
+    terms: ['violet', 'purple', 'lavender', 'lilac', 'mauve', 'plum', 'jamun'],
+  },
+  lavender: {
+    families: ['purple'],
+    terms: ['lavender', 'lilac', 'mauve', 'violet', 'purple'],
+  },
+  plum: {
+    families: ['purple', 'red'],
+    terms: ['plum', 'wine', 'purple', 'maroon', 'burgundy', 'berry', 'mauve'],
+  },
+  wine: {
+    families: ['red', 'purple'],
+    terms: ['wine', 'maroon', 'burgundy', 'plum', 'ruby', 'berry', 'crimson'],
+  },
+  white: {
+    families: ['white'],
+    terms: ['white', 'off white', 'off-white', 'ivory', 'cream', 'pearl', 'milk', 'beige', 'champagne', 'silver', 'sand', 'muhurtham', 'ecru', 'kora'],
+  },
+  ivory: {
+    families: ['white'],
+    terms: ['ivory', 'off white', 'off-white', 'cream', 'white', 'pearl', 'beige', 'champagne', 'muhurtham'],
+  },
+  cream: {
+    families: ['white'],
+    terms: ['cream', 'ivory', 'off white', 'off-white', 'white', 'beige', 'champagne', 'sand'],
+  },
+  black: {
+    families: ['black'],
+    terms: ['black', 'charcoal', 'jet', 'ebony', 'onyx', 'graphite', 'slate'],
+  },
+  grey: {
+    families: ['black'],
+    terms: ['grey', 'gray', 'silver', 'ash', 'slate', 'charcoal', 'pewter', 'smoke'],
+  },
+  gray: {
+    families: ['black'],
+    terms: ['gray', 'grey', 'silver', 'ash', 'slate', 'charcoal', 'pewter', 'smoke'],
+  },
+  silver: {
+    families: ['white', 'black'],
+    terms: ['silver', 'grey', 'gray', 'ash', 'pearl', 'ivory'],
+  },
+  brown: {
+    families: ['orange', 'red'],
+    terms: ['brown', 'bronze', 'copper', 'rust', 'terracotta', 'tan', 'chocolate', 'cocoa', 'coffee', 'camel', 'chestnut', 'taupe'],
+  },
+  bronze: {
+    families: ['orange', 'gold'],
+    terms: ['bronze', 'copper', 'brown', 'gold', 'rust'],
+  },
+  beige: {
+    families: ['white', 'gold'],
+    terms: ['beige', 'cream', 'ivory', 'sand', 'taupe', 'champagne', 'fawn', 'silver beige'],
+  },
+  pastel: {
+    families: ['white', 'pink', 'blue', 'green'],
+    terms: ['pastel', 'peach', 'blush', 'mint', 'lavender', 'lilac', 'powder', 'aqua', 'pistachio', 'ivory', 'cream', 'rose', 'sage', 'sky', 'dusty'],
+  },
+};
+
+const OCCASION_SEARCH: Record<string, string> = {
+  wedding: 'wedding',
+  bridal: 'wedding',
+  bride: 'wedding',
+  muhurtham: 'wedding',
+  festive: 'festive',
+  festival: 'festive',
+  diwali: 'festive',
+  pongal: 'festive',
+  party: 'party',
+  reception: 'party',
+  office: 'office',
+  work: 'office',
+  everyday: 'everyday',
+  daily: 'everyday',
+  casual: 'everyday',
+  gift: 'gifting',
+  gifting: 'gifting',
+};
+
+function buildSearchWhere(raw: string): Prisma.ProductWhereInput | null {
+  const cleaned = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').trim();
+  if (!cleaned) return null;
+
+  // Preserve hyphenated colour phrases like "off-white" or "off white".
+  const parts = cleaned
+    .replace(/\boff[\s-]+white\b/g, 'off-white')
+    .split(/\s+/)
+    .map((t) => SINGULAR_TOKEN[t] ?? t)
+    .filter(Boolean);
+
+  const meaningful = parts.filter((t) => !SEARCH_STOP_WORDS.has(t));
+  const tokens = (meaningful.length ? meaningful : []).slice(0, 5);
+  if (!tokens.length) return null;
+
+  const clauses: Prisma.ProductWhereInput[] = tokens.map((token) => {
+    const key = token === 'off-white' ? 'white' : token;
+    const syn = COLOUR_SYNONYMS[key];
+    const terms = Array.from(new Set(syn ? [token, ...syn.terms] : [token]));
+    const or: Prisma.ProductWhereInput[] = [];
+
+    if (syn?.families.length) {
+      or.push({ colours: { some: { family: { in: syn.families } } } });
+    }
+    const occ = OCCASION_SEARCH[token];
+    if (occ) {
+      or.push({ occasions: { array_contains: [occ] } });
+    }
+    // Single EXISTS subquery for all colour name shades (fast on MySQL).
+    or.push({
+      colours: {
+        some: {
+          OR: terms.map((term) => ({ colourName: { contains: term } })),
+        },
+      },
+    });
+    // Match exact token across all searchable text fields.
+    or.push(
+      { fabric: { contains: token } },
+      { weave: { contains: token } },
+      { work: { contains: token } },
+      { description: { contains: token } },
+    );
+    // Match every colour synonym across name, border, and pallu.
+    for (const term of terms) {
+      or.push(
+        { name: { contains: term } },
+        { border: { contains: term } },
+        { pallu: { contains: term } },
+      );
+    }
+    return { OR: or };
+  });
+
+  return clauses.length === 1 ? clauses[0]! : { AND: clauses };
+}
+
 catalog.get(
   '/products',
   ah(async (req, res) => {
@@ -73,9 +334,8 @@ catalog.get(
     if (q.sale) and.push({ price: { lt: prisma.product.fields.mrp } });
     if (q.category) and.push({ category: { slug: q.category } });
     if (q.q) {
-      and.push({
-        OR: [{ name: { contains: q.q } }, { fabric: { contains: q.q } }, { weave: { contains: q.q } }, { description: { contains: q.q } }],
-      });
+      const sw = buildSearchWhere(q.q);
+      if (sw) and.push(sw);
     }
     if (q.fabric.length) and.push({ fabric: { in: q.fabric } });
     if (q.work.length) and.push({ work: { in: q.work } });
@@ -211,9 +471,10 @@ catalog.get(
   '/search/suggest',
   ah(async (req, res) => {
     const { q } = parse(z.object({ q: z.string().trim().min(1).max(60) }), req.query);
+    const sw = buildSearchWhere(q);
     const [products, collections] = await Promise.all([
       prisma.product.findMany({
-        where: { isActive: true, OR: [{ name: { contains: q } }, { fabric: { contains: q } }, { weave: { contains: q } }] },
+        where: sw ? { isActive: true, AND: [sw] } : { isActive: true },
         include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
         take: 6,
         orderBy: { popularity: 'desc' },
