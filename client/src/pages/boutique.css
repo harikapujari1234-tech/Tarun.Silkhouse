@@ -619,19 +619,6 @@
 .ts-foot .share a:nth-child(5) {
   background: #34a9d9;
 }
-.ts-foot .chat {
-  position: absolute;
-  bottom: 2.8vw;
-  right: 1.2vw;
-  background: linear-gradient(#64ef69, #21ba35);
-  border-radius: 20%;
-  width: clamp(40px, 3.8vw, 58px);
-  aspect-ratio: 1;
-}
-.ts-foot .chat svg {
-  width: 90%;
-  height: 90%;
-}
 .ts-foot .appreciate {
   background: black;
   color: white;
@@ -698,23 +685,11 @@
   .ts-foot .brand p {
     margin: 6px 0;
   }
-  .ts-foot .chat {
-    bottom: 35px;
-    right: 5vw;
-  }
   .ts-foot .appreciate {
     padding: 38px;
   }
 }
 
-.ts-foot .chat {
-  display: grid;
-  place-items: center;
-}
-.ts-foot .chat svg {
-  width: 75%;
-  height: 75%;
-}
 .ts-foot .appreciate button {
   margin: auto;
 }
@@ -772,9 +747,6 @@
 .ts .feature img {
   position: relative;
   background: #ffe6cd;
-}
-.ts .chat {
-  color: white;
 }
 .ts .campaign-copy strong,
 .ts .campaign-copy em {

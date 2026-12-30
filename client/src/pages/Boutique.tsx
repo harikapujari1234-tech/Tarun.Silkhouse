@@ -17,7 +17,6 @@ import {
   Pause,
   Play,
   ThumbsUp,
-  MessageCircle,
   UserRound,
 } from 'lucide-react';
 import { useBag, useBoot, useAuth, useUI, useWish } from '@/store';
@@ -510,13 +509,6 @@ export function BoutiqueFooter() {
           <Link to="/track">Track Order</Link>
         </section>
       </div>
-      <a
-        className="chat"
-        aria-label="Contact Tarun Silks"
-        href={whatsapp && whatsapp !== '919999999999' ? 'https://wa.me/' + whatsapp : 'mailto:' + s.email}
-      >
-        <MessageCircle />
-      </a>
       <div className="store-credit">
         © {new Date().getFullYear()} {s.storeName}
       </div>

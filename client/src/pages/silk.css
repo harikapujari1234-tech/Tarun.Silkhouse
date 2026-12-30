@@ -116,8 +116,6 @@
 .silk-gallery>p {margin:0 auto 34px;background:#f6eada;color:#5b2a24;padding:14px 16px;line-height:1.6}
 .silk-gallery a img {box-shadow:0 6px 22px #38110d10;border-radius:2px;outline:1px solid #ebcb9270;outline-offset:-6px}
 .silk-gallery a:hover img {outline-color:#ffe6ac}
-.ts-foot .chat {background:#714032;color:#fff0cf;border-radius:50%;display:grid;place-items:center;bottom:17px;right:4%}
-.ts-foot .chat svg {width:52%;height:52%}
 .ts-foot .brand p {margin:1em 0 0;font-size:1em}
 .ts-foot .share {flex-wrap:wrap}
 .ts .story-arch .frame {border-radius:50% 50% 0 0 /40% 40% 0 0}
