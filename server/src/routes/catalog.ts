@@ -287,9 +287,24 @@ catalog.get('/reviews', ah(async (_req, res) => {
     where: { status: 'APPROVED', product: { isActive: true } },
     orderBy: { createdAt: 'desc' },
     take: 30,
-    select: { body: true, rating: true, product: { select: { name: true, slug: true } } },
+    select: {
+      title: true,
+      body: true,
+      rating: true,
+      photos: true,
+      createdAt: true,
+      product: { select: { name: true, slug: true } },
+      user: { select: { name: true } },
+    },
   });
-  res.json({ items: reviews.map(({product,...review}) => ({...review, ...product})) });
+  res.json({
+    items: reviews.map(({ product, user, photos, ...review }) => ({
+      ...review,
+      ...product,
+      customerName: user.name?.split(' ')[0] ?? 'Customer',
+      photos: (photos as string[] | null) ?? [],
+    })),
+  });
 }));
 
 import {activeBanners} from '../lib/banners.ts';

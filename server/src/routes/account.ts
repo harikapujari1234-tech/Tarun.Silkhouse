@@ -1,12 +1,19 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { requireUser } from '../lib/auth.ts';
 import { ah, badRequest, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, toCard } from '../lib/serialize.ts';
 import { stripTags } from '../lib/sanitize.ts';
+import { storeImage } from '../lib/storage.ts';
 import { publicOrder, shipSchema } from './checkout.ts';
 import { buildReturnStatus, getReturnsPolicy, getReturnStatusMap } from '../lib/returns.ts';
+
+const reviewUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 4 },
+});
 
 export const account = Router();
 account.use(requireUser);
@@ -128,6 +135,33 @@ account.delete(
   }),
 );
 
+/** Optional customer photos for a delivered saree review (max 4). */
+account.post(
+  '/reviews/photos',
+  reviewUpload.array('files', 4),
+  ah(async (req, res) => {
+    const productId = typeof req.body?.productId === 'string' ? req.body.productId.trim() : '';
+    if (!productId) throw badRequest('Missing saree reference.');
+    const email = req.user!.email;
+    const item = await prisma.orderItem.findFirst({
+      where: {
+        productId,
+        order: { status: 'DELIVERED', OR: [{ userId: req.user!.id }, ...(email ? [{ email }] : [])] },
+      },
+      select: { orderId: true },
+    });
+    if (!item) throw badRequest('You can upload photos only for sarees that have been delivered to you.', 'not_delivered');
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    if (!files.length) throw badRequest('Please choose at least one photo.');
+    const urls: string[] = [];
+    for (const f of files) {
+      const stored = await storeImage(f.buffer);
+      urls.push(stored.main);
+    }
+    res.json({ urls });
+  }),
+);
+
 /** Reviews only after the order containing that saree is delivered. */
 account.post(
   '/reviews',
@@ -138,7 +172,15 @@ account.post(
         rating: z.number().int().min(1).max(5),
         title: z.string().trim().max(80).optional(),
         body: z.string().trim().min(10).max(2000),
-        photos: z.array(z.string().startsWith('/uploads/')).max(4).optional(),
+        photos: z
+          .array(
+            z
+              .string()
+              .regex(/^\/uploads\/[a-zA-Z0-9/._-]+$/)
+              .refine((u) => !u.includes('..'), 'Invalid photo path'),
+          )
+          .max(4)
+          .optional(),
       }),
       req.body,
     );
@@ -151,10 +193,25 @@ account.post(
       select: { orderId: true },
     });
     if (!item) throw badRequest('You can review a saree after it has been delivered to you', 'not_delivered');
+    const photos = b.photos ?? [];
     const r = await prisma.review.upsert({
       where: { userId_productId_orderId: { userId: req.user!.id, productId: b.productId, orderId: item.orderId } },
-      create: { ...b, title: b.title ? stripTags(b.title) : null, body: stripTags(b.body), userId: req.user!.id, orderId: item.orderId },
-      update: { rating: b.rating, title: b.title ? stripTags(b.title) : null, body: stripTags(b.body), photos: b.photos, status: 'PENDING' },
+      create: {
+        productId: b.productId,
+        rating: b.rating,
+        title: b.title ? stripTags(b.title) : null,
+        body: stripTags(b.body),
+        photos,
+        userId: req.user!.id,
+        orderId: item.orderId,
+      },
+      update: {
+        rating: b.rating,
+        title: b.title ? stripTags(b.title) : null,
+        body: stripTags(b.body),
+        photos,
+        status: 'PENDING',
+      },
     });
     res.json({ review: { id: r.id, status: r.status } });
   }),

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Share2, Star, Truck } from 'lucide-react';
+import { Check, Share2, Star, Truck, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PaymentTerms } from '@/components/CardBuy';
 import { CatalogueSaree, SareePhotos, SareeFacts } from './SareeShowcase';
@@ -13,6 +13,7 @@ import { useLiveVersion } from '@/lib/live';
 import { track } from '@/lib/analytics';
 import { dateIN, inr, occasionLabel, pctOff } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
+import { variant } from '@/lib/image';
 import type { Card, Product as P, Review, Stitching } from '@/lib/types';
 import { useBag, useRecent, useUI } from '@/store';
 
@@ -187,6 +188,7 @@ function ProductDetail({slug}:{slug:string}) {
   const [fallPico, setFallPico] = useState(false);
   const [stitch, setStitch] = useState<Stitching | undefined>();
   const [stitchOpen, setStitchOpen] = useState(false);
+  const [reviewPhoto, setReviewPhoto] = useState<string | null>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const add = useBag((s) => s.add);
   const openBag = useBag((s) => s.setOpen);
@@ -453,9 +455,17 @@ function ProductDetail({slug}:{slug:string}) {
                 {r.title && <p className="mt-2 font-serif text-xl">{r.title}</p>}
                 <p className="mt-1 text-[15px]">{r.body}</p>
                 {r.photos.length > 0 && (
-                  <div className="mt-3 flex gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {r.photos.map((ph) => (
-                      <img key={ph} src={variant(ph, 'thumb')} alt="" className="h-20 w-16 rounded-lg object-cover" loading="lazy" />
+                      <button
+                        key={ph}
+                        type="button"
+                        onClick={() => setReviewPhoto(ph)}
+                        className="overflow-hidden rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-gold"
+                        aria-label="View review photo"
+                      >
+                        <img src={variant(ph, 'thumb')} alt="" className="h-20 w-16 object-cover transition-transform hover:scale-105" loading="lazy" />
+                      </button>
                     ))}
                   </div>
                 )}
@@ -525,6 +535,31 @@ function ProductDetail({slug}:{slug:string}) {
           }}
         />
       </Sheet>
+
+      {reviewPhoto && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/80 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Customer review photo"
+          onClick={() => setReviewPhoto(null)}
+        >
+          <button
+            type="button"
+            aria-label="Close photo"
+            onClick={() => setReviewPhoto(null)}
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-ivory/90 text-ink shadow"
+          >
+            <X size={20} />
+          </button>
+          <img
+            src={variant(reviewPhoto, 'main')}
+            alt="Customer review"
+            className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

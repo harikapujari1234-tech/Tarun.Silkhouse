@@ -10,6 +10,7 @@ import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 're
 import { Framed, Sheet, Spinner } from '@/components/ui';
 import { currentToken, del, get, patch, post, put } from '@/lib/api';
 import { dateIN, inr, occasionLabel, statusLabel, waLink } from '@/lib/format';
+import { variant } from '@/lib/image';
 import { useBoot, useUI } from '@/store';
 import { AdjustDialog, Box, Field, PageHead, RichEditor, Toggle, UploadButton } from './kit';
 import HomeEditor from './HomeEditor';
@@ -941,6 +942,7 @@ function Reviews() {
         rating: number;
         title: string | null;
         body: string;
+        photos?: string[] | null;
         createdAt: string;
         product: { name: string; slug: string };
         user: { name: string | null; email: string | null };
@@ -974,6 +976,15 @@ function Reviews() {
                 <span className="text-line">{'★'.repeat(5 - r.rating)}</span> {r.title && <strong>{r.title}</strong>}
               </p>
               <p className="mt-1 text-[15px]">{r.body}</p>
+              {Array.isArray(r.photos) && r.photos.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {r.photos.map((ph) => (
+                    <a key={ph} href={variant(ph, 'main')} target="_blank" rel="noreferrer" aria-label="Open review photo">
+                      <img src={variant(ph, 'thumb')} alt="" className="h-20 w-16 rounded-lg border border-line object-cover" loading="lazy" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="mt-3 flex gap-2">
                 {status !== 'APPROVED' && (
                   <button

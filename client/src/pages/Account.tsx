@@ -1,15 +1,16 @@
 import { useRemoteList } from '@/lib/useRemoteList';
-import { LogOut, Eye, EyeOff, Star, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Camera, LogOut, Eye, EyeOff, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { Wordmark } from '@/components/Ornaments';
 import { ProductCard } from '@/components/ProductCard';
 import { Empty, Sheet, Spinner } from '@/components/ui';
-import { del, patch, post } from '@/lib/api';
+import { currentToken, del, patch, post } from '@/lib/api';
 import { prepareSignIn, devSignIn, resetPassword, signInEmail, signInGoogle, signOut } from '@/lib/auth';
 
 import { dateIN, inr, statusLabel } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
+import { variant } from '@/lib/image';
 import type { Address, Card, PublicOrder } from '@/lib/types';
 import { useAuth, useBoot, useUI, useWish, type Theme } from '@/store';
 import { OrderSummary, ReturnPanel, Timeline } from './Orders';
@@ -230,19 +231,83 @@ function ReviewSheet({ target, onClose }: { target: { name: string; productId: s
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const toast = useUI((s) => s.toast);
+
+  useEffect(() => {
+    setRating(5);
+    setTitle('');
+    setBody('');
+    setPhotos([]);
+    setUploading(false);
+    setErr(null);
+  }, [target?.productId]);
+
+  async function pickPhotos(list: FileList | null) {
+    if (!list || !list.length || !target) return;
+    const remaining = 4 - photos.length;
+    if (remaining <= 0) {
+      setErr('You can add up to 4 photos per review.');
+      return;
+    }
+    const chosen = Array.from(list).slice(0, remaining);
+    const skipped = list.length > remaining;
+    setUploading(true);
+    setErr(null);
+    try {
+      const converted = await Promise.all(
+        chosen.map(async (file) => {
+          if (!/\.hei[cf]$/i.test(file.name)) return file;
+          const { heicTo } = await import('heic-to/csp');
+          const blob = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
+          return new File([blob], `${file.name}.jpg`, { type: 'image/jpeg' });
+        }),
+      );
+      const fd = new FormData();
+      fd.append('productId', target.productId);
+      converted.forEach((f) => fd.append('files', f));
+      const token = await currentToken();
+      const res = await fetch('/api/account/reviews/photos', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: fd,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error?.message ?? 'Could not upload photo. Please try again.');
+      }
+      const nextUrls: string[] = Array.isArray(data?.urls) ? data.urls : [];
+      setPhotos((prev) => [...prev, ...nextUrls].slice(0, 4));
+      if (skipped) setErr('Only the first 4 photos are kept for a review.');
+    } catch (e2) {
+      setErr((e2 as Error).message || 'Could not upload photo. Please try again.');
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
   return (
     <Sheet open={!!target} onClose={onClose} title="Write a review" side="bottom">
       <form
         className="space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (uploading) return;
           setBusy(true);
           setErr(null);
           try {
-            await post('/account/reviews', { productId: target!.productId, rating, title: title || undefined, body });
+            await post('/account/reviews', {
+              productId: target!.productId,
+              rating,
+              title: title || undefined,
+              body,
+              ...(photos.length ? { photos } : {}),
+            });
             toast('Thank you — your review will appear after a quick check');
             onClose();
           } catch (e2) {
@@ -262,9 +327,57 @@ function ReviewSheet({ target, onClose }: { target: { name: string; productId: s
         </div>
         <input className="field" placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
         <textarea className="field" rows={4} required minLength={10} placeholder="How did it look and feel?" value={body} onChange={(e) => setBody(e.target.value)} />
+
+        {/* Optional review photos */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] text-muted">Photos (optional — up to 4)</span>
+            <span className="text-[12px] text-muted tabular-nums">{photos.length}/4</span>
+          </div>
+          {photos.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {photos.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="relative h-20 w-16 overflow-hidden rounded-lg border border-line bg-paper">
+                  <img src={variant(url, 'thumb')} alt={`Review photo ${idx + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`Remove photo ${idx + 1}`}
+                    onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink/80 text-white"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {photos.length < 4 && (
+            <div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,.heic,.heif"
+                multiple
+                hidden
+                onChange={(e) => void pickPhotos(e.target.files)}
+              />
+              <button
+                type="button"
+                disabled={uploading || busy}
+                onClick={() => fileRef.current?.click()}
+                className="btn-ghost min-h-[42px] w-full border-dashed text-[14px] disabled:opacity-60"
+              >
+                {uploading ? <Spinner /> : <Camera size={16} />}
+                {uploading ? 'Uploading photos…' : photos.length ? 'Add another photo' : 'Add photos (optional)'}
+              </button>
+              <p className="mt-1 text-[11px] text-muted">JPEG, PNG, WebP or iPhone HEIC · max 10 MB each. Leave empty if you prefer text only.</p>
+            </div>
+          )}
+        </div>
+
         {err && <p className="text-[14px] text-danger">{err}</p>}
-        <button className="btn-primary w-full" disabled={busy}>
-          Submit review
+        <button className="btn-primary w-full" disabled={busy || uploading}>
+          {busy ? 'Submitting…' : 'Submit review'}
         </button>
       </form>
     </Sheet>

@@ -24,6 +24,7 @@ import { useLiveVersion } from '@/lib/live';
 import { cached, get, post } from '@/lib/api';
 
 import { useSeo } from '@/lib/hooks';
+import { variant } from '@/lib/image';
 import type { Card } from '@/lib/types';
 import { Framed } from '@/components/ui';
 import './boutique.css';
@@ -519,7 +520,9 @@ export function BoutiqueFooter() {
   );
 }
 export function CustomerReviews() {
-  const [rows, setRows] = useState<{ body: string; rating: number; slug: string; name: string }[] | null>(null);
+  const [rows, setRows] = useState<
+    { title?: string | null; body: string; rating: number; slug: string; name: string; customerName?: string; photos?: string[] }[] | null
+  >(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     cached<{ items: NonNullable<typeof rows> }>('/reviews')
@@ -542,7 +545,18 @@ export function CustomerReviews() {
                     {r.name}
                   </Link>
                   <p>{'★'.repeat(r.rating)}</p>
-                  <p>{r.body}</p>
+                  {r.title && <p className="mt-1 font-medium">{r.title}</p>}
+                  <p className="mt-1">{r.body}</p>
+                  {r.photos && r.photos.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {r.photos.map((ph) => (
+                        <a key={ph} href={variant(ph, 'main')} target="_blank" rel="noreferrer" aria-label="Open review photo">
+                          <img src={variant(ph, 'thumb')} alt="" className="h-24 w-20 rounded-lg border border-line object-cover" loading="lazy" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {r.customerName && <p className="mt-2 text-xs text-muted">{r.customerName} · verified buyer</p>}
                 </article>
               ))}
     </section>
