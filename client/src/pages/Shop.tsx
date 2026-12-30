@@ -253,8 +253,8 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
       </section>
 
       {gallery ? <MeenaGallery query={params.get("q")||""} /> : emptyCollection ? null : <>
-      <div className="page-x py-8">
-        <div className="mb-6 grid grid-cols-2 items-center gap-3 border-b border-line pb-4 lg:flex lg:items-center lg:justify-end lg:border-0 lg:pb-0">
+      <div className="sticky top-[var(--header-h)] z-40 w-full border-b border-line bg-ivory shadow-sm lg:static lg:border-0 lg:bg-transparent lg:shadow-none">
+        <div className="page-x grid grid-cols-2 items-center gap-3 py-3 lg:flex lg:items-center lg:justify-end lg:pb-0 lg:pt-8">
           <button
             type="button"
             onClick={() => setSheet(true)}
@@ -286,6 +286,8 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
             </div>
           </div>
         </div>
+      </div>
+      <div className="page-x py-6 lg:pt-6">
 
         {active.length > 0 && (
           <div className="mb-6 flex flex-wrap gap-2">
