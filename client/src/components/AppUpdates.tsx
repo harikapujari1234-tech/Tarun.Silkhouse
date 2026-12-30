@@ -15,20 +15,29 @@ function save(k: string, value: string) {
 }
 async function messaging() {
   const b = useBoot.getState().boot!;
-  const [{ initializeApp }, sdk] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
-  if (!await sdk.isSupported()) throw Error('unsupported');
+  const [{ initializeApp, getApps, getApp }, sdk] = await Promise.all([
+    import('firebase/app'),
+    import('firebase/messaging'),
+  ]);
+  if (!await sdk.isSupported()) throw Error('Notifications are not supported in this browser.');
   const reg = await Promise.race([
     navigator.serviceWorker.ready,
-    new Promise<never>((_, reject) => setTimeout(() => reject(Error('worker')), 12000)),
+    new Promise<never>((_, reject) => setTimeout(() => reject(Error('Service worker not ready — reload and try again.')), 12000)),
   ]);
-  if (!reg?.active) throw Error('worker');
-  return { sdk, client: sdk.getMessaging(initializeApp(b.firebase!)), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
+  if (!reg?.active) throw Error('Service worker not active — reload and try again.');
+  // Reuse the default Firebase app if Auth already initialized it (avoids app/duplicate-app errors).
+  const fbApp = getApps().length ? getApp() : initializeApp(b.firebase!);
+  return { sdk, client: sdk.getMessaging(fbApp), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
 }
 async function register() {
   const { sdk, client, options } = await messaging();
   const token = await sdk.getToken(client, options);
+  if (!token) throw Error('Could not get notification token from Firebase.');
   const previous = saved(key);
-  await post('/push/subscribe', { token, platform: isIOS() ? 'iPhone or iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop' });
+  await post('/push/subscribe', {
+    token,
+    platform: isIOS() ? 'iPhone or iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop',
+  });
   save(key, token);
   if (previous && previous !== token) await post('/push/unsubscribe', { token: previous }).catch(() => {});
 }
@@ -52,23 +61,29 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
   const [visible, show] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const supported = !!(boot?.pushKey && boot.firebase?.messagingSenderId && boot.firebase.appId &&
+  // On iOS, Web Push only works inside the installed Home Screen app. On Android & Desktop it works everywhere.
+  const canPushHere = app || !isIOS();
+  const supported = !!(canPushHere && boot?.pushKey && boot.firebase?.messagingSenderId && boot.firebase.appId &&
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
   const appleGuide = !app && isIOS();
-  const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
+  const showAlertPrompt = app && supported && !subscribed && Notification.permission !== 'denied';
+  const snooze = showAlertPrompt ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
   const shopping = pathname === '/' || (/^\/(shop|collections|products|edits|account|track)(\/|$)/.test(pathname));
-  const eligible = isInstagram() ? false : app ? supported && !subscribed && Notification.permission !== 'denied'
-    : enabled && (native || isIOS() || /Android/i.test(navigator.userAgent)) && (native || !saved('ts-installed'));
+  const eligible = isInstagram() ? false : showAlertPrompt
+    ? true
+    : !app && enabled && (native || isIOS() || /Android/i.test(navigator.userAgent)) && (native || !saved('ts-installed'));
+
   useEffect(() => {
-    if (!ready || !app || !supported) return;
+    if (!ready || !supported) return;
     if (Notification.permission === 'granted') {
-      // Automatically register (or refresh token) whenever permission is already granted — even if storage was cleared.
+      // Automatically register (or refresh token) whenever permission is granted — even if storage was cleared.
       void register().then(() => setSubscribed(true)).catch(() => {});
     } else if (saved(key)) {
       setSubscribed(false);
       void post('/push/unsubscribe', { token: saved(key) }).then(() => save(key, '')).catch(() => {});
     }
-  }, [ready, app, supported, account]);
+  }, [ready, supported, account]);
+
   useEffect(() => {
     show(false);
     if (!eligible || !shopping || Number(saved(snooze)) > Date.now()) return;
@@ -81,11 +96,12 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
     timer = window.setTimeout(check, app ? 900 : 1800);
     return () => window.clearTimeout(timer);
   }, [eligible, pathname, snooze, shopping, app]);
+
   function dismiss() {
     show(false);
-    // In the installed app, remind again in 24h until alerts are enabled (vs 7 days for the install invite).
-    save(snooze, String(Date.now() + (app ? 86400000 : 7 * 86400000)));
+    save(snooze, String(Date.now() + (showAlertPrompt ? 86400000 : 7 * 86400000)));
   }
+
   async function toggle() {
     setBusy(true);
     setNote('');
@@ -100,34 +116,44 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
       } else {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
-          setNote('Alerts are off. Allow notifications in your device settings to enable them.');
+          setNote('Alerts are blocked. Allow notifications in your browser or phone settings to enable them.');
           return;
         }
         await register();
         setSubscribed(true);
-        setNote('New arrivals and offers are on for this device.');
+        setNote('Alerts enabled for this device.');
         dismiss();
       }
-    } catch { setNote('Could not update alerts. Check your connection and try again.'); }
-    finally { setBusy(false); }
+    } catch (e) {
+      const msg = (e as { code?: string; message?: string })?.code || (e as Error)?.message || '';
+      console.error('[push]', e);
+      setNote(msg ? `Could not update alerts (${msg}).` : 'Could not update alerts. Check your connection and try again.');
+    } finally { setBusy(false); }
   }
-  const button = <button className="ts-update-action" disabled={busy} onClick={app ? toggle : () => { dismiss(); install(); }}>
-    {app ? <Bell size={16}/> : <Download size={16}/>}
-    {app ? busy ? 'Updating…' : subscribed ? 'Turn off alerts' : 'Enable alerts' : native ? 'Install app' : 'How to install'}
+
+  const alertBtn = <button type="button" className="ts-update-action" disabled={busy} onClick={toggle}>
+    <Bell size={16}/>
+    {busy ? 'Updating…' : subscribed ? 'Turn off alerts' : 'Enable alerts'}
   </button>;
+  const installBtn = <button type="button" className="ts-update-action" disabled={busy} onClick={() => { dismiss(); install(); }}>
+    <Download size={16}/>
+    {native ? 'Install app' : 'How to install'}
+  </button>;
+  const primaryBtn = showAlertPrompt ? alertBtn : installBtn;
+
   return <>
-    {app && (supported || subscribed) && <div className="my-3">{button}<p role="status">{note}</p></div>}
-    {visible && shopping && (eligible || (app && note && !subscribed)) && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
+    {(supported || subscribed) && <div className="my-3">{alertBtn}{note && <p role="status" className="mt-1 text-xs">{note}</p>}</div>}
+    {visible && shopping && eligible && createPortal(<aside aria-label="Tarun Silks app" className="ts-update">
       <img width="52" height="52" src="/icons/icon-192.png" alt=""/>
       {appleGuide ? <div>
         <strong>Install Tarun Silks on your {navigator.userAgent.includes('iPhone') ? 'iPhone' : 'iPad'}</strong>
         <AppleSteps />
         <p>Missing the option? Tap <b>Edit Actions</b> at the bottom of the Share menu.</p>
         <button className="ts-update-action" onClick={dismiss}>Got it</button>
-      </div> : <div><strong>{app ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
-        <p>{app ? 'Tap Enable alerts once to receive new sarees, offers, and updates right on this device. Works for guests too — turn off anytime in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers after installation.'}</p>
+      </div> : <div><strong>{showAlertPrompt ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
+        <p>{showAlertPrompt ? 'Tap Enable alerts once to receive new sarees, offers, and updates right on this device. Works for guests too — turn off anytime in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers anytime.'}</p>
         {note && <p role="status">{note}</p>}
-        <div className="flex flex-wrap items-center gap-2">{button}<button className="ts-later" onClick={dismiss}>Not now</button></div>
+        <div className="flex flex-wrap items-center gap-2">{primaryBtn}<button className="ts-later" onClick={dismiss}>Not now</button></div>
       </div>}
       <button aria-label="Dismiss" className="ts-invite-close" onClick={dismiss}><X size={18}/></button>
     </aside>, document.body)}
