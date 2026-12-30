@@ -56,13 +56,15 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
     'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator);
   const appleGuide = !app && isIOS();
   const snooze = app ? 'ts-alert-later' : appleGuide ? 'ts-ios-guide-later' : 'ts-install-later';
-  const shopping = pathname === '/' || (/^\/(shop|collections|products|edits)(\/|$)/.test(pathname));
+  const shopping = pathname === '/' || (/^\/(shop|collections|products|edits|account|track)(\/|$)/.test(pathname));
   const eligible = isInstagram() ? false : app ? supported && !subscribed && Notification.permission !== 'denied'
     : enabled && (native || isIOS() || /Android/i.test(navigator.userAgent)) && (native || !saved('ts-installed'));
   useEffect(() => {
-    if (!ready || !app || !supported || !saved(key)) return;
-    if (Notification.permission === 'granted') void register().catch(() => {});
-    else {
+    if (!ready || !app || !supported) return;
+    if (Notification.permission === 'granted') {
+      // Automatically register (or refresh token) whenever permission is already granted — even if storage was cleared.
+      void register().then(() => setSubscribed(true)).catch(() => {});
+    } else if (saved(key)) {
       setSubscribed(false);
       void post('/push/unsubscribe', { token: saved(key) }).then(() => save(key, '')).catch(() => {});
     }
@@ -76,12 +78,13 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
         timer = window.setTimeout(check, 1200);
       } else show(true);
     };
-    timer = window.setTimeout(check, 1800);
+    timer = window.setTimeout(check, app ? 900 : 1800);
     return () => window.clearTimeout(timer);
-  }, [eligible, pathname, snooze, shopping]);
+  }, [eligible, pathname, snooze, shopping, app]);
   function dismiss() {
     show(false);
-    save(snooze, String(Date.now() + 7 * 86400000));
+    // In the installed app, remind again in 24h until alerts are enabled (vs 7 days for the install invite).
+    save(snooze, String(Date.now() + (app ? 86400000 : 7 * 86400000)));
   }
   async function toggle() {
     setBusy(true);
@@ -122,7 +125,7 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
         <p>Missing the option? Tap <b>Edit Actions</b> at the bottom of the Share menu.</p>
         <button className="ts-update-action" onClick={dismiss}>Got it</button>
       </div> : <div><strong>{app ? 'Be first to see new sarees' : 'Tarun Silks on your home screen'}</strong>
-        <p>{app ? 'Get alerts for new collections and offers. Signed-in devices are linked to your email. Turn alerts off in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers after installation.'}</p>
+        <p>{app ? 'Tap Enable alerts once to receive new sarees, offers, and updates right on this device. Works for guests too — turn off anytime in the footer.' : 'Shop new sarees in one tap. Choose alerts for new arrivals and offers after installation.'}</p>
         {note && <p role="status">{note}</p>}
         <div className="flex flex-wrap items-center gap-2">{button}<button className="ts-later" onClick={dismiss}>Not now</button></div>
       </div>}

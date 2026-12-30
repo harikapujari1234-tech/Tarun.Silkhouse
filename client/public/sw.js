@@ -84,15 +84,21 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', event => {
   if (!event.data) return;
   let data;
-  try { data = event.data.json().data; } catch { return; }
+  try {
+    const payload = event.data.json();
+    data = payload?.data || payload?.notification;
+  } catch { return; }
   if (!data?.title || !data.body) return;
   event.waitUntil(self.registration.showNotification(data.title, {
-    body: data.body, icon: '/icons/icon-192.png', data: { path: data.path }
+    body: data.body,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { path: data.path },
   }));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const path = event.notification.data?.path;
-  const safe = typeof path === 'string' && /^\/(?:shop|collections\/[a-z0-9-]+|products\/[a-z0-9-]+)?$/.test(path);
+  const safe = typeof path === 'string' && /^\/(?:shop|track|collections\/[a-z0-9-]+|products\/[a-z0-9-]+)?$/.test(path);
   event.waitUntil(self.clients.openWindow(new URL(safe ? path : '/', self.location.origin).href));
 });

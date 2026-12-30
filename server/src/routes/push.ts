@@ -48,7 +48,7 @@ broadcasts.get('/notifications', ah(async (_req, res) => {
 const message = z.object({
   title: z.string().trim().min(1).max(65),
   body: z.string().trim().min(1).max(180),
-  path: z.string().regex(/^\/(?:shop|collections\/[a-z0-9-]+|products\/[a-z0-9-]+)?$/).max(220),
+  path: z.string().regex(/^\/(?:shop|track|collections\/[a-z0-9-]+|products\/[a-z0-9-]+)?$/).max(220),
   test: z.boolean(),
 });
 let sending = false;
