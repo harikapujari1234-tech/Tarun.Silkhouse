@@ -8,6 +8,8 @@ import { razorpay } from '../../lib/razorpay.ts';
 import { getSettings } from '../../lib/settings.ts';
 import { sendMail, layout } from '../../lib/mail.ts';
 import { env } from '../../env.ts';
+import { bump } from '../../lib/cache.ts';
+import { getReturnStatusMap } from '../../lib/returns.ts';
 
 export const adminOrders = Router();
 
@@ -76,6 +78,7 @@ adminOrders.get(
       prisma.order.count({ where }),
       prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * 30, take: 30, include: { _count: { select: { items: true } } } }),
     ]);
+    const claims = await getReturnStatusMap(rows.map((o) => o.id));
     res.json({
       total,
       pages: Math.ceil(total / 30),
@@ -90,6 +93,7 @@ adminOrders.get(
         status: o.status,
         paymentMethod: o.paymentMethod,
         items: o._count.items,
+        returnStage: claims.get(o.id)?.stage ?? null,
       })),
     });
   }),
@@ -129,6 +133,7 @@ adminOrders.post(
         void sendMail(full.email, `Order ${full.number} ${b.status.toLowerCase()}`, html);
       }
     }
+    bump();
     res.json({ order: o });
   }),
 );
@@ -146,6 +151,7 @@ adminOrders.patch(
       req.body,
     );
     const o = await prisma.order.update({ where: { id: req.params.id }, data: { ...b, trackingUrl: b.trackingUrl || null } });
+    bump();
     res.json({ order: o });
   }),
 );

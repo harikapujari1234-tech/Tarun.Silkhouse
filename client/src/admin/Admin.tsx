@@ -15,6 +15,7 @@ import {
   Package,
   Percent,
   Pin,
+  RotateCcw,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -43,6 +44,7 @@ const NAV: [string, string, typeof Home][] = [
   ['/admin', 'Dashboard', BarChart3],
   ['/admin/reports', 'Reports', BarChart3],
   ['/admin/orders', 'Orders', ShoppingBag],
+  ['/admin/returns', 'Returns', RotateCcw],
   ['/admin/products', 'Products', Package],
   ['/admin/collections', 'Collections', LayoutGrid],
   ['/admin/categories', 'Categories', Tags],
@@ -193,7 +195,7 @@ export default function Admin() {
     role === 'catalogue'
       ? ['products', 'collections', 'categories', 'media', 'trending', 'instagram']
       : ['orders', 'payments'].includes(role || '')
-        ? ['orders']
+        ? ['orders', 'returns']
         : null;
   if (user?.isAdmin && !role) return <Spinner />;
   if (role === 'error') return <button className="btn" onClick={() => window.location.reload()}>Could not load data. Retry</button>;

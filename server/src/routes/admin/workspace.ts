@@ -6,6 +6,15 @@ import { prisma, Prisma } from '../../db.ts';
 import { ah, badRequest, conflict, parse, forbidden } from '../../lib/errors.ts';
 import { bump } from '../../lib/cache.ts';
 import { adminEmails } from '../../env.ts';
+import {
+  exchangeClaimSchema,
+  exchangeKey,
+  getExchangeClaim,
+  getReturnsPolicy,
+  RETURN_STAGES,
+  RETURNS_POLICY_KEY,
+  returnsPolicySchema,
+} from '../../lib/returns.ts';
 
 export const workspace = Router();
 const role = z.enum(['manager', 'catalogue', 'orders', 'payments']);
@@ -23,10 +32,10 @@ workspace.use(
         access === 'manager' ||
         (access === 'catalogue' &&
           ['products', 'collections', 'categories', 'media', 'inventory', 'supply', 'trending', 'instagram'].includes(segment)) ||
-        (access === 'orders' && segment === 'orders' && !/\/refund\/?$/i.test(req.path)) ||
+        (access === 'orders' && (segment === 'returns' || (segment === 'orders' && !/\/refund\/?$/i.test(req.path)))) ||
         (access === 'payments' &&
-          segment === 'orders' &&
-          (req.method === 'GET' || /\/refund\/?$/i.test(req.path)));
+          (segment === 'returns' ||
+            (segment === 'orders' && (req.method === 'GET' || /\/refund\/?$/i.test(req.path)))));
       if (!allowed || ['team', 'access', 'activity', 'backup'].includes(segment))
         throw forbidden('Ask the store owner for access to this section.');
     }
@@ -329,7 +338,7 @@ workspace.get(
 workspace.get(
   '/orders/:id/exchange',
   ah(async (req, res) => {
-    res.json((await prisma.setting.findUnique({ where: { key: 'exchange:' + req.params.id } }))?.value ?? {});
+    res.json((await getExchangeClaim(req.params.id)) ?? {});
   }),
 );
 workspace.put(
@@ -337,15 +346,95 @@ workspace.put(
   ah(async (req, res) => {
     const b = parse(
       z.object({
-        stage: z.enum(['Requested', 'Reviewing', 'Approved', 'Declined', 'Replacement sent']),
-        notes: z.string().max(2000),
-        video: z.union([z.literal(''), z.string().url().startsWith('https://').max(1200)]),
+        stage: z.enum(RETURN_STAGES),
+        notes: z.string().max(2000).default(''),
+        reply: z.string().max(1000).default(''),
+        video: z.union([z.literal(''), z.string().url().startsWith('https://').max(1200)]).default(''),
       }),
       req.body,
     );
-    const key = 'exchange:' + req.params.id;
+    const key = exchangeKey(req.params.id);
     await prisma.order.findUniqueOrThrow({ where: { id: req.params.id } });
-    await prisma.setting.upsert({ where: { key }, create: { key, value: b }, update: { value: b } });
-    res.json({ ok: true });
+    const prev = await getExchangeClaim(req.params.id);
+    const now = new Date().toISOString();
+    const next = {
+      ...(prev ?? { reason: '', description: '', requestedBy: 'admin' as const, requestedAt: now }),
+      stage: b.stage,
+      notes: b.notes,
+      reply: b.reply,
+      video: b.video,
+      updatedAt: now,
+    };
+    await prisma.setting.upsert({ where: { key }, create: { key, value: next }, update: { value: next } });
+    bump();
+    res.json({ ok: true, claim: next });
+  }),
+);
+workspace.get(
+  '/returns',
+  ah(async (_req, res) => {
+    const [policy, rows] = await Promise.all([
+      getReturnsPolicy(),
+      prisma.setting.findMany({ where: { key: { startsWith: 'exchange:' } } }),
+    ]);
+    const claims: { orderId: string; claim: z.infer<typeof exchangeClaimSchema> }[] = [];
+    for (const r of rows) {
+      const parsed = exchangeClaimSchema.safeParse(r.value);
+      if (parsed.success) claims.push({ orderId: r.key.slice('exchange:'.length), claim: parsed.data });
+    }
+    const orders = claims.length
+      ? await prisma.order.findMany({
+          where: { id: { in: claims.map((c) => c.orderId) } },
+          select: {
+            id: true,
+            number: true,
+            shipName: true,
+            phone: true,
+            email: true,
+            shipCity: true,
+            total: true,
+            status: true,
+            paymentMethod: true,
+            createdAt: true,
+            _count: { select: { items: true } },
+          },
+        })
+      : [];
+    const byId = new Map(orders.map((o) => [o.id, o]));
+    const items = claims
+      .map(({ orderId, claim }) => {
+        const order = byId.get(orderId);
+        if (!order) return null;
+        return {
+          orderId,
+          orderNumber: order.number,
+          customerName: order.shipName,
+          phone: order.phone,
+          email: order.email,
+          city: order.shipCity,
+          total: order.total,
+          orderStatus: order.status,
+          paymentMethod: order.paymentMethod,
+          itemsCount: order._count.items,
+          orderDate: order.createdAt,
+          ...claim,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (b!.updatedAt || b!.requestedAt).localeCompare(a!.updatedAt || a!.requestedAt));
+    res.json({ policy, items });
+  }),
+);
+workspace.put(
+  '/returns/policy',
+  ah(async (req, res) => {
+    const policy = parse(returnsPolicySchema, req.body);
+    await prisma.setting.upsert({
+      where: { key: RETURNS_POLICY_KEY },
+      create: { key: RETURNS_POLICY_KEY, value: policy },
+      update: { value: policy },
+    });
+    bump();
+    res.json({ policy });
   }),
 );

@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { ah, badRequest, conflict, notFound, parse } from '../lib/errors.ts';
 import { log } from '../lib/log.ts';
-import { whatsappOrderText } from '../lib/mail.ts';
+import { bump } from '../lib/cache.ts';
+import { layout, sendMail, whatsappOrderText } from '../lib/mail.ts';
+import { buildReturnStatus, exchangeKey, getExchangeClaim, getReturnsPolicy, RETURN_REASONS } from '../lib/returns.ts';
+import { env } from '../env.ts';
 import { createOrder, markPaid } from '../lib/orders.ts';
 import { buildQuote, quoteInputSchema } from '../lib/pricing.ts';
 import { razorpay, razorpayEnabled, razorpayKeyId, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.ts';
@@ -161,7 +164,8 @@ checkout.get(
       include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('We could not find an order with that number and phone');
-    res.json({ order: publicOrder(o) });
+    const [policy, claim] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id)]);
+    res.json({ order: { ...publicOrder(o), returnStatus: buildReturnStatus(o, policy, claim) } });
   }),
 );
 
@@ -222,7 +226,8 @@ checkout.post(
       include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('Order not found');
-    res.json({ order: publicOrder(o) });
+    const [policy, claim] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id)]);
+    res.json({ order: { ...publicOrder(o), returnStatus: buildReturnStatus(o, policy, claim) } });
   }),
 );
 
@@ -250,6 +255,79 @@ checkout.post(
       prisma.cart.update({ where: { id: cart.id }, data: { email: b.email ?? cart.email, userId: req.user?.id ?? cart.userId, remindedAt: null } }),
     ]);
     res.json({ cartId: cart.id });
+  }),
+);
+
+checkout.post(
+  '/orders/return-request',
+  ah(async (req, res) => {
+    const b = parse(
+      z.object({
+        number: z.string().trim().toUpperCase().min(4).max(30),
+        phone: phone.optional(),
+        reason: z.enum(RETURN_REASONS),
+        description: z.string().trim().min(5, 'Please briefly describe the issue').max(1500),
+        video: z.union([z.literal(''), z.string().trim().url().startsWith('https://').max(1200)]).default(''),
+        agreed: z.literal(true),
+      }),
+      req.body,
+    );
+    const where = req.user
+      ? {
+          number: b.number,
+          OR: [
+            { userId: req.user.id },
+            ...(req.user.email ? [{ email: req.user.email }] : []),
+            ...(b.phone ? [{ phone: b.phone }] : []),
+          ],
+        }
+      : b.phone
+        ? { number: b.number, phone: b.phone }
+        : null;
+    if (!where) throw badRequest('Enter the mobile number used for this order.');
+    const o = await prisma.order.findFirst({ where, include: { events: { orderBy: { createdAt: 'asc' } } } });
+    if (!o) throw notFound('Order not found');
+    const [policy, existing] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id)]);
+    if (existing) throw conflict('A return/exchange request has already been submitted for this order.');
+    const check = buildReturnStatus(o, policy, existing);
+    if (!check.eligible) throw badRequest(check.reason ?? 'This order is not eligible for a return request.');
+    if (policy.requireVideo && !b.video) {
+      throw badRequest('Please paste an https:// parcel-opening (unboxing) video link (e.g. Google Drive or YouTube unlisted).');
+    }
+    const now = new Date().toISOString();
+    const claim = {
+      stage: 'Requested' as const,
+      notes: '',
+      reply: '',
+      video: b.video,
+      reason: b.reason,
+      description: b.description,
+      requestedBy: 'customer' as const,
+      requestedAt: now,
+      updatedAt: now,
+    };
+    await prisma.$transaction([
+      prisma.setting.upsert({
+        where: { key: exchangeKey(o.id) },
+        create: { key: exchangeKey(o.id), value: claim },
+        update: { value: claim },
+      }),
+      prisma.orderStatusEvent.create({
+        data: { orderId: o.id, status: o.status, note: `Return/exchange requested: ${b.reason}` },
+      }),
+    ]);
+    bump();
+    if (env.ORDER_ALERT_EMAIL) {
+      void layout(
+        `Return requested · ${o.number}`,
+        `<p>Customer <strong>${o.shipName}</strong> (${o.phone}) requested a return/exchange.</p>
+         <p><strong>Reason:</strong> ${b.reason}</p>
+         <p><strong>Details:</strong> ${b.description.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)}</p>
+         ${b.video ? `<p><a href="${b.video}">View unboxing video</a></p>` : ''}
+         <p><a href="${env.PUBLIC_URL}/admin/returns">Open Admin Returns</a></p>`,
+      ).then((html) => sendMail(env.ORDER_ALERT_EMAIL!, `Return requested — ${o.number}`, html));
+    }
+    res.json({ returnStatus: buildReturnStatus(o, policy, claim) });
   }),
 );
 

@@ -6,6 +6,7 @@ import { ah, badRequest, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, toCard } from '../lib/serialize.ts';
 import { stripTags } from '../lib/sanitize.ts';
 import { publicOrder, shipSchema } from './checkout.ts';
+import { buildReturnStatus, getReturnsPolicy, getReturnStatusMap } from '../lib/returns.ts';
 
 export const account = Router();
 account.use(requireUser);
@@ -38,7 +39,10 @@ account.get(
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
-    res.json({ items: rows.map(publicOrder) });
+    const [policy, claims] = await Promise.all([getReturnsPolicy(), getReturnStatusMap(rows.map((r) => r.id))]);
+    res.json({
+      items: rows.map((r) => ({ ...publicOrder(r), returnStatus: buildReturnStatus(r, policy, claims.get(r.id) ?? null) })),
+    });
   }),
 );
 

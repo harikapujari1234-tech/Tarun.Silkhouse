@@ -3,7 +3,8 @@ import Exchange from './Exchange';
 import BannerManager from './BannerManager';
 import Trending from './Trending';
 import InstagramManager from './InstagramManager';
-import { ArrowDown, ArrowUp, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2 } from 'lucide-react';
+import ReturnsPage from './Returns';
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Framed, Sheet, Spinner } from '@/components/ui';
@@ -26,6 +27,7 @@ type OrderRow = {
   status: string;
   paymentMethod: string;
   items: number;
+  returnStage?: string | null;
 };
 const STATUSES = ['PLACED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED', 'PENDING_PAYMENT'];
 const NEXT: Record<string, string[]> = {
@@ -132,7 +134,17 @@ function OrdersList() {
                   <td className="p-3">{o.paymentMethod === 'COD' ? 'COD' : 'Online'}</td>
                   <td className="p-3">{inr(o.total)}</td>
                   <td className="p-3">
-                    <span className={pill(o.status)}>{statusLabel[o.status]}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={pill(o.status)}>{statusLabel[o.status]}</span>
+                      {o.returnStage && (
+                        <Link
+                          to="/admin/returns"
+                          className="rounded-full bg-danger/10 px-2.5 py-1 text-[11px] font-medium text-danger hover:underline"
+                        >
+                          Return: {o.returnStage}
+                        </Link>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -294,10 +306,72 @@ function OrderDetail() {
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Box title="Status">
-            <p className="mb-4">
-              <span className={pill(o.status)}>{statusLabel[o.status]}</span>
-            </p>
+          <Box title="Order Flow (Flipkart-style tracker)">
+            {(() => {
+              const steps = [
+                { key: 'PLACED', label: 'Ordered' },
+                { key: 'PACKED', label: 'Packed' },
+                { key: 'SHIPPED', label: 'Shipped' },
+                { key: 'DELIVERED', label: 'Delivered' },
+              ];
+              const cur = steps.findIndex((s) => s.key === o.status);
+              const ended = o.status === 'CANCELLED' || o.status === 'RETURNED';
+              return (
+                <div className="mb-5">
+                  <div className="grid grid-cols-4 gap-2">
+                    {steps.map((step, i) => {
+                      const done = !ended && cur >= i;
+                      const isCurrent = !ended && cur === i;
+                      const canClick = !busy && NEXT[o.status]?.includes(step.key);
+                      const ev = o.events.find((e) => e.status === step.key);
+                      return (
+                        <button
+                          key={step.key}
+                          type="button"
+                          disabled={!canClick}
+                          onClick={() => void move(step.key)}
+                          title={canClick ? `Click to mark ${step.label}` : undefined}
+                          className={`rounded-xl border p-3 text-center transition-colors ${
+                            done
+                              ? isCurrent
+                                ? 'border-sage bg-sage/15 text-ink'
+                                : 'border-sage/50 bg-sage/10 text-ink'
+                              : canClick
+                                ? 'cursor-pointer border-maroon/50 bg-blush/60 text-maroon hover:border-maroon hover:bg-blush'
+                                : 'border-line bg-paper text-muted'
+                          }`}
+                        >
+                          <span
+                            className={`mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold ${
+                              done
+                                ? 'bg-sage text-white'
+                                : canClick
+                                  ? 'bg-maroon text-white'
+                                  : 'bg-line text-muted'
+                            }`}
+                          >
+                            {done ? <Check size={14} strokeWidth={2.8} /> : i + 1}
+                          </span>
+                          <span className="block text-[13px] font-medium">{step.label}</span>
+                          {ev ? (
+                            <span className="mt-0.5 block text-[11px] text-muted">
+                              {dateIN(ev.createdAt, { day: 'numeric', month: 'short' })}
+                            </span>
+                          ) : canClick ? (
+                            <span className="mt-0.5 block text-[11px] font-medium text-maroon">Click to set</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {ended && (
+                    <p className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-[13px] text-danger">
+                      Current status: <strong>{statusLabel[o.status]}</strong>
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
             <div className="flex flex-wrap gap-2">
               {NEXT[o.status].map((s) => (
                 <button
@@ -390,9 +464,26 @@ function OrderDetail() {
               <p className="mt-4 rounded-lg bg-blush p-3 font-serif text-lg italic">Gift note: “{o.giftMessage}”</p>
             )}
           </Box>
-          <Box title="Shipping & notes">
+          <Box title="Courier Delivery & Tracking">
+            <p className="mb-3 text-[13px] text-muted">
+              Enter your delivery partner and tracking link. Customers see this live on their Track Order page.
+            </p>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {['Delhivery', 'DTDC', 'BlueDart', 'India Post', 'Professional Couriers', 'ST Courier', 'Ecom Express'].map(
+                (partner) => (
+                  <button
+                    key={partner}
+                    type="button"
+                    className={`chip px-3 py-1 text-[12px] ${ship.courier === partner ? 'border-maroon bg-blush text-maroon' : ''}`}
+                    onClick={() => setShip({ ...ship, courier: partner })}
+                  >
+                    {partner}
+                  </button>
+                ),
+              )}
+            </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Courier">
+              <Field label="Delivery partner">
                 <input
                   className="field"
                   value={ship.courier}
@@ -400,10 +491,10 @@ function OrderDetail() {
                   placeholder="Delhivery, DTDC…"
                 />
               </Field>
-              <Field label="AWB number">
+              <Field label="AWB / Tracking number">
                 <input className="field" value={ship.awb} onChange={(e) => setShip({ ...ship, awb: e.target.value })} />
               </Field>
-              <Field label="Tracking link">
+              <Field label="Courier tracking link">
                 <input
                   className="field"
                   value={ship.trackingUrl}
@@ -422,19 +513,64 @@ function OrderDetail() {
                 />
               </Field>
             </div>
-            <button
-              className="btn-primary mt-4 min-h-[42px] px-5"
-              onClick={async () => {
-                try {
-                  await patch(`/admin/orders/${id}`, ship);
-                  toast('Saved');
-                } catch (e) {
-                  toast((e as Error).message, 'error');
-                }
-              }}
-            >
-              Save
-            </button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                className="btn-ghost min-h-[42px] px-5"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await patch(`/admin/orders/${id}`, ship);
+                    toast('Courier details saved');
+                    await load();
+                  } catch (e) {
+                    toast((e as Error).message, 'error');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Save details
+              </button>
+              {NEXT[o.status]?.includes('SHIPPED') && (
+                <button
+                  className="btn-primary min-h-[42px] px-5"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!ship.courier.trim() || !ship.trackingUrl.trim()) {
+                      toast('Enter both Delivery partner and Courier tracking link first.', 'error');
+                      return;
+                    }
+                    setBusy(true);
+                    try {
+                      await patch(`/admin/orders/${id}`, ship);
+                      await post(`/admin/orders/${id}/status`, {
+                        status: 'SHIPPED',
+                        note: `Shipped via ${ship.courier.trim()}${ship.awb.trim() ? ` (AWB: ${ship.awb.trim()})` : ''}`,
+                      });
+                      toast('Saved & marked Shipped — customer notified');
+                      await load();
+                    } catch (e) {
+                      toast((e as Error).message, 'error');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <Truck size={16} /> Save &amp; Mark Shipped
+                </button>
+              )}
+              {ship.trackingUrl && (
+                <a
+                  href={ship.trackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="chip min-h-[42px] px-4"
+                >
+                  Open tracking link <ExternalLink size={14} />
+                </a>
+              )}
+            </div>
           </Box>
         </div>
         <div className="space-y-6">
@@ -1918,6 +2054,7 @@ export default function Ops() {
     <Routes>
       <Route path="orders" element={<OrdersList />} />
       <Route path="orders/:id" element={<OrderDetail key={route.pathname} />} />
+      <Route path="returns" element={<ReturnsPage />} />
       <Route path="customers" element={<Customers />} />
       <Route path="discounts" element={<Discounts />} />
       <Route path="reviews" element={<Reviews />} />

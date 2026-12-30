@@ -119,7 +119,29 @@ export type Boot = {
   devAuth: boolean;
 };
 
+export type ReturnStage = 'Requested' | 'Reviewing' | 'Approved' | 'Declined' | 'Replacement sent' | 'Refunded';
+
+export type ReturnStatus = {
+  enabled: boolean;
+  windowDays: number;
+  requireVideo: boolean;
+  conditions: string;
+  eligible: boolean;
+  reason?: string;
+  deadline?: string;
+  claim: {
+    stage: ReturnStage;
+    video: string;
+    reason: string;
+    description: string;
+    reply: string;
+    requestedAt: string;
+    updatedAt: string;
+  } | null;
+};
+
 export type PublicOrder = {
+  returnStatus?: ReturnStatus;
   advance?:number; balance?:number;
   number: string;
   status: string;

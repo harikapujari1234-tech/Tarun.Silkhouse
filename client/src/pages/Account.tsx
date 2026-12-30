@@ -12,7 +12,7 @@ import { dateIN, inr, statusLabel } from '@/lib/format';
 import { useSeo } from '@/lib/hooks';
 import type { Address, Card, PublicOrder } from '@/lib/types';
 import { useAuth, useBoot, useUI, useWish, type Theme } from '@/store';
-import { OrderSummary, Timeline } from './Orders';
+import { OrderSummary, ReturnPanel, Timeline } from './Orders';
 
 /* -------------------------------------------------- sign in */
 export function SignIn() {
@@ -198,6 +198,13 @@ function OrdersTab() {
         {open && (
           <div className="space-y-8">
             <Timeline order={open} />
+            <ReturnPanel
+              order={open}
+              onUpdated={(rs) => {
+                setOpen({ ...open, returnStatus: rs });
+                setOrders((prev) => prev?.map((x) => (x.number === open.number ? { ...x, returnStatus: rs } : x)) ?? prev);
+              }}
+            />
             <OrderSummary order={open} />
             {open.status === 'DELIVERED' && (
               <div>
