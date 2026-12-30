@@ -8,6 +8,7 @@ import { ah, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, productInclude, toCard, toProduct } from '../lib/serialize.ts';
 import { getSettings } from '../lib/settings.ts';
 import { devAuthBypass, env } from '../env.ts';
+import { razorpayEnabled, razorpayKeyId } from '../lib/razorpay.ts';
 
 export const catalog = Router();
 
@@ -275,7 +276,7 @@ catalog.get(
       firebase: firebaseStatus === 'initialized' && env.FIREBASE_WEB_API_KEY
         ? { apiKey: env.FIREBASE_WEB_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, appId: env.FIREBASE_APP_ID, messagingSenderId: env.FIREBASE_MESSAGING_SENDER_ID }
         : null,
-      razorpayKeyId: env.RAZORPAY_KEY_SECRET ? env.RAZORPAY_KEY_ID ?? null : null,
+      razorpayKeyId: razorpayEnabled() ? razorpayKeyId() : null,
       devAuth: devAuthBypass,
     });
   }),

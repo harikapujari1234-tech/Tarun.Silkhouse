@@ -226,6 +226,7 @@ export default function Checkout() {
           },
         },
         handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          setError(null);
           try {
             await post('/checkout/verify', resp);
             done();

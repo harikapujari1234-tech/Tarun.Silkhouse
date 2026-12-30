@@ -49,6 +49,7 @@ app.use(
         'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
         'worker-src': ["'self'", 'blob:'],
+        'form-action': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
       },
     },
     crossOriginEmbedderPolicy: false,

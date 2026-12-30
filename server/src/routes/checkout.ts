@@ -1,13 +1,12 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
-import { env } from '../env.ts';
 import { ah, badRequest, conflict, notFound, parse } from '../lib/errors.ts';
 import { log } from '../lib/log.ts';
 import { whatsappOrderText } from '../lib/mail.ts';
 import { createOrder, markPaid } from '../lib/orders.ts';
 import { buildQuote, quoteInputSchema } from '../lib/pricing.ts';
-import { razorpay, razorpayEnabled, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.ts';
+import { razorpay, razorpayEnabled, razorpayKeyId, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.ts';
 
 export const checkout = Router();
 
@@ -91,7 +90,7 @@ checkout.post(
     }
     res.json({
       order: { number: order.number, status: order.status, total: order.total },
-      razorpay: { keyId: env.RAZORPAY_KEY_ID, orderId: rzpOrderId, amount: pay.amount, currency: 'INR' },
+      razorpay: { keyId: razorpayKeyId(), orderId: rzpOrderId, amount: pay.amount, currency: 'INR' },
     });
   }),
 );
@@ -106,8 +105,18 @@ checkout.post(
     if (!verifyPaymentSignature(b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature)) {
       throw badRequest('Payment could not be verified. Contact the store before retrying.', 'bad_signature');
     }
-    const payment=await razorpay().payments.fetch(b.razorpay_payment_id);
-    await checkCapture(b.razorpay_order_id,payment);
+    let payment = await razorpay().payments.fetch(b.razorpay_payment_id);
+    if (payment.status === 'authorized' && payment.order_id === b.razorpay_order_id && payment.currency === 'INR') {
+      const expected = await prisma.payment.findUnique({ where: { razorpayOrderId: b.razorpay_order_id } });
+      if (expected && Number(payment.amount) === expected.amount) {
+        try {
+          payment = await razorpay().payments.capture(b.razorpay_payment_id, expected.amount, 'INR');
+        } catch {
+          payment = await razorpay().payments.fetch(b.razorpay_payment_id);
+        }
+      }
+    }
+    await checkCapture(b.razorpay_order_id, payment);
     const order = await markPaid(b.razorpay_order_id, b.razorpay_payment_id, { source: 'checkout' });
     res.json({ order: { number: order.number, status: order.status } });
   }),
