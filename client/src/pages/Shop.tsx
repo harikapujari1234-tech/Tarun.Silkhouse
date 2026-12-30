@@ -37,7 +37,7 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
     const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
     set(k, next.length ? next.join(',') : null);
   };
-  const group = (title: string, k: string, opts: { value: string; label: string; swatch?: string; count?: number }[]) => (
+  const group = (title: string, k: string, opts: { value: string; label: string; swatch?: string }[]) => (
     <fieldset className="border-b border-line py-5">
       <legend className="mb-3 font-serif text-xl">{title}</legend>
       <div className="flex flex-wrap gap-2">
@@ -45,7 +45,6 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
           <button key={o.value} type="button" className="chip" aria-pressed={list(k).includes(o.value)} onClick={() => toggle(k, o.value)}>
             {o.swatch && <span className="h-3.5 w-3.5 rounded-full border border-ink/15" style={{ background: o.swatch }} />}
             {o.label}
-            {o.count !== undefined && <span className="text-[12px] opacity-60">{o.count}</span>}
           </button>
         ))}
       </div>
@@ -53,7 +52,7 @@ function Filters({ params, set, facets }: { params: URLSearchParams; set: (k: st
   );
   return (
     <div>
-      {facets && group('Fabric', 'fabric', facets.fabrics.map((f) => ({ value: f.value, label: f.value, count: f.count })))}
+      {facets && group('Fabric', 'fabric', facets.fabrics.map((f) => ({ value: f.value, label: f.value })))}
       {group('Occasion', 'occasion', Object.entries(occasionLabel).map(([value, label]) => ({ value, label })))}
       {group(
         'Colour',
@@ -241,7 +240,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
             </h1>
             {!col?.description && story && <p className="guide-caption">{story[3]}</p>}
             {col?.description && <RichText html={col.description} className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-[#FBF7F0]/75 md:text-[18px] [&_a]:text-[#E6C27A]" />}
-            <p className="design-count mt-5 text-[15px] text-[#E6C27A]">{gallery ? "Meenakari catalogue" : items ? `${meta.total} ${meta.total === 1 ? 'saree' : 'sarees'}` : ' '}</p>
+            {gallery && <p className="design-count mt-5 text-[15px] text-[#E6C27A]">Meenakari catalogue</p>}
           </div>
           {cover && (
             <div className="relative ml-auto mr-[5%] mt-2 aspect-[4/5] w-[90%] max-w-[365px] md:mr-[8%]">
@@ -255,11 +254,10 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
 
       {gallery ? <MeenaGallery query={params.get("q")||""} /> : emptyCollection ? null : <>
       <div className="page-x py-8">
-        <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
+        <div className="sticky top-[var(--header-h)] z-30 -mx-5 mb-6 flex items-center justify-between gap-3 border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none lg:justify-end">
           <button className="chip lg:hidden" onClick={() => setSheet(true)}>
             <SlidersHorizontal size={16} /> Filters {active.length > 0 && `(${active.length})`}
           </button>
-          <p className="hidden text-[14px] text-muted lg:block">{items ? `${meta.total} sarees` : 'Loading…'}</p>
           <label className="flex items-center gap-2 text-[14px]">
             <span className="hidden sm:inline">Sort</span>
             <select className="rounded-full border border-line bg-paper px-4 py-2" value={params.get('sort') ?? 'featured'} onChange={(e) => set('sort', e.target.value === 'featured' ? null : e.target.value)}>
@@ -313,12 +311,6 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
             )}
             {items && meta.page < meta.pages && (
               <div className="mt-14 text-center">
-                <p className="mb-3 text-[14px] text-muted">
-                  Showing {items.length} of {meta.total}
-                </p>
-                <div className="mx-auto mb-6 h-0.5 w-60 bg-line">
-                  <div className="h-full bg-gold transition-[width] duration-900 ease-silk" style={{ width: `${Math.round((items.length / Math.max(1, meta.total)) * 100)}%` }} />
-                </div>
                 <button className="btn-ghost" onClick={loadMore} disabled={loadingMore}>
                   {loadingMore ? 'Loading…' : 'Load more sarees'}
                 </button>
@@ -335,7 +327,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
         side="bottom"
         footer={
           <button className="btn-primary w-full" onClick={() => setSheet(false)}>
-            Show {meta.total} sarees
+            Show sarees
           </button>
         }
       >

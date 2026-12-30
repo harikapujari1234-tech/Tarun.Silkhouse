@@ -129,7 +129,7 @@ export function ExploreSarees(){
         <div className="fabric-grid">{items.map(p=><ProductCard key={p.id} p={p}/>)}</div>
         {loadMoreError && <p role="alert">Couldn’t load more sarees. Please try again.</p>}
         {!configured && page<pages
-          ? <button type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Loading…':loadMoreError?'Retry loading more':`View more sarees (${items.length} of ${total})`}</button>
+          ? <button type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Loading…':loadMoreError?'Retry loading more':'View more sarees'}</button>
           : <Link to="/shop">View all sarees</Link>}
       </>
     )}
