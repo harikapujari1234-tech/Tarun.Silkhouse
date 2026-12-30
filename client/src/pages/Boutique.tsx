@@ -77,7 +77,6 @@ function Social() {
 }
 export function BoutiqueHeader() {
   const [open, setOpen] = useState(false);
-  const headRef = useRef<HTMLElement>(null);
   const { pathname, search } = useLocation();
   const bag = useBag(),
     wish = useWish((s) => s.ids.length),
@@ -85,23 +84,9 @@ export function BoutiqueHeader() {
   useEffect(() => {
     setOpen(false);
   }, [pathname, search]);
-  useEffect(() => {
-    const el = headRef.current;
-    if (!el) return;
-    const sync = () => {
-      const h = Math.round(el.getBoundingClientRect().height);
-      if (h > 0) document.documentElement.style.setProperty('--header-h', `${h}px`);
-    };
-    sync();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   return (
     <>
       <header
-        ref={headRef}
         className="ts ts-head"
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false);
