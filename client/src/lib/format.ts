@@ -29,13 +29,17 @@ export const workLabel: Record<string, string> = { zari: 'Zari', embroidery: 'Em
 export const colourFamilies: { value: string; label: string; hex: string }[] = [
   { value: 'red', label: 'Reds', hex: '#B3282D' },
   { value: 'pink', label: 'Pinks', hex: '#C2185B' },
-  { value: 'orange', label: 'Corals', hex: '#E5674F' },
-  { value: 'gold', label: 'Yellows & gold', hex: '#D9A21B' },
+  { value: 'orange', label: 'Oranges & corals', hex: '#E5674F' },
+  { value: 'yellow', label: 'Yellows & gold', hex: '#D9A21B' },
   { value: 'green', label: 'Greens', hex: '#2E7D32' },
   { value: 'blue', label: 'Blues', hex: '#283593' },
   { value: 'purple', label: 'Purples', hex: '#5A2160' },
-  { value: 'white', label: 'Ivory & pastels', hex: '#EFE3C8' },
-  { value: 'black', label: 'Black & grey', hex: '#3B3B3B' },
+  { value: 'cream', label: 'Cream & ivory', hex: '#EFE3C8' },
+  { value: 'brown', label: 'Browns & bronze', hex: '#7B4B2A' },
+  { value: 'grey', label: 'Grey & black', hex: '#5A5A5A' },
+  { value: 'gold', label: 'Gold', hex: '#C99A2E' },
+  { value: 'white', label: 'White', hex: '#F7F4EE' },
+  { value: 'black', label: 'Black', hex: '#2B2B2B' },
 ];
 
 export const waLink = (number: string, text: string) => `https://wa.me/${number.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
