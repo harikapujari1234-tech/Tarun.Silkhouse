@@ -30,9 +30,36 @@ async function messaging() {
   const fbApp = getApps().length ? getApp() : initializeApp(b.firebase!);
   return { sdk, client: sdk.getMessaging(fbApp), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
 }
+function formatPushError(e: unknown): string {
+  const err = e as { name?: string; code?: string | number; message?: string };
+  if (err?.code === 20 || err?.name === 'AbortError') {
+    return 'push service unavailable in this browser';
+  }
+  if (typeof err?.code === 'string' && err.code) return err.code;
+  if (err?.name && err.name !== 'Error') return err.message ? `${err.name}: ${err.message}` : err.name;
+  return err?.message || '';
+}
+
 async function register(mode: 'app' | 'browser') {
   const { sdk, client, options } = await messaging();
-  const token = await sdk.getToken(client, options);
+  let token = '';
+  try {
+    token = await sdk.getToken(client, options);
+  } catch (e) {
+    const err = e as { code?: string | number; name?: string };
+    // Auto-recover once if a stale PushSubscription (e.g. after a VAPID key change) causes AbortError.
+    if (err?.code === 20 || err?.name === 'AbortError') {
+      const existing = await options.serviceWorkerRegistration.pushManager.getSubscription().catch(() => null);
+      if (existing) {
+        await existing.unsubscribe().catch(() => {});
+        token = await sdk.getToken(client, options);
+      } else {
+        throw e;
+      }
+    } else {
+      throw e;
+    }
+  }
   if (!token) throw Error('Could not get notification token from Firebase.');
   const previous = saved(key);
   await post('/push/subscribe', {
@@ -90,9 +117,12 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
           if (app) reportAppInstall(true, 'standalone');
         })
         .catch((e) => {
-          const msg = (e as { code?: string; message?: string })?.code || (e as Error)?.message || '';
           console.error('[push auto-register]', e);
-          if (msg) setNote(`Could not register device for alerts (${msg}).`);
+          const msg = formatPushError(e);
+          // Only show background error for real actionable failures (not headless push-service blocks).
+          if (msg && msg !== 'push service unavailable in this browser') {
+            setNote(`Could not register device for alerts (${msg}).`);
+          }
         });
     } else if (saved(key)) {
       setSubscribed(false);
@@ -142,7 +172,7 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
         dismiss();
       }
     } catch (e) {
-      const msg = (e as { code?: string; message?: string })?.code || (e as Error)?.message || '';
+      const msg = formatPushError(e);
       console.error('[push]', e);
       setNote(msg ? `Could not update alerts (${msg}).` : 'Could not update alerts. Check your connection and try again.');
     } finally { setBusy(false); }

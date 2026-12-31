@@ -139,8 +139,11 @@ if (publicDir) {
       index: false,
       setHeaders(res, file) {
         if (/[\\/]assets[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        else if (file.endsWith('sw.js') || file.endsWith('manifest.webmanifest')) res.setHeader('Cache-Control', 'no-cache');
-        else res.setHeader('Cache-Control', 'public, max-age=3600');
+        else if (file.endsWith('sw.js') || file.endsWith('manifest.webmanifest')) res.setHeader('Cache-Control', 'no-cache, no-transform');
+        else if (/[\\/]icons[\\/]/.test(file) && file.endsWith('.png')) {
+          res.setHeader('Content-Type', 'image/png');
+          res.setHeader('Cache-Control', 'public, max-age=86400, no-transform');
+        } else res.setHeader('Cache-Control', 'public, max-age=3600');
       },
     }),
   );
