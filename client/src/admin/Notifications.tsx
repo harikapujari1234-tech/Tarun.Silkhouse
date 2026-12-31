@@ -123,6 +123,7 @@ function PlatformIcon({ platform, size = 15 }: { platform: string; size?: number
 
 export default function Notifications() {
   const [data, setData] = useState<Audience>();
+  const [installData, setInstallData] = useState<{ installStats: InstallStats; installs: InstallDevice[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -132,18 +133,37 @@ export default function Notifications() {
   const [target, setTarget] = useState<Target>('all');
   const [filter, setFilter] = useState<FilterKey>('all');
   const [query, setQuery] = useState('');
-  const [failed, fail] = useState(false);
+  const [failed, fail] = useState<string>('');
+  const [installFailed, setInstallFailed] = useState<string>('');
 
   async function load() {
     setLoading(true);
-    fail(false);
-    try {
-      setData(await get<Audience>('/admin/notifications'));
-    } catch {
-      fail(true);
-    } finally {
-      setLoading(false);
+    fail('');
+    setInstallFailed('');
+    const [instRes, notifRes] = await Promise.allSettled([
+      get<{ installStats: InstallStats; installs: InstallDevice[] }>('/admin/app-installs'),
+      get<Audience>('/admin/notifications'),
+    ]);
+    if (instRes.status === 'fulfilled') {
+      setInstallData(instRes.value);
+    } else {
+      setInstallFailed((instRes.reason as Error)?.message || 'Could not load installed app devices.');
     }
+    if (notifRes.status === 'fulfilled') {
+      setData(notifRes.value);
+      if (!instRes || instRes.status === 'rejected') {
+        if (notifRes.value.installStats) {
+          setInstallData({
+            installStats: notifRes.value.installStats,
+            installs: notifRes.value.installs ?? [],
+          });
+          setInstallFailed('');
+        }
+      }
+    } else {
+      fail((notifRes.reason as Error)?.message || 'Could not load notification devices.');
+    }
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -156,6 +176,7 @@ export default function Notifications() {
   }, [data]);
 
   const installStats = useMemo<InstallStats>(() => {
+    if (installData?.installStats) return installData.installStats;
     if (data?.installStats) return data.installStats;
     return {
       total: 0,
@@ -169,7 +190,9 @@ export default function Notifications() {
       alertsBlocked: 0,
       addedLast7Days: 0,
     };
-  }, [data]);
+  }, [installData, data]);
+
+  const installsList = installData?.installs ?? data?.installs ?? [];
 
   const browserList = useMemo(
     () => Object.entries(stats.browsers).sort((a, b) => b[1] - a[1]),
@@ -230,10 +253,10 @@ export default function Notifications() {
     }
   }
 
-  const subText = failed
-    ? 'Devices unavailable'
-    : data
-      ? `${installStats.total} installed app${installStats.total === 1 ? '' : 's'} · ${stats.total} with alerts enabled (${stats.android} Android · ${stats.ios} iOS · ${stats.desktop} Desktop)`
+  const subText = failed && installFailed
+    ? 'Could not load device data'
+    : data || installData
+      ? `${installStats.total} installed app${installStats.total === 1 ? '' : 's'} · ${stats.total} push alert device${stats.total === 1 ? '' : 's'} (${stats.android} Android · ${stats.ios} iOS · ${stats.desktop} Desktop)`
       : 'Loading devices…';
 
   const platformCards = [
@@ -313,7 +336,15 @@ export default function Notifications() {
 
       {failed && (
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-          Could not refresh subscriptions.{' '}
+          Could not load push alert devices: {failed}{' '}
+          <button type="button" className="underline" onClick={() => void load()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {installFailed && (
+        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          Could not load installed app devices: {installFailed}{' '}
           <button type="button" className="underline" onClick={() => void load()}>
             Retry
           </button>
@@ -335,11 +366,11 @@ export default function Notifications() {
         </Box>
       )}
 
-      {/* Installed App (PWA) Devices — separate from notification permission */}
+      {/* Installed App (PWA) Devices — completely separate from Email Subscribers and Push Alerts */}
       <Box title={`Installed app devices (${installStats.total})`}>
         <p className="mb-4 text-sm text-muted">
-          Counts every device that installs or opens the installed Tarun Silks app — even before they tap{' '}
-          <strong>Enable alerts → Allow</strong>.
+          Completely separate from Email Subscribers. Every phone or computer that installs or opens the Tarun Silks
+          app appears here automatically — even if they have not enabled push notifications yet.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-line bg-paper p-3">
@@ -399,7 +430,7 @@ export default function Notifications() {
             once to receive push notifications.
           </p>
         )}
-        {data?.installs && data.installs.length > 0 && (
+        {installsList.length > 0 && (
           <div className="mt-4 overflow-x-auto border-t border-line pt-3">
             <table className="w-full min-w-[540px] text-left text-xs">
               <thead className="text-muted">
@@ -412,7 +443,7 @@ export default function Notifications() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {data.installs.slice(0, 15).map((inst, idx) => (
+                {installsList.slice(0, 15).map((inst, idx) => (
                   <tr key={`${inst.at}-${idx}`}>
                     <td className="py-2 pr-3">{inst.email || 'Guest'}</td>
                     <td className="py-2 px-3">{platformLabel(inst.platform)}</td>
@@ -639,7 +670,7 @@ export default function Notifications() {
           </p>
 
           <fieldset
-            disabled={busy || failed || !data?.ready || !title.trim() || !body.trim()}
+            disabled={busy || !!failed || !data?.ready || !title.trim() || !body.trim()}
             className="flex flex-wrap gap-3 disabled:opacity-50"
           >
             <button type="button" className="btn-ghost px-5" onClick={() => void send(true)}>

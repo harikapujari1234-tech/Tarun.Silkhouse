@@ -156,6 +156,22 @@ function buildStats(rows: Subscription[]) {
   return stats;
 }
 
+// Standalone installed-app stats endpoint (independent of Firebase/push notifications).
+broadcasts.get('/app-installs', ah(async (_req, res) => {
+  const installsRaw = await installedDevices();
+  const installs = installsRaw.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  res.json({
+    installStats: buildInstallStats(installs),
+    installs: installs.slice(0, 200).map(({ email, platform: p, browser, alerts, at }) => ({
+      email,
+      platform: p,
+      browser: browser ?? null,
+      alerts: alerts ?? 'default',
+      at,
+    })),
+  });
+}));
+
 broadcasts.get('/notifications', ah(async (_req, res) => {
   const [rowsRaw, installsRaw, last] = await Promise.all([
     audience(),
