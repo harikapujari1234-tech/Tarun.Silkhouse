@@ -7,7 +7,9 @@ import { BagDrawer, ConsentBanner, SearchOverlay, UpdatePrompt } from '@/compone
 import { EASE, Spinner, Toasts } from '@/components/ui';
 import { pageview } from '@/lib/analytics';
 import { initAuth } from '@/lib/auth';
+import { isStandalone } from '@/lib/device';
 import { startLiveSync, useLiveVersion } from '@/lib/live';
+import { reportAppInstall } from '@/lib/pushTrack';
 import { useBoot } from '@/store';
 import Home, { BoutiqueHeader, BoutiqueFooter, CustomerReviews } from '@/pages/Boutique';
 
@@ -154,6 +156,23 @@ export default function App() {
   useEffect(() => {
     pageview(location.pathname);
   }, [location.pathname]);
+
+  // Immediately record installed app / PWA launches (even on minimal-ui or ?source=pwa start_url).
+  useEffect(() => {
+    const isPwa =
+      isStandalone() ||
+      new URLSearchParams(location.search).get('source') === 'pwa' ||
+      matchMedia('(display-mode: minimal-ui)').matches ||
+      matchMedia('(display-mode: fullscreen)').matches;
+    if (isPwa) {
+      try { localStorage.setItem('ts-is-pwa', '1'); } catch {}
+      reportAppInstall(false, 'standalone');
+    } else {
+      try {
+        if (localStorage.getItem('ts-is-pwa') === '1') reportAppInstall(false, 'standalone');
+      } catch {}
+    }
+  }, [location.search]);
 
   useEffect(() => {
     const st = boot?.store,

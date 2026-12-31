@@ -80,7 +80,7 @@ devices.post('/unsubscribe', ah(async (req, res) => {
 }));
 
 async function audience(): Promise<Subscription[]> {
-  const rows = await prisma.setting.findMany({ where: { key: { gte: 'push:', lt: 'push;' } } });
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'push:' } } });
   return rows.flatMap(row => {
     const v = subscription.safeParse(row.value);
     return v.success && deviceKey(v.data.token) === row.key ? [v.data] : [];
@@ -88,7 +88,7 @@ async function audience(): Promise<Subscription[]> {
 }
 
 async function installedDevices(): Promise<InstallRecord[]> {
-  const rows = await prisma.setting.findMany({ where: { key: { gte: 'appinst:', lt: 'appinst;' } } });
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'appinst:' } } });
   return rows.flatMap(row => {
     const v = installRecord.safeParse(row.value);
     return v.success && installKey(v.data.deviceId) === row.key ? [v.data] : [];
