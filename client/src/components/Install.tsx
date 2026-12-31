@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, X } from 'lucide-react';
 import { isIOS, isStandalone, isInstagram } from '@/lib/device';
+import { reportAppInstall } from '@/lib/pushTrack';
 import { useBoot, useUI } from '@/store';
 import { Wordmark } from './Ornaments';
 import './install.css';
@@ -24,6 +25,7 @@ window.addEventListener('appinstalled', () => {
   installed = true;
   try { localStorage.setItem('ts-installed', '1'); } catch {}
   offer = null;
+  reportAppInstall(true, 'installed');
 });
 
 export function Install() {

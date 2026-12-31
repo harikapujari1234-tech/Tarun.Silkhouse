@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, CheckCircle2, Globe, Monitor, RefreshCw, Search, Send, Smartphone, User, Users } from 'lucide-react';
+import { Bell, CheckCircle2, Download, Globe, Monitor, RefreshCw, Search, Send, Smartphone, User, Users } from 'lucide-react';
 import { get, post } from '@/lib/api';
 import { PageHead, Box, Field } from './kit';
 
@@ -38,10 +38,33 @@ type Result = {
   at: string;
 };
 
+type InstallDevice = {
+  email: string | null;
+  platform: string;
+  browser?: string | null;
+  alerts?: 'granted' | 'denied' | 'default';
+  at: string;
+};
+
+type InstallStats = {
+  total: number;
+  android: number;
+  ios: number;
+  desktop: number;
+  signedIn: number;
+  guest: number;
+  alertsGranted: number;
+  alertsPending: number;
+  alertsBlocked: number;
+  addedLast7Days: number;
+};
+
 type Audience = {
   ready: boolean;
   devices: Device[];
   stats?: Stats;
+  installStats?: InstallStats;
+  installs?: InstallDevice[];
   last?: Result;
 };
 
@@ -132,6 +155,22 @@ export default function Notifications() {
     return data.stats ?? computeStats(data.devices);
   }, [data]);
 
+  const installStats = useMemo<InstallStats>(() => {
+    if (data?.installStats) return data.installStats;
+    return {
+      total: 0,
+      android: 0,
+      ios: 0,
+      desktop: 0,
+      signedIn: 0,
+      guest: 0,
+      alertsGranted: 0,
+      alertsPending: 0,
+      alertsBlocked: 0,
+      addedLast7Days: 0,
+    };
+  }, [data]);
+
   const browserList = useMemo(
     () => Object.entries(stats.browsers).sort((a, b) => b[1] - a[1]),
     [stats.browsers],
@@ -194,7 +233,7 @@ export default function Notifications() {
   const subText = failed
     ? 'Devices unavailable'
     : data
-      ? `${stats.total} total device${stats.total === 1 ? '' : 's'} · ${stats.android} Android · ${stats.ios} iOS · ${stats.desktop} Desktop`
+      ? `${installStats.total} installed app${installStats.total === 1 ? '' : 's'} · ${stats.total} with alerts enabled (${stats.android} Android · ${stats.ios} iOS · ${stats.desktop} Desktop)`
       : 'Loading devices…';
 
   const platformCards = [
@@ -296,7 +335,115 @@ export default function Notifications() {
         </Box>
       )}
 
-      {/* Platform breakdown KPI cards */}
+      {/* Installed App (PWA) Devices — separate from notification permission */}
+      <Box title={`Installed app devices (${installStats.total})`}>
+        <p className="mb-4 text-sm text-muted">
+          Counts every device that installs or opens the installed Tarun Silks app — even before they tap{' '}
+          <strong>Enable alerts → Allow</strong>.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-line bg-paper p-3">
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted">
+              <span>Installed</span>
+              <Download size={14} className="text-maroon" aria-hidden="true" />
+            </div>
+            <p className="mt-1 font-serif text-2xl leading-none tabular-nums">{installStats.total}</p>
+            <p className="mt-1 text-[11px] text-muted">
+              {installStats.addedLast7Days > 0 ? `+${installStats.addedLast7Days} last 7 days` : 'Updated on app open'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-paper p-3">
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted">
+              <span>Android</span>
+              <Smartphone size={14} className="text-sage" aria-hidden="true" />
+            </div>
+            <p className="mt-1 font-serif text-2xl leading-none tabular-nums">{installStats.android}</p>
+            <p className="mt-1 text-[11px] text-muted">{pct(installStats.android, installStats.total)}% of installs</p>
+          </div>
+          <div className="rounded-xl border border-line bg-paper p-3">
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted">
+              <span>iPhone / iPad</span>
+              <Smartphone size={14} className="text-maroon" aria-hidden="true" />
+            </div>
+            <p className="mt-1 font-serif text-2xl leading-none tabular-nums">{installStats.ios}</p>
+            <p className="mt-1 text-[11px] text-muted">{pct(installStats.ios, installStats.total)}% of installs</p>
+          </div>
+          <div className="rounded-xl border border-line bg-paper p-3">
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted">
+              <span>Desktop</span>
+              <Monitor size={14} className="text-gold" aria-hidden="true" />
+            </div>
+            <p className="mt-1 font-serif text-2xl leading-none tabular-nums">{installStats.desktop}</p>
+            <p className="mt-1 text-[11px] text-muted">{pct(installStats.desktop, installStats.total)}% of installs</p>
+          </div>
+        </div>
+        {installStats.total > 0 && (
+          <p className="mt-3 text-xs text-muted">
+            Alerts status inside installed app: <strong className="text-sage">{installStats.alertsGranted} allowed</strong>
+            {' · '}
+            <strong>{installStats.alertsPending} not tapped yet</strong>
+            {installStats.alertsBlocked > 0 && (
+              <>
+                {' · '}
+                <strong className="text-danger">{installStats.alertsBlocked} blocked</strong>
+              </>
+            )}
+            {' · '}
+            {installStats.signedIn} signed-in · {installStats.guest} guest
+          </p>
+        )}
+        {installStats.total > 0 && stats.total === 0 && (
+          <p className="mt-3 rounded-xl border border-gold/40 bg-gold/10 p-3 text-xs">
+            Your app is installed on <strong>{installStats.total}</strong> device(s), but none have tapped{' '}
+            <strong>Enable alerts → Allow</strong> yet. Open the installed app and tap <strong>Enable alerts</strong>{' '}
+            once to receive push notifications.
+          </p>
+        )}
+        {data?.installs && data.installs.length > 0 && (
+          <div className="mt-4 overflow-x-auto border-t border-line pt-3">
+            <table className="w-full min-w-[540px] text-left text-xs">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1.5 pr-3 font-normal">User</th>
+                  <th className="py-1.5 px-3 font-normal">Platform</th>
+                  <th className="py-1.5 px-3 font-normal">Browser</th>
+                  <th className="py-1.5 px-3 font-normal">Alerts</th>
+                  <th className="py-1.5 pl-3 text-right font-normal">Last opened</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {data.installs.slice(0, 15).map((inst, idx) => (
+                  <tr key={`${inst.at}-${idx}`}>
+                    <td className="py-2 pr-3">{inst.email || 'Guest'}</td>
+                    <td className="py-2 px-3">{platformLabel(inst.platform)}</td>
+                    <td className="py-2 px-3 text-muted">{inst.browser || '—'}</td>
+                    <td className="py-2 px-3">
+                      {inst.alerts === 'granted' ? (
+                        <span className="text-sage font-medium">Allowed</span>
+                      ) : inst.alerts === 'denied' ? (
+                        <span className="text-danger">Blocked</span>
+                      ) : (
+                        <span className="text-muted">Not enabled</span>
+                      )}
+                    </td>
+                    <td className="py-2 pl-3 text-right text-muted tabular-nums">
+                      {new Date(inst.at).toLocaleString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Box>
+
+      {/* Push-enabled platform breakdown KPI cards */}
+      <h2 className="pt-2 font-serif text-xl">Notification-enabled devices ({stats.total})</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {platformCards.map((c) => {
           const active = filter === c.filterKey;

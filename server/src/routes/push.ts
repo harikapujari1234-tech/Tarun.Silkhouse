@@ -9,8 +9,9 @@ import { ah, badRequest, parse, forbidden } from '../lib/errors.ts';
 
 export const devices = Router();
 export const broadcasts = Router();
-const token = z.string().min(30).max(4096).regex(/^[a-zA-Z0-9:_-]+$/);
+const token = z.string().min(30).max(4096).regex(/^[a-zA-Z0-9:_.-]+$/);
 const deviceKey = (value: string) => 'push:' + createHash('sha256').update(value).digest('hex');
+const installKey = (value: string) => 'appinst:' + createHash('sha256').update(value).digest('hex');
 const platform = z.enum(['Android', 'iPhone or iPad', 'Desktop']);
 const mode = z.enum(['app', 'browser']);
 const subscription = z.object({
@@ -21,9 +22,41 @@ const subscription = z.object({
   mode: mode.optional(),
   browser: z.string().trim().max(40).optional(),
 });
+const installRecord = z.object({
+  deviceId: z.string().min(12).max(64).regex(/^[a-zA-Z0-9_-]+$/),
+  platform,
+  browser: z.string().trim().max(40).optional(),
+  source: z.enum(['installed', 'standalone']).optional(),
+  alerts: z.enum(['granted', 'denied', 'default']).optional(),
+  email: z.string().nullable(),
+  at: z.string(),
+});
 type Subscription = z.infer<typeof subscription>;
+type InstallRecord = z.infer<typeof installRecord>;
 const ready = () => firebaseStatus === 'initialized' && !!(env.FIREBASE_APP_ID && env.FIREBASE_WEB_API_KEY &&
   env.FIREBASE_MESSAGING_SENDER_ID && env.FIREBASE_VAPID_PUBLIC_KEY);
+
+// Records installed PWA devices independently of whether push notifications are enabled.
+devices.post('/install', ah(async (req, res) => {
+  const b = parse(
+    installRecord.pick({ deviceId: true, platform: true, browser: true, source: true, alerts: true }),
+    req.body,
+  );
+  const key = installKey(b.deviceId);
+  const existing = await prisma.setting.findUnique({ where: { key } });
+  const prev = existing ? installRecord.safeParse(existing.value) : null;
+  const value = {
+    deviceId: b.deviceId,
+    platform: b.platform,
+    ...(b.browser ? { browser: b.browser } : {}),
+    ...(b.source ? { source: b.source } : {}),
+    ...(b.alerts ? { alerts: b.alerts } : {}),
+    email: req.user?.email ?? (prev?.success ? prev.data.email : null),
+    at: new Date().toISOString(),
+  };
+  await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  res.json({ ok: true });
+}));
 
 devices.post('/subscribe', ah(async (req, res) => {
   if (!ready()) throw badRequest('App alerts are not configured yet.');
@@ -52,6 +85,43 @@ async function audience(): Promise<Subscription[]> {
     const v = subscription.safeParse(row.value);
     return v.success && deviceKey(v.data.token) === row.key ? [v.data] : [];
   });
+}
+
+async function installedDevices(): Promise<InstallRecord[]> {
+  const rows = await prisma.setting.findMany({ where: { key: { gte: 'appinst:', lt: 'appinst;' } } });
+  return rows.flatMap(row => {
+    const v = installRecord.safeParse(row.value);
+    return v.success && installKey(v.data.deviceId) === row.key ? [v.data] : [];
+  });
+}
+
+function buildInstallStats(rows: InstallRecord[]) {
+  const weekAgo = Date.now() - 7 * 86400000;
+  const s = {
+    total: rows.length,
+    android: 0,
+    ios: 0,
+    desktop: 0,
+    signedIn: 0,
+    guest: 0,
+    alertsGranted: 0,
+    alertsPending: 0,
+    alertsBlocked: 0,
+    addedLast7Days: 0,
+  };
+  for (const d of rows) {
+    if (d.platform === 'Android') s.android++;
+    else if (d.platform === 'iPhone or iPad') s.ios++;
+    else s.desktop++;
+    if (d.email) s.signedIn++;
+    else s.guest++;
+    if (d.alerts === 'granted') s.alertsGranted++;
+    else if (d.alerts === 'denied') s.alertsBlocked++;
+    else s.alertsPending++;
+    const ts = Date.parse(d.at);
+    if (Number.isFinite(ts) && ts >= weekAgo) s.addedLast7Days++;
+  }
+  return s;
 }
 
 function buildStats(rows: Subscription[]) {
@@ -87,12 +157,25 @@ function buildStats(rows: Subscription[]) {
 }
 
 broadcasts.get('/notifications', ah(async (_req, res) => {
-  const rows = (await audience()).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
-  const last = await prisma.setting.findUnique({ where: { key: 'last-broadcast' } });
+  const [rowsRaw, installsRaw, last] = await Promise.all([
+    audience(),
+    installedDevices(),
+    prisma.setting.findUnique({ where: { key: 'last-broadcast' } }),
+  ]);
+  const rows = rowsRaw.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  const installs = installsRaw.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
   res.json({
     ready: ready(),
     last: last?.value,
     stats: buildStats(rows),
+    installStats: buildInstallStats(installs),
+    installs: installs.slice(0, 200).map(({ email, platform: p, browser, alerts, at }) => ({
+      email,
+      platform: p,
+      browser: browser ?? null,
+      alerts: alerts ?? 'default',
+      at,
+    })),
     devices: rows.map(({ email, platform: p, mode: m, browser, at }) => ({
       email,
       platform: p,

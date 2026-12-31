@@ -5,6 +5,7 @@ import { X, Download, Bell, Share } from 'lucide-react';
 import { useAuth, useBoot } from '@/store';
 import { post } from '@/lib/api';
 import { isIOS, isInstagram } from '@/lib/device';
+import { detectBrowser, detectPlatform, reportAppInstall } from '@/lib/pushTrack';
 
 const key = 'ts-alert-device';
 function saved(k: string) {
@@ -29,16 +30,6 @@ async function messaging() {
   const fbApp = getApps().length ? getApp() : initializeApp(b.firebase!);
   return { sdk, client: sdk.getMessaging(fbApp), options: { vapidKey: b.pushKey, serviceWorkerRegistration: reg } };
 }
-function detectBrowser() {
-  const ua = navigator.userAgent;
-  if (/EdgA?|EdgiOS/i.test(ua)) return 'Edge';
-  if (/OPR|Opera/i.test(ua)) return 'Opera';
-  if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
-  if (/CriOS|Chrome/i.test(ua) && !/Chromium/i.test(ua)) return 'Chrome';
-  if (/FxiOS|Firefox/i.test(ua)) return 'Firefox';
-  if (/Safari/i.test(ua)) return 'Safari';
-  return 'Other';
-}
 async function register(mode: 'app' | 'browser') {
   const { sdk, client, options } = await messaging();
   const token = await sdk.getToken(client, options);
@@ -46,7 +37,7 @@ async function register(mode: 'app' | 'browser') {
   const previous = saved(key);
   await post('/push/subscribe', {
     token,
-    platform: isIOS() ? 'iPhone or iPad' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop',
+    platform: detectPlatform(),
     mode,
     browser: detectBrowser(),
   });
@@ -86,10 +77,23 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
     : !app && enabled && (native || isIOS() || /Android/i.test(navigator.userAgent)) && (native || !saved('ts-installed'));
 
   useEffect(() => {
-    if (!ready || !supported) return;
+    if (!ready) return;
+    if (app) {
+      reportAppInstall(false, 'standalone');
+    }
+    if (!supported) return;
     if (Notification.permission === 'granted') {
       // Automatically register (or refresh token) whenever permission is granted — even if storage was cleared.
-      void register(app ? 'app' : 'browser').then(() => setSubscribed(true)).catch(() => {});
+      void register(app ? 'app' : 'browser')
+        .then(() => {
+          setSubscribed(true);
+          if (app) reportAppInstall(true, 'standalone');
+        })
+        .catch((e) => {
+          const msg = (e as { code?: string; message?: string })?.code || (e as Error)?.message || '';
+          console.error('[push auto-register]', e);
+          if (msg) setNote(`Could not register device for alerts (${msg}).`);
+        });
     } else if (saved(key)) {
       setSubscribed(false);
       void post('/push/unsubscribe', { token: saved(key) }).then(() => save(key, '')).catch(() => {});
@@ -133,6 +137,7 @@ export function AppUpdates({ app, enabled, native, install }: { app: boolean; na
         }
         await register(app ? 'app' : 'browser');
         setSubscribed(true);
+        if (app) reportAppInstall(true, 'standalone');
         setNote('Alerts enabled for this device.');
         dismiss();
       }
