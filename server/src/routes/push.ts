@@ -79,8 +79,28 @@ devices.post('/unsubscribe', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+async function loadByPrefix(prefix: string): Promise<{ key: string; value: unknown }[]> {
+  try {
+    // Use proven `key: { in: ... }` pattern (same as settings.ts / returns.ts) to avoid MariaDB startsWith/collation quirks.
+    const allKeys = await prisma.setting.findMany({ select: { key: true } });
+    const matched = allKeys.map(r => r.key).filter(k => k.startsWith(prefix));
+    if (!matched.length) return [];
+    const rows = await prisma.setting.findMany({ where: { key: { in: matched } } });
+    return rows.map(row => {
+      let value: unknown = row.value;
+      if (typeof value === 'string') {
+        try { value = JSON.parse(value); } catch { /* keep raw string */ }
+      }
+      return { key: row.key, value };
+    });
+  } catch (err) {
+    console.error('[push] loadByPrefix failed for', prefix, err);
+    throw err;
+  }
+}
+
 async function audience(): Promise<Subscription[]> {
-  const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'push:' } } });
+  const rows = await loadByPrefix('push:');
   return rows.flatMap(row => {
     const v = subscription.safeParse(row.value);
     return v.success && deviceKey(v.data.token) === row.key ? [v.data] : [];
@@ -88,7 +108,7 @@ async function audience(): Promise<Subscription[]> {
 }
 
 async function installedDevices(): Promise<InstallRecord[]> {
-  const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'appinst:' } } });
+  const rows = await loadByPrefix('appinst:');
   return rows.flatMap(row => {
     const v = installRecord.safeParse(row.value);
     return v.success && installKey(v.data.deviceId) === row.key ? [v.data] : [];
