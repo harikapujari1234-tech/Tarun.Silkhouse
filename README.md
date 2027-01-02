@@ -129,6 +129,7 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 - **Discounts** — percent, flat ₹ or free shipping; minimum bag value, total uses, uses per customer, expiry.
 - **Reviews** — approve or reject. Only customers whose order was delivered can review.
 - **Homepage** — edit or hide the banner, New Arrivals, occasion photos and newsletter. The storefront uses a fixed section order.
+- **Best Sellers** — pick and order the sarees in the homepage's Best Sellers section, then turn on *Show my picked sarees*. Turn it off once orders come in, and the section shows what customers ordered most; your picks stay saved.
 - **Media library** — every uploaded photo and video; upload new ones, copy a link, open the original.
 - **Team** — add or remove staff emails who can use the admin panel (the owners in `ADMIN_EMAILS` are always admins).
 - **Subscribers** — newsletter sign-ups (download as CSV) and back-in-stock requests from customers.

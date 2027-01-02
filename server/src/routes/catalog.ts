@@ -42,10 +42,8 @@ function launched(c:{rules:unknown}){
 }
 function featured(c:{rules:unknown}){return Number(!!(c.rules as {featured?:boolean}|null)?.featured)}
 catalog.get('/best-sellers',ah(async(_req,res)=>{
- const sales=await prisma.orderItem.groupBy({by:['productId'],where:{productId:{not:null},order:{status:{in:['PLACED','PACKED','SHIPPED','DELIVERED']}}},_sum:{qty:true},orderBy:{_sum:{qty:'desc'}},take:50});
- const ids=sales.map(v=>v.productId!);
- const rows=await prisma.product.findMany({where:{id:{in:ids},isActive:true,colours:{some:{stock:{gt:0}}}},include:cardInclude});
- res.json({items:rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)).slice(0,8).map(toCard)});
+ res.set('Cache-Control','no-store');
+ res.json(await getPublicBestSellers());
 }));
 async function collectionWhere(handle: string): Promise<Prisma.ProductWhereInput | null> {
   const c = await prisma.collection.findUnique({ where: { handle } });
@@ -336,6 +334,7 @@ catalog.get('/reviews', ah(async (_req, res) => {
 
 import {activeBanners} from '../lib/banners.ts';
 import {getPublicTrending} from '../lib/trending.ts';
+import {getPublicBestSellers} from '../lib/best-sellers.ts';
 import {adjustInstagramLike, getPublicInstagram} from '../lib/instagram.ts';
 catalog.get('/banners',ah(async(_req,res)=>{
  res.set('Cache-Control','no-store');

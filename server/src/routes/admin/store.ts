@@ -186,6 +186,7 @@ adminStore.get(
 
 import {banners} from '../../lib/banners.ts';
 import {getTrendingConfig, TRENDING_KEY, trendingSchema} from '../../lib/trending.ts';
+import {BEST_SELLERS_KEY, bestSellersSchema, getBestSellersConfig, getOrderedBestSellers} from '../../lib/best-sellers.ts';
 import {getInstagramConfig, INSTAGRAM_KEY, instagramSchema} from '../../lib/instagram.ts';
 adminStore.get('/banners',ah(async(_req,res)=>{
  const row=await prisma.homeSection.findUnique({where:{id:'store-banners'}});
@@ -215,6 +216,27 @@ adminStore.put('/trending', ah(async (req, res) => {
   });
   bump();
   res.json(data);
+}));
+
+// ---- Best Sellers (admin picks while the switch is on, otherwise real orders)
+adminStore.get('/best-sellers', ah(async (_req, res) => {
+  const [config, ordered] = await Promise.all([getBestSellersConfig(), getOrderedBestSellers()]);
+  res.json({ ...config, orderedCount: ordered.length });
+}));
+adminStore.put('/best-sellers', ah(async (req, res) => {
+  const input = parse(bestSellersSchema, req.body);
+  const existing = input.productIds.length
+    ? await prisma.product.findMany({ where: { id: { in: input.productIds } }, select: { id: true } })
+    : [];
+  const valid = new Set(existing.map((p) => p.id));
+  const data = { ...input, productIds: input.productIds.filter((id) => valid.has(id)) };
+  await prisma.setting.upsert({
+    where: { key: BEST_SELLERS_KEY },
+    create: { key: BEST_SELLERS_KEY, value: data },
+    update: { value: data },
+  });
+  bump();
+  res.json({ ...data, orderedCount: (await getOrderedBestSellers()).length });
 }));
 
 // ---- Instagram gallery & reels (homepage curved showcase)

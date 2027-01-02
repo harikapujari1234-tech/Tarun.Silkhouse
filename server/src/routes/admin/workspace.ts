@@ -31,7 +31,7 @@ workspace.use(
         segment === 'permissions' ||
         access === 'manager' ||
         (access === 'catalogue' &&
-          ['products', 'collections', 'categories', 'media', 'inventory', 'supply', 'trending', 'instagram'].includes(segment)) ||
+          ['products', 'collections', 'categories', 'media', 'inventory', 'supply', 'trending', 'best-sellers', 'instagram'].includes(segment)) ||
         (access === 'orders' && (segment === 'returns' || (segment === 'orders' && !/\/refund\/?$/i.test(req.path)))) ||
         (access === 'payments' &&
           (segment === 'returns' ||

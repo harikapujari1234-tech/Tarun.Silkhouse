@@ -2,6 +2,7 @@ import { useRemoteList } from '@/lib/useRemoteList';
 import Exchange from './Exchange';
 import BannerManager from './BannerManager';
 import Trending from './Trending';
+import BestSellers from './BestSellers';
 import InstagramManager from './InstagramManager';
 import ReturnsPage from './Returns';
 import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2, Truck } from 'lucide-react';
@@ -2073,6 +2074,7 @@ export default function Ops() {
       <Route path="categories" element={<Categories />} />
       <Route path="homepage" element={<HomeEditor />} />
       <Route path="trending" element={<Trending />} />
+      <Route path="best-sellers" element={<BestSellers />} />
       <Route path="instagram" element={<InstagramManager />} />
       <Route path="banners" element={<BannerManager />} />
       <Route path="media" element={<MediaLibrary />} />
