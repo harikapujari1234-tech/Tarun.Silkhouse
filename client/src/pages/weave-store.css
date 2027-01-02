@@ -12,6 +12,8 @@
 .ts-head .signature .house-logo{height:clamp(106px,10.6vw,148px);width:auto}
 .ts-foot .brand .signature .house-logo{height:142px;width:auto}
 .store-search{width:min(800px,76%);position:relative;margin:0 auto;background:#fffcf7;border-radius:40px;border:1px solid #c9a757;box-shadow:0 1px 8px #7650130a;display:flex;align-items:center;padding:0 10px 0 23px;height:52px}
+.ts .search-trace{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
+.search-trace rect{fill:none;stroke:#8a5a0c;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:14 86;stroke-dashoffset:100}
 .store-search input{width:100%;border:0;outline:none;background:transparent;color:#29201a;font-size:15px;letter-spacing:.025em}
 .store-search:focus-within{outline:2px solid #d7be8588}
 .store-search button{padding:9px;color:#9a742c}

@@ -12,6 +12,45 @@ import type { Card } from '@/lib/types';
 
 type SuggestHit = { slug: string; name: string; price: number; fabric: string; image: string | null };
 
+/** Gold line on the search bar's border: one lap from the top of the page to the bottom, and back. */
+function SearchTrace(){
+  const svg=useRef<SVGSVGElement>(null);
+  useEffect(()=>{
+    const el=svg.current,line=el?.querySelector('rect');
+    if(!el || !line)return;
+    let frame=0;
+    const draw=()=>{
+      frame=0;
+      const room=document.documentElement.scrollHeight-window.innerHeight;
+      const progress=room>0?Math.min(1,Math.max(0,window.scrollY/room)):0;
+      // pathLength is 100, so an offset of 100 is the start and 0 is one full lap.
+      line.style.strokeDashoffset=String(100-progress*100);
+    };
+    const queue=()=>{frame||=requestAnimationFrame(draw)};
+    const fit=()=>{
+      const {width,height}=el.getBoundingClientRect();
+      line.setAttribute('width',String(Math.max(0,width-1)));
+      line.setAttribute('height',String(Math.max(0,height-1)));
+      line.setAttribute('rx',String(Math.max(0,(height-1)/2)));
+      queue();
+    };
+    const size=new ResizeObserver(fit),page=new ResizeObserver(queue);
+    size.observe(el);
+    page.observe(document.body);
+    window.addEventListener('scroll',queue,{passive:true});
+    window.addEventListener('resize',queue);
+    fit();
+    return ()=>{
+      cancelAnimationFrame(frame);
+      size.disconnect();
+      page.disconnect();
+      window.removeEventListener('scroll',queue);
+      window.removeEventListener('resize',queue);
+    };
+  },[]);
+  return <svg ref={svg} className="search-trace" aria-hidden="true"><rect x=".5" y=".5" pathLength={100}/></svg>;
+}
+
 export function StoreSearch(){
   const [q,setQ]=useState(''),[active,setActive]=useState(false);
   const [liveHits,setLiveHits]=useState<SuggestHit[]>([]);
@@ -41,6 +80,7 @@ export function StoreSearch(){
     onKeyDown={e=>{if(e.key==='Escape')close()}}
     onSubmit={e=>{e.preventDefault();if(!term)return;
       nav(collections.find(i=>i.title.toLowerCase()===term)?.to || '/shop?q='+encodeURIComponent(q.trim()));close();}}>
+    <SearchTrace/>
     <input type="search" placeholder="Search for Meenakari, Kanchipattu or a colour" aria-label="Search sarees" value={q} onChange={e=>{setQ(e.target.value);setActive(true)}} onFocus={()=>setActive(true)}/>
     <button aria-label="Search"><Search/></button>
     {active && term && <div className="store-hits" onClick={close}>
