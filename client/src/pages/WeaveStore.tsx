@@ -16,25 +16,22 @@ type SuggestHit = { slug: string; name: string; price: number; fabric: string; i
 function SearchTrace(){
   const svg=useRef<SVGSVGElement>(null);
   useEffect(()=>{
-    const el=svg.current;
-    if(!el)return;
-    const lines=el.querySelectorAll('rect');
+    const el=svg.current,line=el?.querySelector('rect');
+    if(!el || !line)return;
     let frame=0;
     const draw=()=>{
       frame=0;
       const room=document.documentElement.scrollHeight-window.innerHeight;
       const progress=room>0?Math.min(1,Math.max(0,window.scrollY/room)):0;
       // pathLength is 100, so an offset of 100 is the start and 0 is one full lap.
-      el.style.strokeDashoffset=String(100-progress*100);
+      line.style.strokeDashoffset=String(100-progress*100);
     };
     const queue=()=>{frame||=requestAnimationFrame(draw)};
     const fit=()=>{
       const {width,height}=el.getBoundingClientRect();
-      lines.forEach(line=>{
-        line.setAttribute('width',String(Math.max(0,width-1)));
-        line.setAttribute('height',String(Math.max(0,height-1)));
-        line.setAttribute('rx',String(Math.max(0,(height-1)/2)));
-      });
+      line.setAttribute('width',String(Math.max(0,width-1)));
+      line.setAttribute('height',String(Math.max(0,height-1)));
+      line.setAttribute('rx',String(Math.max(0,(height-1)/2)));
       queue();
     };
     const size=new ResizeObserver(fit),page=new ResizeObserver(queue);
@@ -51,9 +48,7 @@ function SearchTrace(){
       window.removeEventListener('resize',queue);
     };
   },[]);
-  return <svg ref={svg} className="search-trace" aria-hidden="true">
-    {['glow','gold','shine'].map(part=><rect key={part} className={part} x=".5" y=".5" pathLength={100}/>)}
-  </svg>;
+  return <svg ref={svg} className="search-trace" aria-hidden="true"><rect x=".5" y=".5" pathLength={100}/></svg>;
 }
 
 export function StoreSearch(){
