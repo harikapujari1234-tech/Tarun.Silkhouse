@@ -91,12 +91,12 @@ export function Peacock({ tone = 'currentColor', className = '', ...p }: P) {
 
 /** Logo mark: a thread loop forming a stylised "T" inside a temple arch. */
 /** Frame the supplied artwork without its outer white margins. */
-export function Wordmark({ className = '', logoUrl }: { className?: string; logoUrl?: string }) {
+export function Wordmark({ className = '', logoUrl, clear = false }: { className?: string; logoUrl?: string; clear?: boolean }) {
   if (logoUrl) return <img src={logoUrl} alt="Tarun Silkhouse" className={className} style={{ height: 48, width: 'auto' }} />;
   return (
     <svg role="img" aria-label="Tarun Silkhouse" viewBox="398 499 490 560" width="56" height="64"
       className={'block '+className} style={{overflow:'hidden'}}>
-      <image href="/tarun-silkhouse.webp" width="1284" height="1600" />
+      <image href={clear ? '/tarun-silkhouse-clear.webp' : '/tarun-silkhouse.webp'} width="1284" height="1600" />
     </svg>
   );
 }

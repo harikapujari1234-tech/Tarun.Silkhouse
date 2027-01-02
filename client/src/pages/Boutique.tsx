@@ -43,7 +43,7 @@ function Logo() {
   const s = useStore();
   return (
     <Link className="signature" to="/" aria-label={s.storeName + ' home'}>
-      <Wordmark logoUrl={s.logoUrl} className="house-logo" />
+      <Wordmark clear logoUrl={s.logoUrl} className="house-logo" />
     </Link>
   );
 }
