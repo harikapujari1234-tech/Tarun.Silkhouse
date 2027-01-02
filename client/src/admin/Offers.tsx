@@ -164,7 +164,7 @@ export default function OffersAdmin({ view }: { view: 'reward' | 'bulk' }) {
         rowExtra={(id, name) => (
           <label className="mt-2 flex items-center gap-2 text-[13px]">
             ₹ <input className="field min-h-0 w-28 px-3 py-1.5" type="number" min={1} aria-label={`Amount off the next order for ${name}`}
-              value={form.amounts[id] ?? form.base} onChange={(e) => set({ amounts: { ...form.amounts, [id]: e.target.value } })} /> off next order
+              value={form.amounts[id] ?? form.base} onChange={(e) => set({ amounts: { ...form.amounts, [id]: e.target.value } })} /> off on next order
           </label>
         )}
       >

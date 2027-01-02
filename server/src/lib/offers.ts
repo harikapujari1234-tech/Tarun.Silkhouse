@@ -147,9 +147,9 @@ export async function rewardsFor(orders: { id: string; status: string }[]): Prom
 
 /** One sentence for emails. */
 export function rewardText(r: RewardView) {
-  const rule = r.minNext ? ` on an order of ${rupees(r.minNext)} or more` : '';
-  if (r.state === 'pending') return `You earned ${rupees(r.amount)} off your next order${rule}. Your code will be on your order page once this order is delivered.`;
+  const rule = r.minNext ? ` of ${rupees(r.minNext)} or more` : '';
+  if (r.state === 'pending') return `You earned ${rupees(r.amount)} off on your next order${rule}. Your code will be on your order page once this order is delivered.`;
   if (r.state !== 'ready') return '';
   const until = r.expiresAt ? ` Use it by ${new Date(r.expiresAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}.` : '';
-  return `Here is ${rupees(r.amount)} off your next order${rule}. Enter code <strong>${r.code}</strong> at checkout.${until}`;
+  return `Here is ${rupees(r.amount)} off on your next order${rule}. Enter code <strong>${r.code}</strong> at checkout.${until}`;
 }

@@ -23,7 +23,7 @@ export function SareeOffers({ productId }: { productId?: string }) {
       <ul className="space-y-2.5">
         {!!amount && reward && (
           <Line icon={<Gift size={17} />}>
-            <strong className="font-medium">Buy this saree and get {inr(amount)} off your next order</strong>
+            <strong className="font-medium">Buy this saree and get {inr(amount)} off on your next order</strong>
             <span className="block text-[13px] text-muted">
               Your code arrives after delivery. Valid {reward.days} days{reward.minNext ? `, on orders of ${inr(reward.minNext)} or more` : ''}.
             </span>
@@ -45,7 +45,7 @@ export function SareeOfferStrip({ productId }: { productId: string }) {
   const offers = useBoot((s) => s.boot?.offers);
   const amount = offers?.reward?.amounts[productId];
   const first = offers?.bulk[0];
-  const text = amount ? `${inr(amount)} off your next order` : first ? `Buy ${first.qty} sarees, get ${inr(first.amount)} off` : '';
+  const text = amount ? `${inr(amount)} off on your next order` : first ? `Buy ${first.qty} sarees, get ${inr(first.amount)} off` : '';
   if (!text) return null;
   return (
     <p className="flex items-center justify-center gap-1.5 border-b border-line bg-gold/15 px-4 py-1.5 text-[12px] font-medium">
@@ -72,7 +72,7 @@ export function BagOffers({ quote }: { quote: Quote | null }) {
       )}
       {reward && (
         <Line icon={<Gift size={16} />}>
-          This order earns you <strong className="font-medium">{inr(reward.amount)} off</strong> your next order
+          This order earns you <strong className="font-medium">{inr(reward.amount)} off</strong> on your next order
         </Line>
       )}
     </ul>
@@ -94,7 +94,7 @@ export function RewardCard({ reward: r }: { reward: OrderReward }) {
   return (
     <section aria-label="Next order reward" className="mt-4 rounded-xl border border-gold/60 bg-gold/10 p-4 text-[14px]">
       <p className="flex items-center gap-2 font-medium">
-        <Gift size={17} className="text-maroon dark:text-gold" /> {inr(r.amount)} off your next order
+        <Gift size={17} className="text-maroon dark:text-gold" /> {inr(r.amount)} off on your next order
       </p>
       {r.state === 'pending' && <p className="mt-1 text-muted">Your code will appear here once this order is delivered. It works{rule || ' on any order'} for {r.days} days.</p>}
       {r.state === 'ready' && (

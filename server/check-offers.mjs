@@ -149,7 +149,7 @@ try {
   assert.equal(await shown(first), undefined, 'nothing before payment');
   await pay(first);
   assert.deepEqual(await shown(first), { amount: 50000, minNext: 200000, days: 30, state: 'pending' });
-  assert.match(await mailTo(`${first.number} confirmed`), /You earned ₹500 off your next order on an order of ₹2,000 or more/);
+  assert.match(await mailTo(`${first.number} confirmed`), /You earned ₹500 off on your next order of ₹2,000 or more/);
 
   // Changing or switching off the offer doesn't touch a promise already made.
   await ok('PUT', '/admin/offers', { ...off, reward: { ...off.reward, items: [{ productId: 'a', amount: 100 }] } });
