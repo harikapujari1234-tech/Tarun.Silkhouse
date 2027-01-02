@@ -28,7 +28,9 @@ const { errorHandler } = await import('./src/lib/errors.ts');
 const product = { id: 'p1', slug: 's', name: 'Silk', price: 400000, mrp: 500000, isActive: true, images: [], falloPicoPrice: null, stitchingPrice: null };
 const colour = { id: 'c1', productId: 'p1', colourName: 'Red', priceDelta: 0, stock: 5, images: [], product };
 let order = null;
+db.setting.findUnique = async () => null; // both offers off
 db.setting.findMany = async () => [{ key: 'cod', value: { enabled: true, fee: 50000, advancePercent: 20, maxOrder: 100000000 } }];
+db.coupon.findUnique = async () => null;
 db.productColour.findMany = async () => [colour];
 db.productColour.updateMany = async () => ({ count: 1 });
 db.order.findUnique = async ({ where }) => (order && (where.id === order.id || where.idempotencyKey === order.idempotencyKey) ? order : null);

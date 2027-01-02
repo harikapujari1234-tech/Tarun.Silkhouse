@@ -3,6 +3,7 @@ import Exchange from './Exchange';
 import BannerManager from './BannerManager';
 import Trending from './Trending';
 import BestSellers from './BestSellers';
+import OffersAdmin from './Offers';
 import InstagramManager from './InstagramManager';
 import ReturnsPage from './Returns';
 import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ExternalLink, FileDown, MapPin, Plus, Trash2, Truck } from 'lucide-react';
@@ -748,7 +749,43 @@ type Coupon = {
   expiresAt: string | null;
   isActive: boolean;
 };
+const DISCOUNT_TABS = [
+  ['codes', 'Codes'],
+  ['reward', 'Next-order reward'],
+  ['bulk', 'Buy more, save more'],
+] as const;
 function Discounts() {
+  const [tab, setTab] = useState<(typeof DISCOUNT_TABS)[number][0]>('codes');
+  // The offers form loads on first use and then stays, so switching tabs keeps unsaved changes.
+  const [view, setView] = useState<'reward' | 'bulk' | null>(null);
+  return (
+    <div>
+      <PageHead title="Discounts" />
+      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Kinds of discount">
+        {DISCOUNT_TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className="chip"
+            aria-pressed={tab === key}
+            onClick={() => {
+              setTab(key);
+              if (key !== 'codes') setView(key);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'codes' && <DiscountCodes />}
+      {view && <div hidden={tab === 'codes'}><OffersAdmin view={view} /></div>}
+    </div>
+  );
+}
+/** Why a code can't be used right now, or "active". */
+const codeState = (c: Coupon) =>
+  !c.isActive ? 'off' : c.expiresAt && new Date(c.expiresAt) < new Date() ? 'expired' : c.usageLimit && (c.usedCount ?? 0) >= c.usageLimit ? 'fully used' : 'active';
+function DiscountCodes() {
   const [rows, setRows] = useState<Coupon[] | null>(null);
   const [edit, setEdit] = useState<Coupon | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -763,9 +800,7 @@ function Discounts() {
   });
   return (
     <div>
-      <PageHead
-        title="Discounts"
-        actions={
+      <div className="mb-4 flex justify-end">
           <button
             className="btn-primary min-h-[42px] px-5"
             onClick={() =>
@@ -784,8 +819,7 @@ function Discounts() {
           >
             <Plus size={16} /> New code
           </button>
-        }
-      />
+      </div>
       {listError || (!rows ? (
         <Spinner />
       ) : (
@@ -799,8 +833,8 @@ function Discounts() {
               </p>
               <p className="mt-1 text-[13px] text-muted">
                 Used {c.usedCount}
-                {c.usageLimit ? `/${c.usageLimit}` : ''} · {c.isActive ? 'active' : 'off'}
-                {c.expiresAt ? ` · ends ${dateIN(c.expiresAt)}` : ''}
+                {c.usageLimit ? `/${c.usageLimit}` : ''} · <span className={codeState(c) === 'active' ? '' : 'font-medium text-danger'}>{codeState(c)}</span>
+                {c.expiresAt ? ` · ${new Date(c.expiresAt) < new Date() ? 'ended' : 'ends'} ${dateIN(c.expiresAt)}` : ''}
               </p>
             </button>
           ))}

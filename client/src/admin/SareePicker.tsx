@@ -65,6 +65,8 @@ export default function SareePicker({
   selectedIds,
   setSelectedIds,
   emptyNote,
+  ordered = true,
+  rowExtra,
   children,
 }: {
   name: string;
@@ -74,6 +76,9 @@ export default function SareePicker({
   selectedIds: string[];
   setSelectedIds: Dispatch<SetStateAction<string[]>>;
   emptyNote: string;
+  /** False when the order of the picks means nothing: hides the arrows and offers "Add all". */
+  ordered?: boolean;
+  rowExtra?: (id: string, name: string) => ReactNode;
   children?: ReactNode;
 }) {
   const toast = useUI((s) => s.toast);
@@ -135,7 +140,7 @@ export default function SareePicker({
                   ({selectedIds.length} / {max})
                 </span>
               </h2>
-              <p className="text-[12px] text-muted">Drag rows or use the arrows to set the display order.</p>
+              {ordered && <p className="text-[12px] text-muted">Drag rows or use the arrows to set the display order.</p>}
             </div>
             {selectedIds.length > 0 && (
               <button
@@ -160,13 +165,13 @@ export default function SareePicker({
               {selectedProducts.map(({ id, product: p }, i) => (
                 <li
                   key={id}
-                  {...bind(i)}
+                  {...(ordered ? bind(i) : {})}
                   className="flex items-center gap-3 py-3 transition-colors hover:bg-paper/60"
                 >
-                  <span className="flex shrink-0 cursor-grab items-center gap-1 text-muted active:cursor-grabbing">
+                  {ordered && <span className="flex shrink-0 cursor-grab items-center gap-1 text-muted active:cursor-grabbing">
                     <Grip size={16} aria-hidden="true" />
                     <span className="w-5 text-center text-[12px] tabular-nums">{i + 1}</span>
-                  </span>
+                  </span>}
                   <Thumb url={p?.image ?? null} alt={p?.name ?? 'Removed saree'} />
                   <div className="min-w-0 flex-1">
                     {p ? (
@@ -187,13 +192,14 @@ export default function SareePicker({
                             <span className="rounded bg-paper px-1.5 py-0.5 text-muted">{p.stock} in stock</span>
                           )}
                         </div>
+                        {rowExtra?.(id, p.name)}
                       </>
                     ) : (
                       <p className="text-[13px] text-danger">This saree was deleted and will be skipped.</p>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <button
+                    {ordered && <><button
                       type="button"
                       className="rounded-lg p-1.5 hover:bg-blush disabled:opacity-30"
                       disabled={i === 0}
@@ -210,7 +216,7 @@ export default function SareePicker({
                       onClick={() => move(i, i + 1)}
                     >
                       <ArrowDown size={15} />
-                    </button>
+                    </button></>}
                     <button
                       type="button"
                       className="rounded-lg p-1.5 text-danger hover:bg-blush"
@@ -292,9 +298,16 @@ export default function SareePicker({
             </label>
           </div>
 
-          <p className="text-[12px] text-muted">
-            Showing {visibleCatalog.length} of {filtered.length} matching sarees
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12px] text-muted">
+              Showing {visibleCatalog.length} of {filtered.length} matching sarees
+            </p>
+            {!ordered && filtered.some((p) => !selectedSet.has(p.id)) && (
+              <button type="button" className="chip" onClick={() => setSelectedIds((prev) => [...new Set([...prev, ...filtered.map((p) => p.id)])].slice(0, max))}>
+                <Plus size={14} /> Add all {filtered.length}
+              </button>
+            )}
+          </div>
         </div>
 
         {visibleCatalog.length === 0 ? (

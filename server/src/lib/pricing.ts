@@ -2,6 +2,7 @@ import { paymentPlan } from './payment-plan.ts';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { badRequest } from './errors.ts';
+import { bulkFor, getOffers, rewardFor, type Reward } from './offers.ts';
 import { getSettings, zoneFor } from './settings.ts';
 
 export const stitchingSchema = z.object({
@@ -69,6 +70,12 @@ export type Quote = {
   dueLater: number;
   coupon: { code: string; message: string } | null;
   couponError: string | null;
+  /** Set when a valid code was not used because another offer takes more off. */
+  couponNote: string | null;
+  discountLabel: string | null;
+  /** How many more sarees reach the next "buy more, save more" amount. */
+  bulkNext: { add: number; amount: number } | null;
+  reward: Reward | null;
   cod: { available: boolean; reason?: string };
   delivery: { days: number; zone: string } | null;
   freeShippingAbove: number;
@@ -156,6 +163,8 @@ export async function buildQuote(
 
   let coupon: Quote['coupon'] = null;
   let couponError: string | null = null;
+  let couponNote: string | null = null;
+  let discountLabel: string | null = null;
   if (input.couponCode) {
     const code = input.couponCode.toUpperCase();
     const cp = await prisma.coupon.findUnique({ where: { code } });
@@ -208,18 +217,31 @@ export async function buildQuote(
           }))))
     ) {
       discount = Math.floor((eligible.reduce((n, l) => n + l.unitPrice * l.qty, 0) * offer.percent) / 100);
+      discountLabel = offer.name;
     }
   }
-  const afterDiscount = subtotal - discount;
-  const shipping =
-    settings.shipping.useZones &&
-    input.paymentMethod !== 'COD' &&
-    afterDiscount < settings.shipping.freeShippingAbove &&
-    coupon?.message !== 'Free shipping applied'
+  const shippingAt = (amount: number) =>
+    settings.shipping.useZones && input.paymentMethod !== 'COD' && amount < settings.shipping.freeShippingAbove
       ? input.pincode
         ? zoneFor(input.pincode, settings.shipping).rate
         : settings.shipping.defaultRate
       : 0;
+  // Only one discount per order: "buy more, save more" replaces a code or timed offer that takes less off.
+  const offers = await getOffers();
+  const pieces = lines.reduce((n, l) => n + l.qty, 0);
+  const bulk = bulkFor(offers, pieces);
+  const sarees = lines.reduce((n, l) => n + l.unitPrice * l.qty, 0);
+  // Never more than the sarees cost, so an amount meant for real prices can't make an order free.
+  const bulkOff = bulk.current && bulk.current.amount < sarees ? bulk.current.amount : 0;
+  const freeShipping = coupon?.message === 'Free shipping applied';
+  if (bulkOff > 0 && bulkOff >= (freeShipping ? shippingAt(subtotal) : discount)) {
+    if (coupon) couponNote = `Buying ${pieces} sarees takes more off than ${coupon.code}, so we used that. Your code is not used up.`;
+    coupon = null;
+    discount = bulkOff;
+    discountLabel = `${pieces} sarees offer`;
+  }
+  const afterDiscount = subtotal - discount;
+  const shipping = coupon?.message === 'Free shipping applied' ? 0 : shippingAt(afterDiscount);
   const delivery = input.pincode
     ? { days: input.paymentMethod === 'COD' ? 8 : 3, zone: zoneFor(input.pincode, settings.shipping).name }
     : null;
@@ -242,7 +264,7 @@ export async function buildQuote(
   const giftWrap = input.giftWrap ? settings.shipping.giftWrapPrice : 0;
   const total = afterDiscount + shipping + codFee + giftWrap;
 
-  const merchandise = lines.reduce((sum, line) => sum + line.unitPrice * line.qty, 0) - discount;
+  const merchandise = sarees - discount;
   if (merchandise <= 0) cod = { available: false, reason: 'Use prepaid checkout for this total.' };
   const plan = paymentPlan(
     total,
@@ -269,6 +291,10 @@ export async function buildQuote(
     ...plan,
     coupon,
     couponError,
+    couponNote,
+    discountLabel,
+    bulkNext: bulk.next,
+    reward: rewardFor(offers, lines.map((l) => l.productId)),
     cod,
     delivery,
     freeShippingAbove: settings.shipping.useZones ? settings.shipping.freeShippingAbove : 0,

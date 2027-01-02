@@ -76,6 +76,10 @@ export type Quote = {
   total: number;
   coupon: { code: string; message: string } | null;
   couponError: string | null;
+  couponNote: string | null;
+  discountLabel: string | null;
+  bulkNext: { add: number; amount: number } | null;
+  reward: { amount: number; minNext: number; days: number } | null;
   cod: { available: boolean; reason?: string };
   delivery: { days: number; zone: string } | null;
   freeShippingAbove: number;
@@ -110,6 +114,10 @@ export type Boot = {
   };
   shipping: { freeShippingAbove: number; giftWrapPrice: number };
   cod: { advancePercent?:number; enabled: boolean; fee: number };
+  offers?: {
+    bulk: { qty: number; amount: number }[];
+    reward: { amounts: Record<string, number>; minNext: number; days: number } | null;
+  };
   collections: { id?: string; handle: string; title: string; image: string | null; accent: string | null; isEditorial: boolean }[];
   categories: { slug: string; name: string; kind: string; image: string | null }[];
   home: HomeSection[];
@@ -140,7 +148,10 @@ export type ReturnStatus = {
   } | null;
 };
 
+export type OrderReward = { amount: number; minNext: number; days: number; state: 'pending' | 'ready' | 'used' | 'expired'; code?: string; expiresAt?: string };
+
 export type PublicOrder = {
+  reward?: OrderReward;
   returnStatus?: ReturnStatus;
   advance?:number; balance?:number;
   number: string;

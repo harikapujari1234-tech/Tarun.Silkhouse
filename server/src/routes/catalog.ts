@@ -1,3 +1,4 @@
+import { getOffers, publicOffers } from '../lib/offers.ts';
 import { storePage } from '../lib/store-pages.ts';
 import {firebaseStatus} from '../lib/auth.ts';
 import { inventoryKey } from '../lib/meena.ts';
@@ -283,8 +284,9 @@ catalog.get(
 catalog.get(
   '/bootstrap',
   ah(async (_req, res) => {
-    const [settings, collections, categories, sections] = await Promise.all([
+    const [settings, offers, collections, categories, sections] = await Promise.all([
       getSettings(),
+      getOffers(),
       prisma.collection.findMany({ where: { showInNav: true }, orderBy: { sortOrder: 'asc' } }),
       prisma.category.findMany({ where: { showInNav: true }, orderBy: { sortOrder: 'asc' } }),
       prisma.homeSection.findMany({ where: { isVisible: true }, orderBy: { sortOrder: 'asc' } }),
@@ -294,6 +296,7 @@ catalog.get(
       store: settings.store,
       shipping: { freeShippingAbove: settings.shipping.useZones?settings.shipping.freeShippingAbove:0, giftWrapPrice: settings.shipping.giftWrapPrice },
       cod: { enabled: settings.cod.enabled, fee: settings.cod.fee, advancePercent:settings.cod.advancePercent },
+      offers: publicOffers(offers),
       collections: collections.filter(launched).sort((a,b)=>featured(b)-featured(a)).map((c) => ({ id:c.id, handle: c.handle, title: c.title, image: c.image, accent: c.accent, isEditorial: c.isEditorial })),
       categories: categories.map((c) => ({ slug: c.slug, name: c.name, kind: c.kind, image: c.image })),
       home: sections.map((s) => ({ id: s.id, type: s.type, title: s.title, data: s.data })),

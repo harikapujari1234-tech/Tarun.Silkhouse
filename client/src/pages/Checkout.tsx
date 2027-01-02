@@ -1,6 +1,7 @@
 import { LocateFixed, Lock, Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BagOffers } from '@/components/Offers';
 import { FreeShipBar, useQuote } from '@/components/Overlays';
 import { Empty, Framed, Spinner } from '@/components/ui';
 import { ApiError, get, post } from '@/lib/api';
@@ -437,6 +438,7 @@ export default function Checkout() {
               <button className="btn-ghost min-h-[48px] px-5">Apply</button>
             </form>
             {applied && quote?.couponError && <p className="mt-2 text-[14px] text-danger">{quote.couponError}</p>}
+            {applied && quote?.couponNote && <p className="mt-2 text-[14px] text-muted">{quote.couponNote}</p>}
             {quote?.coupon && (
               <p className="mt-2 text-[14px] text-sage">
                 {quote.coupon.code}: {quote.coupon.message}{' '}
@@ -454,6 +456,7 @@ export default function Checkout() {
             {quote && (
               <div className="mt-5">
                 <FreeShipBar subtotal={quote.subtotal - quote.discount} threshold={quote.freeShippingAbove} />
+                <BagOffers quote={quote} />
               </div>
             )}
             <dl className="mt-5 space-y-2 text-[15px]">
@@ -463,7 +466,7 @@ export default function Checkout() {
               </div>
               {!!quote?.discount && (
                 <div className="flex justify-between text-sage">
-                  <dt>Discount</dt>
+                  <dt>{quote.discountLabel ?? 'Discount'}</dt>
                   <dd>−{inr(quote.discount)}</dd>
                 </div>
               )}

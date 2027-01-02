@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Draw, Lotus } from '@/components/Ornaments';
+import { RewardCard } from '@/components/Offers';
 import { Empty, Framed, Spinner } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { dateIN, inr, statusLabel, waLink } from '@/lib/format';
@@ -465,6 +466,7 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
           <dd>{inr(order.total)}</dd>
         </div>
       </dl>
+      {order.reward && <RewardCard reward={order.reward} />}
     </div>
   );
 }

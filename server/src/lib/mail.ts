@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { env } from '../env.ts';
 import { log } from './log.ts';
+import { rewardText, type RewardView } from './offers.ts';
 import { getSettings } from './settings.ts';
 
 const transport =
@@ -47,6 +48,8 @@ type OrderForMail = {
   number: string;
   email: string;
   total: number;
+  discount?: number;
+  couponCode?: string | null;
   payments?:{method:string;status:string;amount:number}[];
   paymentMethod: string;
   shipName: string;
@@ -54,7 +57,7 @@ type OrderForMail = {
   items: { name: string; colourName: string; qty: number; unitPrice: number; servicesFee: number }[];
 };
 
-export async function sendOrderConfirmation(o: OrderForMail) {
+export async function sendOrderConfirmation(o: OrderForMail, reward?: RewardView) {
   const advance=o.payments?.find(p=>p.method==='RAZORPAY' && p.status==='PAID')?.amount;
   const rows = o.items
     .map(
@@ -67,9 +70,11 @@ export async function sendOrderConfirmation(o: OrderForMail) {
     `Thank you, ${o.shipName.split(' ')[0]}`,
     `<p>Your order <strong>${esc(o.number)}</strong> is confirmed. We'll message you when it ships.</p>
      <table style="width:100%;border-collapse:collapse">${rows}
+     ${o.discount ? `<tr><td style="padding:8px 0">Discount${o.couponCode ? ` (${esc(o.couponCode)})` : ''}</td><td style="text-align:right">−${rupees(o.discount)}</td></tr>` : ''}
      <tr><td style="padding:12px 0"><strong>Total</strong> (${o.paymentMethod === 'COD' ? 'Cash on delivery' : 'Paid online'})</td>
      <td style="text-align:right"><strong>${rupees(o.total)}</strong></td></tr></table>
      ${o.paymentMethod==='COD' && advance ? '<p>Advance paid online '+rupees(advance)+' · Due on delivery '+rupees(o.total-advance)+'</p>':''}
+     ${reward ? `<p>${rewardText(reward)}</p>` : ''}
      <p>Estimated delivery in ${o.paymentMethod==='COD'?'7–8':'2–3'} days. Please record your parcel opening for any damaged or wrong item claim.</p>
      <p><a href="${env.PUBLIC_URL}/track?order=${encodeURIComponent(o.number)}" style="color:#6B1F2A">Track your order</a></p>`,
   );

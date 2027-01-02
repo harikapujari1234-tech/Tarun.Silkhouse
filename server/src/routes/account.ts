@@ -7,6 +7,7 @@ import { ah, badRequest, notFound, parse } from '../lib/errors.ts';
 import { cardInclude, toCard } from '../lib/serialize.ts';
 import { stripTags } from '../lib/sanitize.ts';
 import { storeImage } from '../lib/storage.ts';
+import { rewardsFor } from '../lib/offers.ts';
 import { publicOrder, shipSchema } from './checkout.ts';
 import { buildReturnStatus, getReturnsPolicy, getReturnStatusMap } from '../lib/returns.ts';
 
@@ -46,9 +47,9 @@ account.get(
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
-    const [policy, claims] = await Promise.all([getReturnsPolicy(), getReturnStatusMap(rows.map((r) => r.id))]);
+    const [policy, claims, rewards] = await Promise.all([getReturnsPolicy(), getReturnStatusMap(rows.map((r) => r.id)), rewardsFor(rows)]);
     res.json({
-      items: rows.map((r) => ({ ...publicOrder(r), returnStatus: buildReturnStatus(r, policy, claims.get(r.id) ?? null) })),
+      items: rows.map((r) => ({ ...publicOrder(r), reward: rewards.get(r.id), returnStatus: buildReturnStatus(r, policy, claims.get(r.id) ?? null) })),
     });
   }),
 );

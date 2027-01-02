@@ -1,3 +1,4 @@
+import { isRewardCode, issueReward, promiseReward, rewardsFor, withdrawReward } from './offers.ts';
 import crypto from 'node:crypto';
 import { Prisma, prisma } from '../db.ts';
 import type { OrderStatus, PaymentMethod } from '../generated/prisma/enums.ts';
@@ -100,7 +101,7 @@ export async function createOrder(args: {
                   options: (l.options ?? undefined) as Prisma.InputJsonValue | undefined,
                 })),
               },
-              events: { create: { status, note: args.method === 'COD' ? 'Awaiting COD advance' : 'Awaiting payment' } },
+              events: { create: { status, note: (args.method === 'COD' ? 'Awaiting COD advance' : 'Awaiting payment') + (quote.discountLabel ? ` · ${quote.discountLabel}` : '') } },
               payments: { create: [
                 {method:'RAZORPAY',status:'CREATED',amount:quote.dueNow},
                 ...(quote.dueLater ? [{method:'COD' as const,status:'COD_PENDING' as const,amount:quote.dueLater}] : [])
@@ -108,6 +109,7 @@ export async function createOrder(args: {
             },
             include: { payments: true, items: true },
           });
+          if (quote.reward) await promiseReward(tx, o.id, quote.reward);
           return o;
         },
         { isolationLevel: 'ReadCommitted', timeout: 15_000 },
@@ -181,7 +183,16 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
           events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'COD advance received (Razorpay)':'Payment received (Razorpay)' } },
         },
       });
-      if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });
+      if (order.couponCode) {
+        await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });
+        // Two checkouts opened with the same one-time code can both be paid. Keep the order, but tell the store.
+        const c = isRewardCode(order.couponCode) ? await tx.coupon.findUnique({ where: { code: order.couponCode } }) : null;
+        if (c?.usageLimit && c.usedCount > c.usageLimit)
+          order = await tx.order.update({
+            where: { id: order.id },
+            data: { notes: [order.notes, `REWARD CODE USED TWICE: ${c.code} was already used on another order.`].filter(Boolean).join('\n') },
+          });
+      }
     }
     return { order, changed: true };
   }, LOCKED_TX);
@@ -192,7 +203,7 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
 export async function notifyPlaced(orderId: string) {
   try {
     const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true, payments:true } });
-    if (o) await sendOrderConfirmation(o);
+    if (o) await sendOrderConfirmation(o, (await rewardsFor([o])).get(o.id));
   } catch (e) {
     log.error('notify_failed', { orderId, err: String(e) });
   }
@@ -224,7 +235,14 @@ export async function changeStatus(orderId: string, to: OrderStatus, note?: stri
     if (!o) throw notFound('Order not found');
     if (o.status === to) return o;
     if (!FLOW[o.status].includes(to)) throw conflict(`Cannot move an order from ${o.status} to ${to}`);
-    if (to === 'CANCELLED' || to === 'RETURNED') await releaseStock(tx, orderId);
+    if (to === 'CANCELLED' || to === 'RETURNED') {
+      await releaseStock(tx, orderId);
+      await withdrawReward(tx, orderId);
+      // The customer gets their reward code back. Unpaid orders never used it up.
+      if (o.status !== 'PENDING_PAYMENT' && isRewardCode(o.couponCode))
+        await tx.coupon.updateMany({ where: { code: o.couponCode!, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } });
+    }
+    if (to === 'DELIVERED') await issueReward(tx, orderId);
     if (to === 'DELIVERED' && o.paymentMethod === 'COD') {
       await tx.payment.updateMany({ where: { orderId, method: 'COD' }, data: { status: 'COD_COLLECTED' } });
     }

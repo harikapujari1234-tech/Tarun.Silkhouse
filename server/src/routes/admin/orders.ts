@@ -1,3 +1,4 @@
+import { rewardsFor, rewardText } from '../../lib/offers.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 import { Prisma, prisma } from '../../db.ts';
@@ -140,10 +141,12 @@ adminOrders.post(
     if (b.status === 'SHIPPED' || b.status === 'DELIVERED') {
       const full = await prisma.order.findUnique({ where: { id: o.id } });
       if (full) {
+        const reward = b.status === 'DELIVERED' ? await rewardsFor([full]).then((m) => m.get(full.id), () => undefined) : undefined;
         const html = await layout(
           b.status === 'SHIPPED' ? 'Your saree is on its way' : 'Delivered — we hope you love it',
           `<p>Order <strong>${full.number}</strong> is now <strong>${b.status.toLowerCase()}</strong>.</p>
            ${full.awb ? `<p>${full.courier ?? 'Courier'} AWB: <strong>${full.awb}</strong>${full.trackingUrl ? ` · <a href="${full.trackingUrl}">Track</a>` : ''}</p>` : ''}
+           ${reward ? `<p>${rewardText(reward)}</p>` : ''}
            <p><a href="${env.PUBLIC_URL}/track?order=${full.number}" style="color:#6B1F2A">View order</a></p>`,
         );
         void sendMail(full.email, `Order ${full.number} ${b.status.toLowerCase()}`, html);

@@ -4,15 +4,17 @@ import { z } from 'zod';
 import { Prisma, prisma } from '../../db.ts';
 import { bump } from '../../lib/cache.ts';
 import { ah, notFound, parse } from '../../lib/errors.ts';
+import { getOffers, isRewardCode, rewardsFor, saveOffers } from '../../lib/offers.ts';
 import { cleanHtml } from '../../lib/sanitize.ts';
 import { getSettings, saveSetting, saveAllSettings, settingsInput } from '../../lib/settings.ts';
+import { settingsByPrefix } from '../../lib/text-match.ts';
 import { slugify } from './catalog.ts';
 
 export const adminStore = Router();
 
 // ---- Discounts
 const couponInput = z.object({
-  code: z.string().trim().min(3).max(30).transform((s) => s.toUpperCase().replace(/\s+/g, '')),
+  code: z.string().trim().min(3).max(30).transform((s) => s.toUpperCase().replace(/\s+/g, '')).refine((s) => !isRewardCode(s), 'Codes starting with NEXT- are kept for next-order rewards'),
   type: z.enum(['PERCENT', 'FLAT', 'FREE_SHIPPING']),
   value: z.number().min(0), // percent, or rupees for FLAT
   minCart: z.number().min(0).default(0), // rupees
@@ -35,7 +37,10 @@ function couponData(b: z.infer<typeof couponInput>) {
     isActive: b.isActive,
   };
 }
-adminStore.get('/coupons', ah(async (_req, res) => res.json({ items: await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } }) })));
+adminStore.get('/coupons', ah(async (_req, res) => {
+  const rows = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } });
+  res.json({ items: rows.filter((c) => !isRewardCode(c.code)) });
+}));
 adminStore.post('/coupons', ah(async (req, res) => {
   const coupon = await prisma.coupon.create({ data: couponData(parse(couponInput, req.body)) });
   bump();
@@ -57,6 +62,26 @@ adminStore.delete(
     res.json({ ok: true });
   }),
 );
+
+// ---- Offers: next-order reward, and buy more save more
+adminStore.get('/offers', ah(async (_req, res) => {
+  const promised = await settingsByPrefix('reward:', 100);
+  const ids = promised.map((r) => r.key.slice(7));
+  const orders = ids.length ? await prisma.order.findMany({ where: { id: { in: ids } }, orderBy: { createdAt: 'desc' } }) : [];
+  const views = await rewardsFor(orders);
+  res.json({
+    offers: await getOffers(),
+    rewards: orders.flatMap((o) => {
+      const v = views.get(o.id);
+      return v ? [{ ...v, orderId: o.id, number: o.number, name: o.shipName }] : [];
+    }),
+  });
+}));
+adminStore.put('/offers', ah(async (req, res) => {
+  const offers = await saveOffers(req.body);
+  bump();
+  res.json({ offers });
+}));
 
 // ---- Reviews moderation
 adminStore.get(

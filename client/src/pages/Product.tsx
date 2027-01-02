@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Share2, Star, Truck, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PaymentTerms } from '@/components/CardBuy';
+import { SareeOffers, SareeOfferStrip } from '@/components/Offers';
 import { CatalogueSaree, SareePhotos, SareeFacts } from './SareeShowcase';
 import { designs, designSlug } from '@/lib/meenaDesigns';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -414,6 +415,8 @@ function ProductDetail({slug}:{slug:string}) {
               </div>
             )}
 
+            <SareeOffers productId={p.id} />
+
             <div className="mt-4 flex gap-2">
               <button className="chip flex-1 justify-center" onClick={share} aria-label="Share">
                 <Share2 size={16} /> Share
@@ -510,6 +513,7 @@ function ProductDetail({slug}:{slug:string}) {
       {/* mobile sticky buy bar */}
       {colour.inStock && (
         <div className="safe-bottom fixed bottom-0 left-0 z-[55] w-full border-t border-line bg-ivory/95 backdrop-blur-xl md:hidden">
+          <SareeOfferStrip productId={p.id} />
           <div className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="font-serif text-xl leading-none">{inr(price + services)}</p>

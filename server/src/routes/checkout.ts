@@ -7,6 +7,7 @@ import { bump } from '../lib/cache.ts';
 import { layout, sendMail, whatsappOrderText } from '../lib/mail.ts';
 import { buildReturnStatus, exchangeKey, getExchangeClaim, getReturnsPolicy, RETURN_REASONS } from '../lib/returns.ts';
 import { env } from '../env.ts';
+import { rewardsFor } from '../lib/offers.ts';
 import { createOrder, markPaid } from '../lib/orders.ts';
 import { buildQuote, quoteInputSchema } from '../lib/pricing.ts';
 import { razorpay, razorpayEnabled, razorpayKeyId, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.ts';
@@ -164,8 +165,8 @@ checkout.get(
       include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('We could not find an order with that number and phone');
-    const [policy, claim] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id)]);
-    res.json({ order: { ...publicOrder(o), returnStatus: buildReturnStatus(o, policy, claim) } });
+    const [policy, claim, rewards] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id), rewardsFor([o])]);
+    res.json({ order: { ...publicOrder(o), reward: rewards.get(o.id), returnStatus: buildReturnStatus(o, policy, claim) } });
   }),
 );
 
@@ -226,8 +227,8 @@ checkout.post(
       include: { payments:true, items: true, events: { orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('Order not found');
-    const [policy, claim] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id)]);
-    res.json({ order: { ...publicOrder(o), returnStatus: buildReturnStatus(o, policy, claim) } });
+    const [policy, claim, rewards] = await Promise.all([getReturnsPolicy(), getExchangeClaim(o.id), rewardsFor([o])]);
+    res.json({ order: { ...publicOrder(o), reward: rewards.get(o.id), returnStatus: buildReturnStatus(o, policy, claim) } });
   }),
 );
 

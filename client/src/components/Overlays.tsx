@@ -1,3 +1,4 @@
+import { BagOffers } from './Offers';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -208,6 +209,12 @@ export function BagDrawer() {
               <span className="text-muted">Subtotal</span>
               <span className="font-serif text-2xl">{quote ? inr(quote.subtotal) : '—'}</span>
             </div>
+            {!!quote?.discount && (
+              <div className="flex items-baseline justify-between text-sage">
+                <span>{quote.discountLabel ?? 'Discount'}</span>
+                <span>−{inr(quote.discount)}</span>
+              </div>
+            )}
             {quoteError && <p role="alert">{quoteError} <button type="button" className="underline" onClick={retryQuote}>Retry</button></p>}
             <p className="text-[13px] text-muted">Shipping and coupon applied at checkout. Prices include GST.</p>
             <button
@@ -235,6 +242,7 @@ export function BagDrawer() {
       ) : (
         <>
           <FreeShipBar subtotal={quote?.subtotal ?? items.reduce((s, i) => s + i.price * i.qty, 0)} threshold={free} />
+          <BagOffers quote={quote} />
           <ul className="mt-6 divide-y divide-line">
             {items.map((it) => {
               const line = priceOf(it.key);
