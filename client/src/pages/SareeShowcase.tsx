@@ -104,7 +104,7 @@ export function CatalogueSaree({design}:{design:Design}){
         </section>
         <div>
           <SareeFacts facts={[[ 'Collection','Meenakari'],['Design reference','TS-'+first],['Body colour',colour],['Border',border]]}/>
-          <details><summary>Care &amp; storage</summary><p>Store away from direct sunlight. Confirm the fabric and cleaning instructions with the store before washing.</p></details>
+          <details><summary>Care &amp; storage</summary><p>Store away from direct sunlight. Confirm the fabric and cleaning instructions with the store before washing.</p><p><Link to="/pages/saree-care">Saree care guide ↗</Link></p></details>
           <details><summary>Delivery &amp; returns</summary><p><Link to="/pages/shipping">Shipping policy ↗</Link> · <Link to="/pages/returns">Returns policy ↗</Link></p></details>
         </div>
       </div>

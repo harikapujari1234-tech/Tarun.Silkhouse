@@ -343,7 +343,7 @@ export default function Checkout() {
                 <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--maroon))]" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} /> Save this address for next time
               </label>
             )}
-            {quote?.delivery && <p className="mt-4 text-[14px]">Estimated delivery in {method==='COD'?'8':'2–3'} days.</p>}
+            {quote?.delivery && <p className="mt-4 text-[14px]">Estimated delivery in {method==='COD'?'7–8':'2–3'} days.</p>}
           </section>
 
           {/* payment */}
@@ -361,7 +361,7 @@ export default function Checkout() {
                 <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'COD'} disabled={!onlineAvailable || (!!quote && !quote.cod.available)} onChange={() => setMethod('COD')} />
                 <span>
                   <span className="block font-medium">Cash on delivery {boot?.cod.fee ? `(+${inr(boot.cod.fee)})` : ''}</span>
-                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay '+(boot?.cod.advancePercent??20)+'% of the discounted product price plus the COD fee now • Balance on delivery in 8 days'}</span>
+                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay '+(boot?.cod.advancePercent??20)+'% of the discounted product price plus the COD fee now • Balance on delivery in 7–8 days'}</span>
                 </span>
               </label>
             </div>
@@ -492,12 +492,12 @@ export default function Checkout() {
                 <div className="flex justify-between"><dt>Due on delivery</dt><dd>{inr(quote.dueLater)}</dd></div>
               </>}
             </dl>
-            <p className="mt-3 text-sm">Exchanges only for verified damage. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
+            <p className="mt-3 text-sm">Exchanges only for damaged or wrong sarees, reported within 48 hours of delivery. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
             <p className="mt-2 flex flex-wrap gap-3 text-sm underline">
               <Link to="/pages/terms" target="_blank">Terms</Link>
               <Link to="/pages/privacy" target="_blank">Privacy</Link>
               <Link to="/pages/shipping" target="_blank">Shipping</Link>
-              <Link to="/pages/refunds" target="_blank">Cancellation &amp; refunds</Link>
+              <Link to="/pages/refunds" target="_blank">Cancellation</Link>
               <Link to="/pages/contact" target="_blank">Contact us</Link>
             </p>
             {quoteError && <p role="alert" className="mt-4 text-danger">{quoteError} <button type="button" className="underline" onClick={retryQuote}>Retry price check</button></p>}

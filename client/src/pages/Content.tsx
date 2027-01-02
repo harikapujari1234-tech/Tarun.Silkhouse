@@ -46,7 +46,7 @@ export function ContentPage() {
       <div className="page-x relative max-w-3xl py-14 md:py-24">
         <Reveal lines={[page.title]} as="h1" className="font-serif text-d-2" />
         <TempleBorder className="my-8 h-4 w-40 text-gold" />
-        <RichText html={page.body} className="text-[17px] leading-[1.75]" />
+        <RichText html={page.body} className="page-copy text-[17px] leading-[1.75]" />
         {slug === 'contact' && store && (
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {store.phone && <a className="card block p-5" href={'tel:' + store.phone.replace(/[^+0-9]/g, '')}><p className="font-serif text-xl">Phone</p>{store.phone}</a>}

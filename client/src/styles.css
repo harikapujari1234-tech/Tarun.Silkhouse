@@ -134,6 +134,15 @@
   .rich h3 {
     @apply mb-2 mt-6 font-serif text-2xl;
   }
+  .page-copy h2 {
+    @apply mb-3 mt-10;
+  }
+  .page-copy h3 {
+    @apply mt-5 font-sans text-[17px] font-semibold;
+  }
+  .page-copy ul {
+    @apply mb-4 space-y-2;
+  }
   .rich strong {
     @apply font-semibold;
   }

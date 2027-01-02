@@ -513,11 +513,12 @@ export function BoutiqueFooter() {
           <h3>Policies</h3>
           {[
             ['privacy', 'Privacy Policy'],
-            ['terms', 'Terms & Conditions'],
-            ['returns', 'Returns & Exchanges'],
-            ['refunds', 'Cancellation & Refunds'],
+            ['terms', 'Terms of Service'],
+            ['returns', 'Return & Exchange Policy'],
+            ['refunds', 'Cancellation Policy'],
+            ['shipping', 'Shipping Policy'],
+            ['saree-care', 'Saree Care Guide'],
             ['faq', 'FAQ'],
-            ['shipping', 'Shipping & Delivery'],
           ].map(([k, t]) => (
             <Link key={k} to={'/pages/' + k}>
               {t}

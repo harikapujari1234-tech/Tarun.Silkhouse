@@ -294,7 +294,7 @@ function ProductDetail({slug}:{slug:string}) {
             ['Occasion',p.occasions.map(o=>occasionLabel[o]??o).join(', ')],
           ]}/>
           <RichText html={p.description} className="mt-6 leading-relaxed" />
-          <details><summary>Care &amp; storage</summary>{p.care ? <RichText html={p.care}/> : <p>Confirm cleaning instructions with the store before washing.</p>}</details>
+          <details><summary>Care &amp; storage</summary>{p.care ? <RichText html={p.care}/> : <p>Confirm cleaning instructions with the store before washing.</p>}<p><Link to="/pages/saree-care">Saree care guide ↗</Link></p></details>
           <details><summary>Shipping &amp; returns</summary><p><Link to="/pages/shipping">Shipping policy ↗</Link> · <Link to="/pages/returns">Returns policy ↗</Link></p></details>
         </div>
         {/* ------------- buy box */}
@@ -428,7 +428,7 @@ function ProductDetail({slug}:{slug:string}) {
             <div className="mt-6 flex flex-wrap gap-2 text-[13px]">
               {p.handloomMark && <span className="rounded-full bg-gold/15 px-3 py-1.5 text-ink">Handloom Mark certified</span>}
               <span className="rounded-full bg-sage/15 px-3 py-1.5">Secure payment · UPI, cards</span>
-              <span className="rounded-full bg-sage/15 px-3 py-1.5">Verified damage exchange only</span>
+              <span className="rounded-full bg-sage/15 px-3 py-1.5">Exchange for damaged or wrong item only</span>
             </div>
 
           </div>

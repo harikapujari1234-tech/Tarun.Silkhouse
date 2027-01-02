@@ -4,6 +4,7 @@ import { installUppada } from './uppada.ts';
 import { installVintage } from './vintage.ts';
 import { installKanchipattu } from './kanchipattu.ts';
 import { installTerms } from './terms.ts';
+import { installPolicies } from './policies.ts';
 import { recordFailure, installMeena, verifyMeena } from './meena.ts';
 import { bump } from './cache.ts';
 import { installCollections } from './store-collections.ts';
@@ -105,7 +106,7 @@ export async function setupDatabase() {
     step = 'uppada'; await installUppada(prisma); bump();
     step = 'soft-silks'; await installSoftSilks(prisma); bump();
     step = 'muhurtham'; await installMuhurtham(prisma); bump();
-    step = 'policies'; await installTerms();
+    step = 'policies'; await installTerms(); await installPolicies();
     step = 'stock'; await initializeStock();
     setupError = undefined; state = 'ready';
   } catch (e) {
