@@ -1,7 +1,7 @@
 .guide-menu>button{display:flex;align-items:center;gap:5px;text-transform:inherit;letter-spacing:inherit}
 .guide-menu>button svg{width:14px;height:14px}
 .guide-menu>button[aria-expanded=true] svg{transform:rotate(180deg)}
-#silk-directory{position:absolute;inset:100% 0 auto;background:#fffbf4;border:1px solid #d9bb916e;box-shadow:0 22px 35px #31091220;padding:24px 3%;text-transform:none;letter-spacing:normal;overflow:auto;max-height:72dvh;z-index:10}
+#silk-directory{position:absolute;inset:100% 0 auto;background:#fffbf4;border:1px solid #d9bb916e;box-shadow:0 22px 35px #31091220;padding:24px 3%;text-transform:none;letter-spacing:normal;overflow:auto;max-height:min(72dvh,calc(100dvh - var(--header-h) + 40px));z-index:10}
 .directory-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .directory-head strong{font:600 31px/1.1 var(--display);color:#591328}
 .directory-head a,.guide-kicker,.guide-advice small,.guide-tile small{font:600 11px/1.5 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.18em}
@@ -9,7 +9,7 @@
 .directory-grid a{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;font:600 clamp(16px,1.45vw,23px)/1.04 var(--display);color:#521326}
 .directory-grid .frame{border-radius:50% 50% 0 0 /42% 42% 0 0;outline:1px solid #c79b5a;outline-offset:3px}
 .directory-grid a:hover .frame{outline-color:#731529}
-.guide-section{scroll-margin-top:116px;margin:6cqw auto 7cqw;text-align:center}
+.guide-section{scroll-margin-top:calc(var(--header-h) + 10px);margin:6cqw auto 7cqw;text-align:center}
 .guide-kicker{display:flex;align-items:center;justify-content:center;color:#91602e;gap:14px}
 .guide-kicker:before,.guide-kicker:after{content:"";height:1px;width:44px;background:#bd914e}
 .guide-section h2{font:500 clamp(40px,5cqw,78px)/1.05 var(--display);color:#561024;letter-spacing:-.035em;margin:12px 0 20px}

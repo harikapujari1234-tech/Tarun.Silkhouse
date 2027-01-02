@@ -4,7 +4,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { detail, icons, readBenefits, validLink } from '@/lib/benefits';
 import { CollectionMenu, OccasionGallery, useCollectionLinks, stories } from './CollectionGuide';
 import CampaignSlider from '@/components/CampaignSlider';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Menu,
@@ -77,6 +77,7 @@ function Social() {
 }
 export function BoutiqueHeader() {
   const [open, setOpen] = useState(false);
+  const head = useRef<HTMLElement>(null);
   const { pathname, search } = useLocation();
   const bag = useBag(),
     wish = useWish((s) => s.ids.length),
@@ -84,9 +85,24 @@ export function BoutiqueHeader() {
   useEffect(() => {
     setOpen(false);
   }, [pathname, search]);
+  // The header is always visible. Publish its real height so sticky bars and sidebars sit below it.
+  useLayoutEffect(() => {
+    const el = head.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const sync = () => root.style.setProperty('--header-h', Math.floor(el.getBoundingClientRect().height) + 'px');
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--header-h');
+    };
+  }, []);
   return (
     <>
       <header
+        ref={head}
         className="ts ts-head"
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false);

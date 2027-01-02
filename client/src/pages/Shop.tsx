@@ -253,7 +253,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
       </section>
 
       {gallery ? <MeenaGallery query={params.get("q")||""} /> : emptyCollection ? null : <>
-      <div className="sticky top-0 z-50 w-full border-b border-line bg-ivory shadow-sm lg:static lg:border-0 lg:bg-transparent lg:shadow-none">
+      <div className="sticky top-[var(--header-h)] z-40 w-full border-b border-line bg-ivory shadow-sm lg:static lg:border-0 lg:bg-transparent lg:shadow-none">
         <div className="page-x grid grid-cols-2 items-center gap-3 py-3 lg:flex lg:items-center lg:justify-end lg:pb-0 lg:pt-8">
           <button
             type="button"
@@ -304,7 +304,7 @@ export default function Shop({ editorial = false }: { editorial?: boolean }) {
 
         <div className="grid gap-10 lg:grid-cols-12">
           <aside className="hidden lg:col-span-3 lg:block">
-            <div className="sticky top-4 max-h-[calc(100vh-32px)] overflow-y-auto pr-4" data-lenis-prevent>
+            <div className="sticky top-[calc(var(--header-h)+16px)] max-h-[calc(100vh-var(--header-h)-32px)] overflow-y-auto pr-4" data-lenis-prevent>
               <Filters params={params} set={set} facets={facets} />
             </div>
           </aside>
