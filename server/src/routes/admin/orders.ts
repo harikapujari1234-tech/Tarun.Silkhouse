@@ -10,6 +10,7 @@ import { sendMail, layout } from '../../lib/mail.ts';
 import { env } from '../../env.ts';
 import { bump } from '../../lib/cache.ts';
 import { getReturnStatusMap } from '../../lib/returns.ts';
+import { matchesText } from '../../lib/text-match.ts';
 
 export const adminOrders = Router();
 
@@ -72,11 +73,26 @@ adminOrders.get(
     const where: Prisma.OrderWhereInput = {
       ...(q.status !== 'ALL' ? { status: q.status } : {}),
       ...(q.method !== 'ALL' ? { paymentMethod: q.method } : {}),
-      ...(q.q ? { OR: [{ number: { contains: q.q } }, { phone: { contains: q.q } }, { email: { contains: q.q } }, { shipName: { contains: q.q } }] } : {}),
     };
+    const skip = (q.page - 1) * 30;
+    const found = q.q
+      ? (
+          await prisma.order.findMany({
+            where,
+            orderBy: { createdAt: 'desc' },
+            select: { id: true, number: true, phone: true, email: true, shipName: true },
+          })
+        ).filter((o) => matchesText(q.q!, o.number, o.phone, o.email, o.shipName))
+      : null;
     const [total, rows] = await Promise.all([
-      prisma.order.count({ where }),
-      prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * 30, take: 30, include: { _count: { select: { items: true } } } }),
+      found ? found.length : prisma.order.count({ where }),
+      prisma.order.findMany({
+        where: found ? { id: { in: found.slice(skip, skip + 30).map((o) => o.id) } } : where,
+        skip: found ? 0 : skip,
+        take: 30,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { items: true } } },
+      }),
     ]);
     const claims = await getReturnStatusMap(rows.map((o) => o.id));
     res.json({
@@ -193,8 +209,13 @@ adminOrders.get(
   '/customers',
   ah(async (req, res) => {
     const { q } = parse(z.object({ q: z.string().max(60).optional() }), req.query);
+    const found = q
+      ? (await prisma.user.findMany({ orderBy: { createdAt: 'desc' }, select: { id: true, email: true, phone: true, name: true } }))
+          .filter((u) => matchesText(q, u.email, u.phone, u.name))
+          .slice(0, 200)
+      : null;
     const rows = await prisma.user.findMany({
-      where: q ? { OR: [{ email: { contains: q } }, { phone: { contains: q } }, { name: { contains: q } }] } : {},
+      where: found ? { id: { in: found.map((u) => u.id) } } : {},
       orderBy: { createdAt: 'desc' },
       take: 200,
       include: { orders: { where: { status: { notIn: ['CANCELLED', 'PENDING_PAYMENT'] } }, select: { total: true } } },

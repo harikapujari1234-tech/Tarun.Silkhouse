@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { prisma, Prisma } from '../../db.ts';
+import { settingsByPrefix } from '../../lib/text-match.ts';
 import { ah, badRequest, conflict, parse, forbidden } from '../../lib/errors.ts';
 import { bump } from '../../lib/cache.ts';
 import { adminEmails } from '../../env.ts';
@@ -59,7 +60,7 @@ workspace.use(
 workspace.get(
   '/access',
   ah(async (_, res) => {
-    const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'access:' } } });
+    const rows = await settingsByPrefix('access:');
     res.json(Object.fromEntries(rows.map((r) => [r.key.slice(7), r.value])));
   }),
 );
@@ -75,11 +76,7 @@ workspace.put(
 workspace.get(
   '/activity',
   ah(async (_, res) => {
-    const rows = await prisma.setting.findMany({
-      where: { key: { startsWith: 'audit:' } },
-      orderBy: { key: 'desc' },
-      take: 100,
-    });
+    const rows = await settingsByPrefix('audit:', 100);
     res.json(rows.map((r) => r.value));
   }),
 );
@@ -146,11 +143,7 @@ workspace.post(
 workspace.get(
   '/inventory/log',
   ah(async (req, res) => {
-    const rows = await prisma.setting.findMany({
-      where: { key: { startsWith: 'history:' } },
-      orderBy: { key: 'desc' },
-      take: 20,
-    });
+    const rows = await settingsByPrefix('history:', 20);
     res.json(rows.map((r) => r.value));
   }),
 );
@@ -375,7 +368,7 @@ workspace.get(
   ah(async (_req, res) => {
     const [policy, rows] = await Promise.all([
       getReturnsPolicy(),
-      prisma.setting.findMany({ where: { key: { startsWith: 'exchange:' } } }),
+      settingsByPrefix('exchange:'),
     ]);
     const claims: { orderId: string; claim: z.infer<typeof exchangeClaimSchema> }[] = [];
     for (const r of rows) {

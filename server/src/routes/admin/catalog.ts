@@ -7,6 +7,7 @@ import { ah, badRequest, notFound, parse } from '../../lib/errors.ts';
 import { cleanHtml } from '../../lib/sanitize.ts';
 import { storeImage } from '../../lib/storage.ts';
 import { bump } from '../../lib/cache.ts';
+import { matchesText } from '../../lib/text-match.ts';
 
 export const adminCatalog = Router();
 
@@ -134,11 +135,11 @@ adminCatalog.get(
       req.query,
     );
     const where: Prisma.ProductWhereInput = {
-      ...(q.q ? { OR: [{ name: { contains: q.q } }, { slug: { contains: q.q } }, { fabric: { contains: q.q } }] } : {}),
       ...(q.status === 'active' ? { isActive: true } : q.status === 'hidden' ? { isActive: false } : {}),
       ...(q.status === 'low' ? { colours: { some: { stock: { lte: 2 } } } } : {}),
     };
-    const rows = await catalogueRows(where);
+    const all = await catalogueRows(where);
+    const rows = q.q ? all.filter((p) => matchesText(q.q!, p.name, p.slug, p.fabric)) : all;
     const markers = await read('trash', prisma.$queryRaw<{key: string}[]>`SELECT \`key\` FROM \`Setting\` WHERE \`key\` LIKE 'trash:%'`);
     const trash = new Set(markers.map(t => t.key.slice(6)));
     const images = await read('photos', prisma.productImage.findMany({

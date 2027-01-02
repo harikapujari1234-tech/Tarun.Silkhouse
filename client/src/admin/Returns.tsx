@@ -116,7 +116,13 @@ export default function ReturnsPage() {
     return (
       <div className="card p-6 text-center">
         <p className="text-danger">{err}</p>
-        <button className="btn-primary mt-4" onClick={load}>
+        <button
+          className="btn-primary mt-4"
+          onClick={() => {
+            setLoading(true);
+            load();
+          }}
+        >
           Retry
         </button>
       </div>

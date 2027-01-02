@@ -10,6 +10,7 @@ import { getSettings } from '../lib/settings.ts';
 import { devAuthBypass, env } from '../env.ts';
 import { razorpayEnabled, razorpayKeyId } from '../lib/razorpay.ts';
 import { expandColourFilter, searchProductIds } from '../lib/search.ts';
+import { matchesText } from '../lib/text-match.ts';
 
 export const catalog = Router();
 
@@ -226,7 +227,7 @@ catalog.get(
     const { q } = parse(z.object({ q: z.string().trim().min(1).max(60) }), req.query);
     const [matches, collections] = await Promise.all([
       searchProductIds(q),
-      prisma.collection.findMany({ where: { title: { contains: q } }, take: 3 }),
+      prisma.collection.findMany(),
     ]);
     let products: { slug: string; name: string; price: number; fabric: string; images: { url: string }[] }[] = [];
     if (matches === null) {
@@ -247,7 +248,7 @@ catalog.get(
     }
     res.json({
       products: products.map((p) => ({ slug: p.slug, name: p.name, price: p.price, fabric: p.fabric, image: p.images[0]?.url ?? null })),
-      collections: collections.filter(launched).sort((a,b)=>featured(b)-featured(a)).map((c) => ({ handle: c.handle, title: c.title })),
+      collections: collections.filter((c) => launched(c) && matchesText(q, c.title)).sort((a,b)=>featured(b)-featured(a)).slice(0, 3).map((c) => ({ handle: c.handle, title: c.title })),
     });
   }),
 );
