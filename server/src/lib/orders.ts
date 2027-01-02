@@ -128,40 +128,63 @@ export async function createOrder(args: {
   throw new Error('Could not allocate an order number');
 }
 
+/**
+ * Payment, expiry and admin status changes can hit the same order at the same moment.
+ * Each one locks the order row first, then reads it, so it always decides on the current status.
+ * Use with READ COMMITTED: under MySQL's default isolation the later read could return an old snapshot.
+ */
+async function lockOrder(tx: Tx, orderId: string) {
+  await tx.$queryRaw`SELECT id FROM \`Order\` WHERE id = ${orderId} FOR UPDATE`;
+  return tx.order.findUnique({ where: { id: orderId } });
+}
+const LOCKED_TX = { isolationLevel: 'ReadCommitted', timeout: 15_000 } as const;
+
+/** Takes stock again for an order whose hold was released. All items or none: returns false if any is short. */
+async function reserveAgain(tx: Tx, orderId: string) {
+  const items = await tx.orderItem.findMany({ where: { orderId } });
+  const taken: { colourId: string; qty: number }[] = [];
+  for (const { colourId, qty } of items) {
+    if (!colourId) continue;
+    const r = await tx.productColour.updateMany({ where: { id: colourId, stock: { gte: qty } }, data: { stock: { decrement: qty } } });
+    if (r.count === 1) {
+      taken.push({ colourId, qty });
+      continue;
+    }
+    for (const t of taken) await tx.productColour.updateMany({ where: { id: t.colourId }, data: { stock: { increment: t.qty } } });
+    return false;
+  }
+  return true;
+}
+
 /** Marks a Razorpay order paid (idempotent — safe for both the browser callback and the webhook). */
 export async function markPaid(razorpayOrderId: string, razorpayPaymentId: string, raw: unknown) {
   const result = await prisma.$transaction(async (tx: Tx) => {
-    const pay = await tx.payment.findUnique({ where: { razorpayOrderId }, include: { order: true } });
+    const pay = await tx.payment.findUnique({ where: { razorpayOrderId } });
     if (!pay) throw notFound('Payment not found');
-    if (!['CREATED','FAILED'].includes(pay.status)) return { order: pay.order, changed: false };
+    let order = await lockOrder(tx, pay.orderId);
+    if (!order) throw notFound('Order not found');
     const claimed=await tx.payment.updateMany({
       where: { id: pay.id, status:{in:['CREATED','FAILED']} },
       data: { status: 'PAID', razorpayPaymentId, raw: raw as Prisma.InputJsonValue },
     });
-    if(!claimed.count) return {order:pay.order,changed:false};
-    let order = pay.order;
+    if(!claimed.count) return {order,changed:false};
     if (order.status === 'PENDING_PAYMENT' || order.status === 'CANCELLED') {
-      if (order.stockReleased) {
-        // Payment arrived after the hold expired: try to re-reserve; if impossible, admin must refund.
-        const items = await tx.orderItem.findMany({ where: { orderId: order.id } });
-        let ok = true;
-        for (const it of items) {
-          if (!it.colourId) continue;
-          const r = await tx.productColour.updateMany({ where: { id: it.colourId, stock: { gte: it.qty } }, data: { stock: { decrement: it.qty } } });
-          if (r.count !== 1) ok = false;
-        }
-        if (!ok) {
-          await tx.order.update({ where: { id: order.id }, data: { notes: 'PAID AFTER HOLD EXPIRED — stock unavailable, please refund or source the saree.' } });
-        }
-      }
+      // Payment arrived after the hold expired: try to re-reserve; if impossible, admin must refund.
+      // stockReleased then stays true, so cancelling later cannot add back stock this order never took.
+      const reserved = !order.stockReleased || (await reserveAgain(tx, order.id));
       order = await tx.order.update({
         where: { id: order.id },
-        data: { status: 'PLACED', stockReleased: false, events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'Advance and COD fee received via Razorpay':'Payment received (Razorpay)' } } },
+        data: {
+          status: 'PLACED',
+          stockReleased: !reserved,
+          ...(reserved ? {} : { notes: 'PAID AFTER HOLD EXPIRED — stock unavailable, please refund or source the saree.' }),
+          events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'Advance and COD fee received via Razorpay':'Payment received (Razorpay)' } },
+        },
       });
       if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });
     }
     return { order, changed: true };
-  });
+  }, LOCKED_TX);
   if (result.changed) void notifyPlaced(result.order.id);
   return result.order;
 }
@@ -197,7 +220,7 @@ const FLOW: Record<OrderStatus, OrderStatus[]> = {
 
 export async function changeStatus(orderId: string, to: OrderStatus, note?: string) {
   return prisma.$transaction(async (tx: Tx) => {
-    const o = await tx.order.findUnique({ where: { id: orderId } });
+    const o = await lockOrder(tx, orderId);
     if (!o) throw notFound('Order not found');
     if (o.status === to) return o;
     if (!FLOW[o.status].includes(to)) throw conflict(`Cannot move an order from ${o.status} to ${to}`);
@@ -206,7 +229,7 @@ export async function changeStatus(orderId: string, to: OrderStatus, note?: stri
       await tx.payment.updateMany({ where: { orderId, method: 'COD' }, data: { status: 'COD_COLLECTED' } });
     }
     return tx.order.update({ where: { id: orderId }, data: { status: to, events: { create: { status: to, note } } } });
-  });
+  }, LOCKED_TX);
 }
 
 /** Unpaid Razorpay orders hold stock for 30 minutes, then release it. */
@@ -217,14 +240,20 @@ export async function expireUnpaid() {
     select: { id: true },
     take: 50,
   });
+  let count = 0;
   for (const s of stale) {
-    await prisma.$transaction(async (tx: Tx) => {
+    const expired = await prisma.$transaction(async (tx: Tx) => {
+      // The customer may have paid since the list above was read: leave that order alone.
+      const o = await lockOrder(tx, s.id);
+      if (o?.status !== 'PENDING_PAYMENT') return false;
       await releaseStock(tx, s.id);
       await tx.order.update({
         where: { id: s.id },
         data: { status: 'CANCELLED', events: { create: { status: 'CANCELLED', note: 'Payment not completed within 30 minutes' } } },
       });
-    });
+      return true;
+    }, LOCKED_TX);
+    if (expired) count++;
   }
-  if (stale.length) log.info('expired_unpaid_orders', { count: stale.length });
+  if (count) log.info('expired_unpaid_orders', { count });
 }

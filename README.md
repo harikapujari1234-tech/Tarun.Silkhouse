@@ -5,10 +5,10 @@ Start with [START-HERE.md](START-HERE.md) for the updated storefront, editing in
 | Part | Tech |
 | --- | --- |
 | Storefront + admin | React 18, TypeScript, Vite, Tailwind, React Router, Zustand, installable PWA |
-| Motion & 3D | Three.js + React Three Fiber (custom GLSL), GSAP ScrollTrigger, Lenis, Framer Motion |
+| Motion | Framer Motion and CSS |
 | API | Node 18+, Express, TypeScript, zod, Prisma 7 (no native engine) + MySQL/MariaDB |
 | Auth | Firebase (Google, email/password, phone OTP) + guest checkout |
-| Payments | Razorpay (UPI, cards, netbanking, wallets) + Cash on Delivery |
+| Payments | Razorpay (UPI, cards, netbanking, wallets); Cash on Delivery with an online advance, also through Razorpay |
 | Deploy | One repo → `npm run build` → `dist/server.js` serves API **and** site |
 
 ```
@@ -16,8 +16,7 @@ tarun-silks/
 ├─ client/                 React app (storefront + /admin)
 │  ├─ src/pages/           Home, Shop, Product, Checkout, Orders, Account, Content
 │  ├─ src/admin/           Admin panel (dashboard, products + photo Adjust, orders…)
-│  ├─ src/three/           SilkHero (hero shader) and DrapeViewer (product drape view)
-│  ├─ src/components/      Layout, ProductCard, overlays, ornaments (SVG motifs), intro
+│  ├─ src/components/      ProductCard, overlays, ornaments (SVG motifs), install and update prompts
 │  └─ public/              sw.js, manifest, icons, hero poster
 ├─ server/
 │  ├─ prisma/schema.prisma Database model        prisma/init.sql  same thing as SQL
@@ -61,7 +60,8 @@ With `DEV_AUTH_BYPASS=true` the sign-in page shows a "local testing" box: type t
 3. **Authentication → Settings → Authorized domains:** add your domain (e.g. `tarunsilks.in`, `www.tarunsilks.in`).
 4. **Project settings → General → Your apps → Web (`</>`):** copy `apiKey`, `authDomain`, `appId` into `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID`.
 5. **Project settings → Service accounts → Generate new private key:** from the JSON copy `project_id`, `client_email`, `private_key` into `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (keep the `\n`s, wrap in double quotes).
-6. Put the owner's email in `ADMIN_EMAILS`.
+6. For app alerts (push notifications): copy `messagingSenderId` from the same web app config into `FIREBASE_MESSAGING_SENDER_ID`, then **Project settings → Cloud Messaging → Web Push certificates → Generate key pair** and copy the public key into `FIREBASE_VAPID_PUBLIC_KEY`. Without both, alerts stay off.
+7. Put the owner's email in `ADMIN_EMAILS`.
 
 iPhone note: Google sign-in in the installed app uses a redirect instead of a popup; phone OTP and email are always offered as alternatives.
 
@@ -69,7 +69,9 @@ iPhone note: Google sign-in in the installed app uses a redirect instead of a po
 1. dashboard.razorpay.com → **Account & Settings → API keys** → generate **test** keys first (`rzp_test_…`) → `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`.
 2. **Webhooks → Add:** URL `https://YOUR-DOMAIN/api/webhooks/razorpay`, events `payment.captured`, `order.paid`, `payment.failed`, set a secret → `RAZORPAY_WEBHOOK_SECRET`.
 3. Test card: `4111 1111 1111 1111`, any future expiry, any CVV; test UPI: `success@razorpay`.
-4. After KYC, swap to live keys. Without keys the site still works with COD only.
+4. After KYC, swap to live keys.
+
+**Razorpay keys are required to take any order.** Cash on Delivery also collects an advance online (20% by default, set in Admin → Settings) plus the COD fee, so without keys customers can browse but checkout is refused.
 
 ### Email
 Create `orders@your-domain` in Hostinger → Emails, then fill `SMTP_*`. Without SMTP, emails are skipped (logged) and nothing breaks.
@@ -81,7 +83,7 @@ Create `orders@your-domain` in Hostinger → Emails, then fill `SMTP_*`. Without
 
 **Database**
 1. hPanel → **Databases → MySQL Databases** → create database + user (note the name, user, password).
-2. That's it — on its first start the app creates all tables and loads the starter store (12 sample sarees, collections, homepage, pages) by itself. `/api/health` shows `"setup":"ready"` when done (~30 s). (Importing `server/prisma/init.sql` in phpMyAdmin still works if you prefer; set `AUTO_SETUP=false` to switch automatic setup off.)
+2. That's it — on its first start the app creates all tables and loads the store's saree collections and policy pages by itself. The 12 sample sarees are added only if you run `npm run seed`. `/api/health` shows `"setup":"ready"` when done (~30 s). (Importing `server/prisma/init.sql` in phpMyAdmin still works if you prefer; set `AUTO_SETUP=false` to switch automatic setup off.)
 
 **App**
 1. Push this folder to a GitHub repository (the `.gitignore` keeps `.env`, `node_modules`, `dist` and uploads out).
@@ -134,7 +136,7 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 - **Orders → Export to Excel (CSV)** — every order with customer, items, amounts, courier and AWB.
 - **Announcement** — the strip at the very top of the site.
 - **Pages** — About, Weavers, Store, Contact, Care guide, Shipping, Returns, Privacy, Terms, FAQ (and new pages).
-- **Settings** — store details, WhatsApp number, logo, GSTIN, shipping zones by pincode prefix, free-shipping threshold, gift-wrap price, COD fee/limit/blocked pincodes, Google Analytics + Meta Pixel IDs, newsletter export.
+- **Settings** — store details, WhatsApp number, logo, GSTIN, shipping zones by pincode prefix, free-shipping threshold, gift-wrap price, COD advance/fee/limit/blocked pincodes, Google Analytics + Meta Pixel IDs, newsletter export.
 
 ## 6. How the important parts work
 
@@ -143,7 +145,7 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 - **Idempotent orders.** Each checkout attempt carries an idempotency key; retries/double taps return the same order and the same Razorpay order.
 - **Payments verified twice.** Browser callback signature check plus the signed webhook; both paths are idempotent.
 - **Security.** Helmet CSP, CORS allow-list, rate limits on checkout, coupons (via quote), geocoding, tracking, newsletter; zod on every input; rich text sanitised; uploads checked by file signature; admin routes re-check the allow-list on every request; no secrets in the frontend.
-- **Performance.** The new storefront uses a responsive CSS carousel. The product drape viewer uses Three.js.
+- **Performance.** The storefront uses a responsive CSS carousel and loads most pages' code only when they are opened.
 - **PWA.** Service worker: network-first HTML, cache-first hashed assets, never touches video/audio/Range requests or `/api`; shows "A new version is ready — Refresh".
 - **SEO.** The server injects title, description, canonical, Open Graph and JSON-LD (Organization, Product + Offer, BreadcrumbList) into every page; `sitemap.xml` and `robots.txt` come from the database.
 - **Homepage navigation.** The banner advances manually. Collection shortcuts open filtered product results.
@@ -153,14 +155,14 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 | Area | Status |
 | --- | --- |
 | Responsive carousel, occasion gallery, sale filter and newsletter | Built |
-| Product drape viewer and wishlist | Included |
+| Wishlist | Included |
 | Editorial look-book pages per edit with own accent colour | Done |
 | Optional ambient tanpura drone + UI plucks + vibration (off by default) | Done |
 | Mega menu, mobile drawer, live search, bottom tab bar, dark mode (Light/Dark/Auto + header toggle) | Done |
 | Listing filters (fabric, occasion, colour, work, price, blouse, in stock), sort, shareable URLs, load more | Done |
 | Product page: colours with own photos/stock, fall & pico, stitched blouse form, pincode ETA + COD, tabs, WhatsApp, share, reviews, complete the look, related, recently viewed, notify-me | Done |
 | Bag drawer, coupons, free-shipping bar, saved addresses, current-location autofill (lat/lng saved), pincode autofill, gift wrap + note | Done |
-| Razorpay with server signature + webhook verification, COD with fee/limit/pincode rules, confirmation page, email, WhatsApp text | Done (needs your Razorpay keys) |
+| Razorpay with server signature + webhook verification, COD with online advance, fee/limit/pincode rules, confirmation page, email, WhatsApp text | Done (needs your Razorpay keys) |
 | Firebase Google / email / phone OTP, guest checkout, account orders timeline, addresses, track without login | Done (needs your Firebase project) |
 | Admin: dashboard, products, colours/stock, photo manager + Adjust, bulk edit, collections, categories, orders + PDFs + refunds + maps link, customers, discounts, reviews, homepage blocks, announcement, pages, settings | Done |
 | Abandoned-bag reminder, back-in-stock email, unpaid-order expiry jobs | Done (needs SMTP) |
@@ -179,12 +181,8 @@ Open `https://your-domain/admin` and sign in with an email listed in `ADMIN_EMAI
 | 3 | Five buyers at once for the last piece | Exactly one order succeeded, four got "just sold out", stock 0 |
 | 4 | Change price + photo framing in admin → visible on site | Passed immediately |
 | 5 | Dark mode on checkout and confirmation | Readable |
-| 6 | Hero renders WebGL; `?nogl` / weak devices show the poster | Passed in Chrome; test on a real iPhone + Android after deploy |
 | 7 | `npm run build` → `node dist/server.js` serves API + site | Passed |
-| 8 | Mid-range Android 30+ fps or clean fallback | Built-in FPS guard falls back below 24 fps; verify on a real phone after deploy |
 | 9 | Home / collection / product at 390 px and 1440 px | Checked with screenshots; no console errors |
-
-Testing aids: add `?nogl` to any URL to force the fallback, `?forcegl` to force the WebGL scene.
 
 ---
 Developed by [@kittus.dev](https://instagram.com/kittus.dev)
