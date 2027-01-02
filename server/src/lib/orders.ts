@@ -178,7 +178,7 @@ export async function markPaid(razorpayOrderId: string, razorpayPaymentId: strin
           status: 'PLACED',
           stockReleased: !reserved,
           ...(reserved ? {} : { notes: 'PAID AFTER HOLD EXPIRED — stock unavailable, please refund or source the saree.' }),
-          events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'Advance and COD fee received via Razorpay':'Payment received (Razorpay)' } },
+          events: { create: { status: 'PLACED', note: order.paymentMethod==='COD'?'COD advance received (Razorpay)':'Payment received (Razorpay)' } },
         },
       });
       if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { usedCount: { increment: 1 } } });

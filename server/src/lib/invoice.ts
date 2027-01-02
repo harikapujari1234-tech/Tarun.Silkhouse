@@ -92,7 +92,7 @@ export function renderInvoice(o: InvoiceOrder, s: Settings, kind: 'invoice' | 'p
       row('Total', rs(o.total), true);
       const advance=o.payments?.find(p=>p.method==='RAZORPAY' && p.status==='PAID')?.amount;
       if(o.paymentMethod==='COD' && advance){
-        row('Advance incl. COD fee',rs(advance));
+        row('Advance paid online',rs(advance));
         row('COD balance',rs(o.total-advance));
       }
       const gst = Math.round(o.total - o.total / (1 + s.shipping.gstPercent / 100));

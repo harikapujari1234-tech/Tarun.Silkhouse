@@ -6,8 +6,9 @@ const { prisma: db } = await import('./src/db.ts');
 const { workspace } = await import('./src/routes/admin/workspace.ts');
 const { errorHandler } = await import('./src/lib/errors.ts');
 const { paymentPlan } = await import('./src/lib/payment-plan.ts');
-assert.deepEqual(paymentPlan(450000, 50000, true, 400000), { advance: 80000, dueNow: 130000, dueLater: 320000 });
-assert.deepEqual(paymentPlan(1050000, 50000, true, 1000000, 25), { advance: 250000, dueNow: 300000, dueLater: 750000 });
+assert.deepEqual(paymentPlan(450000, true, 400000), { advance: 80000, dueNow: 80000, dueLater: 370000 });
+assert.deepEqual(paymentPlan(1050000, true, 1000000, 25), { advance: 250000, dueNow: 250000, dueLater: 800000 });
+assert.deepEqual(paymentPlan(400000, false, 400000), { advance: 0, dueNow: 400000, dueLater: 0 });
 let price = 400000,
   stock = 5;
 const settings = new Map([['access:staff@example.org', 'orders']]);

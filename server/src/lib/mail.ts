@@ -69,7 +69,7 @@ export async function sendOrderConfirmation(o: OrderForMail) {
      <table style="width:100%;border-collapse:collapse">${rows}
      <tr><td style="padding:12px 0"><strong>Total</strong> (${o.paymentMethod === 'COD' ? 'Cash on delivery' : 'Paid online'})</td>
      <td style="text-align:right"><strong>${rupees(o.total)}</strong></td></tr></table>
-     ${o.paymentMethod==='COD' && advance ? '<p>Paid online including COD fee '+rupees(advance)+' · Due on delivery '+rupees(o.total-advance)+'</p>':''}
+     ${o.paymentMethod==='COD' && advance ? '<p>Advance paid online '+rupees(advance)+' · Due on delivery '+rupees(o.total-advance)+'</p>':''}
      <p>Estimated delivery in ${o.paymentMethod==='COD'?'7–8':'2–3'} days. Please record your parcel opening for any damaged or wrong item claim.</p>
      <p><a href="${env.PUBLIC_URL}/track?order=${encodeURIComponent(o.number)}" style="color:#6B1F2A">Track your order</a></p>`,
   );

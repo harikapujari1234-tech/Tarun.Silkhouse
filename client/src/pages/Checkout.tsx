@@ -361,7 +361,7 @@ export default function Checkout() {
                 <input type="radio" name="pay" className="mt-1 h-5 w-5 accent-[rgb(var(--maroon))]" checked={method === 'COD'} disabled={!onlineAvailable || (!!quote && !quote.cod.available)} onChange={() => setMethod('COD')} />
                 <span>
                   <span className="block font-medium">Cash on delivery {boot?.cod.fee ? `(+${inr(boot.cod.fee)})` : ''}</span>
-                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay '+(boot?.cod.advancePercent??20)+'% of the discounted product price plus the COD fee now • Balance on delivery in 7–8 days'}</span>
+                  <span className="text-[14px] text-muted">{quote && !quote.cod.available ? quote.cod.reason : 'Pay '+(boot?.cod.advancePercent??20)+'% of the discounted product price now • Balance'+(boot?.cod.fee?' + '+inr(boot.cod.fee)+' COD fee':'')+' on delivery in 7–8 days'}</span>
                 </span>
               </label>
             </div>
@@ -489,7 +489,7 @@ export default function Checkout() {
               </div>
               {!!quote?.dueLater && <>
                 <div className="flex justify-between text-maroon"><dt>{boot?.cod.advancePercent??20}% product advance</dt><dd>{inr(quote.advance)}</dd></div>
-                <div className="flex justify-between"><dt>Due on delivery</dt><dd>{inr(quote.dueLater)}</dd></div>
+                <div className="flex justify-between"><dt>Due on delivery{quote.codFee ? ' (incl. COD fee)' : ''}</dt><dd>{inr(quote.dueLater)}</dd></div>
               </>}
             </dl>
             <p className="mt-3 text-sm">Exchanges only for damaged or wrong sarees, reported within 48 hours of delivery. Please record your parcel opening. <a href="/pages/returns" target="_blank" rel="noreferrer" className="underline">Return policy</a></p>
@@ -504,7 +504,7 @@ export default function Checkout() {
             {error && <p className="mt-4 rounded-xl bg-danger/10 p-3 text-[14px] text-danger" role="alert">{error}</p>}
             <button className="btn-primary mt-5 w-full" onClick={place} disabled={placing || loading || !onlineAvailable || !quote || (method==='COD' && (!quote.cod.available || !quote.dueLater)) || quote.problems.length > 0}>
               {placing ? <Spinner /> : <Lock size={16} />}
-              {method==='COD'?'Pay advance + fee':'Pay now'} {quote && inr(quote.dueNow)}
+              {method==='COD'?'Pay advance':'Pay now'} {quote && inr(quote.dueNow)}
             </button>
             <p className="mt-3 text-center text-[12px] text-muted">Payments are encrypted and processed by Razorpay. We never see your card details.</p>
           </div>

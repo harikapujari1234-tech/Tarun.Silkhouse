@@ -77,7 +77,7 @@ export function PaymentTerms(){
   const cod=useBoot(s=>s.boot!.cod);
   return <aside className="payment-terms" aria-label="Payment and delivery">
     <p><strong>Prepaid</strong> Full payment • Free shipping{threshold?' from '+inr(threshold):''} • Delivery in 2–3 days</p>
-    {cod.enabled && <p><strong>COD</strong> Pay {cod.advancePercent??20}% of the selling price + approx. {inr(cod.fee)} fee online • Delivery in 7–8 days</p>}
+    {cod.enabled && <p><strong>COD</strong> Pay {cod.advancePercent??20}% of the selling price online • Balance{cod.fee ? ' + '+inr(cod.fee)+' COD fee' : ''} on delivery • Delivery in 7–8 days</p>}
     <small>Delivery times are estimates. Only damaged or wrong sarees can be exchanged, within 48 hours of delivery. Please record your unboxing. <Link to="/pages/returns">Return policy</Link></small>
   </aside>
 }

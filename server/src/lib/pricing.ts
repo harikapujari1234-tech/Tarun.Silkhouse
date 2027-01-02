@@ -246,7 +246,6 @@ export async function buildQuote(
   if (merchandise <= 0) cod = { available: false, reason: 'Use prepaid checkout for this total.' };
   const plan = paymentPlan(
     total,
-    codFee,
     input.paymentMethod === 'COD' && cod.available,
     merchandise,
     settings.cod.advancePercent,

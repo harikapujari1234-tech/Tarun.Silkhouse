@@ -71,7 +71,7 @@ iPhone note: Google sign-in in the installed app uses a redirect instead of a po
 3. Test card: `4111 1111 1111 1111`, any future expiry, any CVV; test UPI: `success@razorpay`.
 4. After KYC, swap to live keys.
 
-**Razorpay keys are required to take any order.** Cash on Delivery also collects an advance online (20% by default, set in Admin → Settings) plus the COD fee, so without keys customers can browse but checkout is refused.
+**Razorpay keys are required to take any order.** Cash on Delivery also collects an advance online (20% by default, set in Admin → Settings; the COD fee is collected on delivery with the balance), so without keys customers can browse but checkout is refused.
 
 ### Email
 Create `orders@your-domain` in Hostinger → Emails, then fill `SMTP_*`. Without SMTP, emails are skipped (logged) and nothing breaks.

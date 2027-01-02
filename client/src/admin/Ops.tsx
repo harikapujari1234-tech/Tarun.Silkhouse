@@ -628,7 +628,7 @@ function OrderDetail() {
                 {p.method === 'COD'
                   ? 'Delivery balance'
                   : o.paymentMethod === 'COD'
-                    ? 'Online incl. COD fee'
+                    ? 'Online advance'
                     : 'Razorpay'}{' '}
                 · {p.status.replace('_', ' ').toLowerCase()} · {inr(p.amount)}
                 {p.refundedAmount > 0 && <span className="text-danger"> · refunded {inr(p.refundedAmount)}</span>}
